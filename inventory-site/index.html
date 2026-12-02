@@ -80,11 +80,11 @@
     /* The website's own header (suite-nav.js) sits above the page and has the menu, sign-in and sign-out, so Inventory's own
        "LKCMedSoc Inventory" bar is hidden while it shows, as in the other apps. Inventory's own controls (Sign in with the
        group-Gmail option, recent activity, your access) live at the end of the search row instead, so they stay either way. */
-    html.lkc-embedded:not(.lkc-embed-nosession) #appHeader { display: none; }
+    #appHeader { display: none; }   /* no second purple bar, with or without the website header above */
     /* ...and while the website header shows, its Sign in is the only one: Inventory's own button is hidden (it is still offered in the
        "sign in again" boxes when a save needs it, and it opens the same shared sign-in). */
     html.lkc-embedded:not(.lkc-embed-nosession) .search-row #gsiHeaderBtn { display: none; }
-    html.lkc-embedded:not(.lkc-embed-nosession) #searchContainer { top: var(--lkc-top, 0px) !important; transition: top .25s ease; }
+    #searchContainer { top: var(--lkc-top, 0px) !important; transition: top .25s ease; }
     .search-row #authSlot { flex-wrap: nowrap; min-height: 0; align-items: stretch; }
     .search-row #authSlot > * { align-self: center; }
     .search-row #authSlot > #gsiHeaderBtn { align-self: stretch; }
@@ -219,15 +219,15 @@
     .rm-canvas.mini .rm-block { border-width: 1px; border-radius: 3px; }
     .rm-canvas.mini svg, .rm-canvas.mini small { display: none; }
     body.mapedit { overflow: hidden; }
-    #mainGrid #homeMap.ed { position: fixed; inset: 0; z-index: 150; margin: 0; border: none; border-radius: 0; max-height: none; overflow: auto; padding: 12px 16px 24px; background: var(--card); }
+    #mainGrid #homeMap.ed { position: fixed; inset: var(--lkc-top, 0px) 0 0 0; transition: top .25s ease; z-index: 150; margin: 0; border: none; border-radius: 0; max-height: none; overflow: auto; padding: 12px 16px 24px; background: var(--card); }
     #mainGrid #homeMap.ed .hm-head select, #mainGrid #homeMap.ed #hmToggle { display: none; }
     #mainGrid #homeMap.ed .hm-title { display: block; }
     #mainGrid #homeMap.ed .hm-tools { position: sticky; top: 0; z-index: 5; background: var(--card); padding: 8px 0; margin: 0; border-bottom: 1px solid var(--line); }
-    #mainGrid #homeMap.ed .rm-wrap { max-width: calc((100vh - 170px) * 1.5); }
+    #mainGrid #homeMap.ed .rm-wrap { max-width: calc((100vh - var(--lkc-top, 0px) - 170px) * 1.5); }
     @media (min-width: 900px) {
       #mainGrid #homeMap.ed #hmPane { display: grid; grid-template-columns: minmax(0, 1fr) 380px; column-gap: 20px; align-items: start; }
       #mainGrid #homeMap.ed .hm-tools, #mainGrid #homeMap.ed #roomMapNote { grid-column: 1 / -1; }
-      #mainGrid #homeMap.ed .rm-wrap { grid-column: 1; grid-row: 3 / span 4; width: 100%; max-width: calc((100vh - 150px) * 1.5); }
+      #mainGrid #homeMap.ed .rm-wrap { grid-column: 1; grid-row: 3 / span 4; width: 100%; max-width: calc((100vh - var(--lkc-top, 0px) - 150px) * 1.5); }
       #mainGrid #homeMap.ed #rmAsk, #mainGrid #homeMap.ed #rmBar, #mainGrid #homeMap.ed #roomMapTray { grid-column: 2; margin-top: 0; }
       #mainGrid #homeMap.ed #rmAsk:not([hidden]), #mainGrid #homeMap.ed #rmBar:not([hidden]) { margin-bottom: 10px; }
     }
@@ -237,6 +237,10 @@
       #hmPane .rm-wrap { grid-column: 1; grid-row: 3 / span 4; }
       #hmPane #rmAsk, #hmPane #rmBar, #hmPane #hmDetail, #hmPane #roomMapTray { grid-column: 2; margin-top: 0; margin-bottom: 10px; }
       #hmPane #rmAsk:not([hidden]), #hmPane #rmBar:not([hidden]) { margin-bottom: 10px; }
+    }
+    @media (min-width: 900px) {
+      #hmPane #roomWallBox { grid-column: 1 / -1; }
+      #hmPane.wall-on #roomMapTray, #hmPane.wall-on #hmDetail { grid-column: 1 / -1; }
     }
     .list-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 2px; font-size: 14px; color: var(--ink-2); }
     .list-head b { color: var(--ink); font-weight: 600; }
@@ -361,6 +365,14 @@
     .help-steps { font-size: 15px; line-height: 1.5; padding-left: 20px; margin: 4px 0 8px; }
     .help-steps li { margin-bottom: 8px; }
     #photoPreviewContainer { text-align: center; margin-bottom: 14px; display: none; background: var(--paper); padding: 10px; border-radius: var(--r-card); }
+    #photoUploadGroup #photoInputWrapper { margin-bottom: 14px; }
+    /* with a photo showing, the picker sits straight under it as one small button; with none it is the dashed drop box */
+    #photoUploadGroup:has(#photoPreviewContainer[style*="block"]) { background: var(--paper); border-radius: var(--r-card); margin-bottom: 14px; padding-bottom: 12px; }
+    #photoUploadGroup:has(#photoPreviewContainer[style*="block"]) #photoPreviewContainer { margin-bottom: 4px; padding-bottom: 0; }
+    #photoUploadGroup:has(#photoPreviewContainer[style*="block"]) #photoInputWrapper { margin: 0; text-align: center; }
+    #photoUploadGroup:has(#photoPreviewContainer[style*="block"]) #photoInputWrapper label { display: none; }
+    #photoUploadGroup:has(#photoPreviewContainer[style*="block"]) #mPhoto { width: auto; font-size: 0; border: none; background: none; padding: 0; }
+    #photoUploadGroup:has(#photoPreviewContainer[style*="block"]) #mPhoto::file-selector-button { margin: 0; }
     #photoPreview { max-width: 100%; max-height: 240px; border-radius: 10px; border: 1px solid var(--line); object-fit: contain; }
     .modal input:disabled, .modal select:disabled, .modal textarea:disabled { background: transparent; border-color: transparent; color: var(--ink); padding-left: 0; opacity: 1; -webkit-text-fill-color: var(--ink); resize: none; background-image: none; }
     .access-section { margin-bottom: 14px; }
@@ -429,7 +441,7 @@
     .rm-canvas { position: relative; width: 100%; aspect-ratio: 3 / 2; border: 4px solid #2d1b3d; border-radius: 8px; background: var(--card); overflow: hidden; touch-action: pan-y; }
     .rm-canvas.editing { touch-action: none; }
     .rm-wrap { position: relative; }
-    .rm-stage { position: relative; width: 100%; }
+    .rm-stage { position: relative; isolation: isolate; width: 100%; }
     .rm-hd { position: absolute; z-index: 6; padding: 0; border: 2px solid var(--on-btn); background: var(--btn); box-shadow: 0 2px 8px rgba(0,0,0,.35); touch-action: none; }
     .rm-hd[hidden], .rm-size-chip[hidden] { display: none; }
     .rm-hd-x { right: 4px; top: 50%; width: 14px; height: 56px; margin-top: -28px; border-radius: 8px; cursor: ew-resize; }
@@ -437,15 +449,15 @@
     .rm-hd-xy { right: 4px; bottom: 4px; width: 26px; height: 26px; border-radius: 50%; cursor: nwse-resize; }
     .rm-hd::after { content: ''; position: absolute; inset: -12px; }
     .rm-size-chip { position: absolute; left: 10px; bottom: 10px; z-index: 6; background: var(--btn); color: var(--on-btn); border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 700; pointer-events: none; }
-    .g-H { --bg: #5b2d9e; --bd: #2e1259; --fg: #fff; }
-    .g-C { --bg: #f39c1f; --bd: #a35f00; --fg: #1b1024; }
-    .g-I { --bg: #ee5fa0; --bd: #a3175b; --fg: #1b1024; }
-    .g-M { --bg: #a6e3bd; --bd: #2e8b57; --fg: #1b1024; }
+    /* Colour = the owning body's own colour (Records). Per-body rules are written at run time (.g-b1, .g-b2, ...).
+       Communal is left blank, an individual is blank with stripes, and something with no owner is pale grey. */
+    .g-M { --bg: #ffffff; --bd: #8f8499; --fg: #1b1024; }
+    .g-I { --bg: repeating-linear-gradient(135deg, #ffffff 0 5px, #dccfe6 5px 8px); --bd: #8f8499; --fg: #1b1024; }
     .g-N { --bg: #ebe8ee; --bd: #a7a0b0; --fg: #6b6475; }
     .g-X { --bg: #efeaf4; --bd: #4a2a63; --fg: #4a2a63; }
+    .lgsw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; margin-right: 6px; vertical-align: -2px; box-sizing: border-box; background: var(--bg); border: 1px solid var(--bd); }
     .rm-block { position: absolute; box-sizing: border-box; border: 3px solid #1b1024; border-radius: 8px; overflow: hidden; cursor: pointer; display: flex; flex-direction: column; padding: 0; background: var(--bg, #fff); color: var(--fg, #1b1024); }
     .rm-block.solo { border-color: var(--bd); align-items: center; justify-content: center; }
-    .rm-block.solo.g-I { border-style: dashed; }
     .rm-block:hover { filter: brightness(0.9); }
     .rm-band { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--bg); color: var(--fg); overflow: hidden; }
     .rm-band + .rm-band { border-top: 3px solid #1b1024; }
@@ -455,6 +467,58 @@
     .rm-block:focus-visible { outline: 3px solid var(--link); }
     .rm-block.sel { outline: 3px solid var(--link); outline-offset: 2px; }
     .rm-edit .rm-block { cursor: move; touch-action: none; }
+    .rm-edit .rm-block.locked { cursor: not-allowed; opacity: .8; }
+    /* view switcher (top-down / each wall) and the wall drawing */
+    .rm-views { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+    .rm-views[hidden] { display: none; }
+    .rm-vt { font: inherit; font-size: 13px; font-weight: 600; padding: 5px 10px; border-radius: 999px; border: 1.5px solid var(--line-2); background: var(--card); color: var(--ink); cursor: pointer; }
+    .rm-vt i { font-style: normal; font-weight: 700; font-size: 11px; margin-left: 4px; color: var(--ink-2); }
+    .rm-vt.on { background: var(--link); border-color: var(--link); color: #fff; }
+    .rm-vt.on i { color: #fff; }
+    /* wall view: an elevation drawing. Cabinet-white doors on a wall, owner colour as a thin strip, names only on demand */
+    .rm-wallbox { width: 100%; }
+    .rm-ruler { position: relative; height: 20px; font-size: 11px; font-weight: 700; color: var(--ink-2); }
+    .rm-ruler span { position: absolute; top: 2px; text-align: center; letter-spacing: .02em; }
+    .rm-wall { position: relative; isolation: isolate; width: 100%; background: linear-gradient(#f8f4ee, #f0eadf); border-radius: 6px 6px 0 0; box-shadow: inset 0 0 0 1px var(--line-2); border-bottom: 7px solid #c9bcae; overflow: hidden; }
+    .rm-door { position: absolute; box-sizing: border-box; padding: 0; margin: 0; font: inherit; color: var(--ink); background: #fff; border: 1px solid #d3c9d3; border-radius: 3px; box-shadow: 0 1px 2px rgba(43,10,62,.10); cursor: pointer; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .rm-door::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--bg); }
+    .rm-door::after { content: ''; position: absolute; right: 4px; top: 50%; width: 2px; height: 14%; min-height: 7px; transform: translateY(-50%); border-radius: 1px; background: #bdb2bf; }
+    .rm-door:hover { border-color: var(--link); box-shadow: 0 0 0 1px var(--link); z-index: 500 !important; }
+    .rm-door:focus-visible { outline: 3px solid var(--link); outline-offset: 1px; z-index: 500 !important; }
+    .rm-door.hit { box-shadow: inset 0 0 0 3px var(--link); z-index: 400 !important; }
+    .rm-door.dim { opacity: .25; }
+    .rm-door small { position: relative; z-index: 1; font-size: 10px; line-height: 1.15; font-weight: 600; text-align: center; padding: 0 3px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .rm-door .rm-cnt { position: absolute; z-index: 1; top: 3px; left: 3px; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; background: var(--link); color: #fff; font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; }
+    /* things that are not a plain door */
+    .rm-door.tv { background: linear-gradient(135deg, #2a2630, #15121a); border-color: #0d0b10; color: #cfc8d6; box-shadow: 0 2px 4px rgba(0,0,0,.35); }
+    .rm-door.tv::before, .rm-door.tv::after, .rm-door.ledge::before, .rm-door.ledge::after { display: none; }
+    .rm-door.ledge { background: #d9cdbd; border-color: #bfae99; border-radius: 2px; box-shadow: 0 2px 3px rgba(60,40,20,.25); }
+    .rm-door.shelving { background: repeating-linear-gradient(#fff 0 calc(25% - 2px), #cfc4d0 calc(25% - 2px) 25%); }
+    .rm-door.shelving::after { display: none; }
+    .rm-door.shelving small { background: rgba(255,255,255,.85); border-radius: 3px; }
+    .rm-wall-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 12px 0 4px; font-size: 14px; }
+    .rm-wall-head b { font-size: 15px; }
+    .rm-wall-head .hint { margin: 0; flex: 1 1 200px; }
+    /* hot edges on the top-down map: hover or tap a wall to open it */
+    .rm-edges { position: absolute; inset: 0; z-index: 2000; pointer-events: none; }
+    .rm-edge { position: absolute; pointer-events: auto; padding: 0; border: 0; border-radius: 6px; background: transparent; cursor: pointer; transition: background .12s; }
+    .rm-edge-n { left: 10px; right: 10px; top: -9px; height: 14px; }
+    .rm-edge-s { left: 10px; right: 10px; bottom: -9px; height: 14px; }
+    .rm-edge-w { top: 10px; bottom: 10px; left: -9px; width: 14px; }
+    .rm-edge-e { top: 10px; bottom: 10px; right: -9px; width: 14px; }
+    .rm-edge:hover, .rm-edge:focus-visible, .rm-edge.on { background: var(--link); outline: none; }
+    .rm-edge::after { content: attr(data-label); position: absolute; background: var(--link); color: #fff; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .12s; box-shadow: 0 2px 6px rgba(43,10,62,.3); }
+    .rm-edge-n::after { top: 22px; left: 50%; transform: translateX(-50%); }
+    .rm-edge-s::after { bottom: 22px; left: 50%; transform: translateX(-50%); }
+    .rm-edge-w::after { left: 22px; top: 50%; transform: translateY(-50%); }
+    .rm-edge-e::after { right: 22px; top: 50%; transform: translateY(-50%); }
+    .rm-edge:hover::after, .rm-edge:focus-visible::after { opacity: 1; }
+    .rm-wall-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--ink-2); font-size: 14px; text-align: center; padding: 12px; }
+    .rm-wall-cap { min-height: 22px; margin-top: 8px; font-size: 14px; color: var(--ink-2); }
+    .rm-wall-cap b { color: var(--ink); }
+    .rm-wall-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: 12px; color: var(--ink-2); }
+    .rm-wall-key i { display: inline-block; width: 14px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 5px; background: #fff; border: 1px solid #d3c9d3; }
+    .rm-wall-key i.d { border-style: dashed; }
     .rm-h { position: absolute; z-index: 2; display: none; touch-action: none; }
     .rm-block.sel .rm-h { display: block; }
     .rm-canvas.multi .rm-h { display: none !important; }
@@ -580,6 +644,11 @@
     .pcard > .grp-card.top { margin: 0; border: none; border-radius: 0; box-shadow: none; background: var(--tint-2); padding: 12px 16px; border-bottom: 1.5px solid var(--line-2); }
     .pcard > .grp-card.top .grp-tog b { font-size: 17px; }
     .pcard > .grp-card.top:last-child { border-bottom: none; }
+    /* the picked ring belongs on the rounded card, not on its square header (the card clips the header's corners and cut the outline) */
+    .pcard > .grp-card.picked { outline: none; }
+    .pcard:has(> .grp-card.picked), .pcard:has(> .grp-card.drop-ok) { border-color: var(--btn, #5b2a86); border-width: 2px; }
+    .pcard > .grp-card.drop-ok, .pcard > .grp-card.drop-no { outline: none; }
+    .pcard:has(> .grp-card.drop-no) { border-color: #b3261e; border-style: dashed; }
     .pc-body:empty { display: none; }
     .pc-sub { margin: 10px 12px 12px; border: 1.5px solid var(--line-2); border-radius: 10px; overflow: hidden; background: var(--card); }
     .pc-sub > .grp-card.sub { margin: 0; border: none; border-radius: 0; background: var(--tint); padding: 7px 12px; }
@@ -616,7 +685,7 @@
     .te-fh { position: absolute; width: 10px; height: 10px; background: var(--link); border: 2px solid var(--card); border-radius: 2px; cursor: crosshair; z-index: 6; box-sizing: content-box; touch-action: none; }
     .te-tbl td.tc.ro { color: var(--ink-2); background: var(--paper); cursor: not-allowed; }
     .te-tbl tr.pl td.f-name { font-weight: 700; }
-    .te-tbl tr.pl td.f-name::before { content: "\25A3 "; color: var(--link); font-weight: 400; }
+    .te-tbl tr.pl.pk td.f-name::before { content: "\25A3 "; color: var(--link); font-weight: 400; }   /* the square: something is inside it, listed just underneath */
     .te-tbl tr.pl td.rh { box-shadow: inset 3px 0 0 var(--link); }
     .te-tbl tr.nw td.rh { box-shadow: inset 3px 0 0 var(--ok); }
     .te-tbl tr.nw td.tc { background: rgba(60, 180, 110, 0.10); }
@@ -629,6 +698,11 @@
     .te-wrap { overflow: auto; border: 1px solid var(--line-2); border-radius: 10px; height: calc(92vh - 300px); height: calc(92dvh - 300px); min-height: 220px; outline: none; background: var(--card); }
     .te-wrap:focus-visible { box-shadow: 0 0 0 3px var(--tint-2); }
     .te-tbl { border-collapse: separate; border-spacing: 0; table-layout: fixed; width: 100%; font-size: 14px; }
+    .te-tbl .te-hide { display: none; }
+    .te-tabs { display: flex; gap: 4px; overflow-x: auto; margin: 0 0 8px; padding-bottom: 2px; }
+    .te-tab { flex: none; font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 8px 8px 0 0; border: 1.5px solid var(--line-2); border-bottom-color: transparent; background: var(--paper); color: var(--ink-2); cursor: pointer; white-space: nowrap; }
+    .te-tab.on { background: var(--link); border-color: var(--link); color: #fff; }
+    .te-tab i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #e8750a; margin-left: 6px; vertical-align: 1px; }
     .te-tbl th { position: sticky; top: 0; z-index: 3; background: var(--paper); text-align: left; padding: 0 8px; height: 32px; font-size: 12px; font-weight: 700; color: var(--ink-2); border-bottom: 1px solid var(--line-2); border-right: 1px solid var(--line); cursor: pointer; user-select: none; white-space: nowrap; }
     .te-rz { position: absolute; top: 0; right: -4px; width: 9px; height: 100%; cursor: col-resize; z-index: 5; touch-action: none; }
     .te-rz:hover, .te-rz.drag { background: var(--link); opacity: 0.35; }
@@ -791,6 +865,7 @@
       <div id="hmTiles" class="hm-tiles" hidden></div>
       <div id="hmPane">
       <div class="hm-tools">
+        <span id="rmViews" class="rm-views" role="group" aria-label="Map view" hidden></span>
         <label class="rm-switch"><input type="checkbox" id="rmNames" onchange="renderRoomMap()"> Show names</label>
         <span class="grow"></span>
         <button type="button" class="loc-mini" id="rmEditBtn" onclick="startMapEdit()" style="display:none;">Edit map</button>
@@ -806,12 +881,26 @@
       <div class="rm-wrap" id="roomMapWrap">
         <div id="rmStage" class="rm-stage">
           <div id="roomMapCanvas" class="rm-canvas"></div>
+          <div id="rmEdges" class="rm-edges" style="display:none;">
+            <button type="button" class="rm-edge rm-edge-n" data-edge="N" data-label="North wall"></button>
+            <button type="button" class="rm-edge rm-edge-e" data-edge="E" data-label="East wall"></button>
+            <button type="button" class="rm-edge rm-edge-s" data-edge="S" data-label="South wall"></button>
+            <button type="button" class="rm-edge rm-edge-w" data-edge="W" data-label="West wall"></button>
+          </div>
           <button type="button" class="rm-hd rm-hd-x" data-rsz="x" hidden aria-label="Drag to change the room width" title="Drag to change the room width"></button>
           <button type="button" class="rm-hd rm-hd-y" data-rsz="y" hidden aria-label="Drag to change the room depth" title="Drag to change the room depth"></button>
           <button type="button" class="rm-hd rm-hd-xy" data-rsz="xy" hidden aria-label="Drag to change the room size" title="Drag to change the room size"></button>
         </div>
         <div id="rmPop" class="rm-pop" role="menu" hidden></div>
       </div>
+        <div id="roomWallBox" class="rm-wallbox" style="display:none;">
+            <div id="rmWallHead" class="rm-wall-head"></div>
+            <div id="rmWallRuler" class="rm-ruler" aria-hidden="true"></div>
+            <div id="roomWallCanvas" class="rm-wall"></div>
+            <div id="rmWallCap" class="rm-wall-cap" aria-live="polite"></div>
+            <div class="rm-wall-key"><span>Number = items inside</span><span>Strip colour = who it belongs to</span></div>
+        </div>
+
       <div id="rmAsk" class="rm-ask" hidden></div>
       <div id="rmBar" class="rm-bar" hidden></div>
       <div id="hmDetail" class="hm-detail" hidden></div>
@@ -976,6 +1065,7 @@
           <button type="button" class="loc-mini" id="teDelBtn" onclick="teDeleteRows()">Delete rows</button>
           <span class="hint" id="teHint" style="margin:0 0 0 4px;"></span>
         </div>
+        <div class="te-tabs" id="teTabs" role="tablist" aria-label="Rooms" onclick="teTabClick(event)"></div>
         <datalist id="teAssignList"></datalist>
         <div class="te-wrap" id="teWrap" tabindex="0" aria-label="Items table. Use the arrow keys to move, type to edit."><table class="te-tbl" id="teTbl"></table><div class="te-fh" id="teFh" title="Drag to fill" style="display:none;"></div></div>
         <div class="hint" style="margin-top:8px;">Type to replace a cell, Enter to edit. Drag to select, Delete to clear, Ctrl+Z to undo. Copy, paste and drag-fill work like Google Sheets. Click a row number, then Delete, to remove a row.</div>
@@ -1140,6 +1230,11 @@
             </a>
             <a id="photoFallbackBtn" href="#" target="_blank" rel="noopener" class="btn-map" style="display:none; margin-top:8px;">Open photo in Drive</a>
           </div>
+          <div class="form-group" id="photoInputWrapper">
+            <label id="photoLabel" for="mPhoto">Photo <span id="photoStatus" style="color:var(--link); font-weight:500;"></span></label>
+            <input type="file" id="mPhoto" accept="image/*" onchange="compressImage(event)">
+          </div>
+
         </div>
 
         <div class="form-group">
@@ -1198,11 +1293,6 @@
         <div class="form-group">
           <label for="mRem">Remarks</label>
           <textarea id="mRem" rows="2" maxlength="500"></textarea>
-        </div>
-
-        <div class="form-group" id="photoInputWrapper">
-          <label id="photoLabel" for="mPhoto">Photo <span id="photoStatus" style="color:var(--link); font-weight:500;"></span></label>
-          <input type="file" id="mPhoto" accept="image/*" onchange="compressImage(event)">
         </div>
 
         <div class="form-group" id="dateGroup" style="display:none;">
@@ -1871,6 +1961,7 @@
       };
       el('placesBody').addEventListener('click', window.locClicks);
       setupMapDrag();
+      setupWall();
       setupRowDrag();
       el('assignBody').addEventListener('change', function (e) {
         const r = e.target.getAttribute && e.target.getAttribute('data-as');
@@ -2500,6 +2591,7 @@
           const changed = JSON.stringify(next) !== JSON.stringify(bodyColours);
           bodyColours = next;
           try { localStorage.setItem(BODY_COLOUR_KEY, JSON.stringify(next)); } catch (e) {}
+          if (changed) syncBodyCss();
           if (changed && dataLoaded) renderList();
         })
         .catch(function () {});
@@ -3577,7 +3669,7 @@
     function sortKeyPath(l) { return ancestorsOf(l).concat([l]).map(function (x) { return (x.name || '').toLowerCase(); }).join('\u0001'); }
     function byName(a, b) { return (a.name || '').localeCompare(b.name || '', undefined, { numeric: true }) || a.code.localeCompare(b.code); }
     function holderText(l) {
-      if (l.kind === 'none') return l.owner ? l.owner + ' \u00b7 not storage' : 'Not storage';
+      if (l.kind === 'none') return (l.owner || l.holder) ? (l.owner || l.holder) + ' \u00b7 not storage' : 'Not storage';
       if (l.kind === 'communal') return 'Communal';
       if (l.kind === 'person') return l.holder || 'A student';
       return l.holder || 'Unassigned';
@@ -4608,9 +4700,9 @@
     }
     function teFields() { return TE_COLS.map(function (c) { return c[0]; }); }
     function teDiffers(row) { return !!row.orig && teFields().some(function (f) { return row.cur[f] !== row.orig[f]; }); }
-    function teChangedRows() { return teRows.filter(function (r) { return !r.del && !r.ro && !r.isNew && teDiffers(r); }); }
-    function teNewRows() { return teRows.filter(function (r) { return !r.del && r.isNew; }); }
-    function teDeletedRows() { return teRows.filter(function (r) { return r.del && !r.isNew; }); }
+    function teChangedRows() { return teRowsAll().filter(function (r) { return !r.del && !r.ro && !r.isNew && teDiffers(r); }); }
+    function teNewRows() { return teRowsAll().filter(function (r) { return !r.del && r.isNew; }); }
+    function teDeletedRows() { return teRowsAll().filter(function (r) { return r.del && !r.isNew; }); }
 
     // ----- opening -----
     function teRowFromItem(i) {
@@ -4625,29 +4717,20 @@
       if (l.kind === 'person' && (top || l.owner)) o.body = top ? (l.holder || '') : l.owner;
       return { id: ++teSeq, kind: 'place', isNew: false, key: l.code, code: l.code, origCode: '', ro: !l.canManage || isStale, depth: 0, orig: o, cur: Object.assign({}, o), del: false };
     }
+    // One sheet for everything, with a tab per room. Every row lives in teAll; teRows is just the rows of the tab on show,
+    // so all the cell, selection and undo code keeps working on a short list. Edits stay in the rows when you change tab.
+    let teAll = [], teTab = '';
+    function teRowsAll() { return teAll.length ? teAll : teRows; }
     function openTableEdit(src) {
       if (isStale) return;
       pruneSelection();
-      const itemKeys = [], placeCodes = new Set();
-      if (src === 'shown') {
-        lastShownRows.forEach(function (k) { itemKeys.push(k); });
-        Object.keys(lastGroups).forEach(function (c) { if (locMap[c]) placeCodes.add(c); });
-      } else {
-        Array.from(selected.keys()).forEach(function (k) { itemKeys.push(k); });
-        selCont.forEach(function (c) { if (locMap[c]) placeCodes.add(c); });
-        if (selCard && locMap[selCard]) placeCodes.add(selCard);
-      }
+      let startRoom = null;
+      { const k0 = Array.from(selected.keys())[0], it0 = k0 != null ? itemAt(k0) : null;
+        if (it0 && !it0.isLoc) startRoom = it0.room || ''; else if (selCard && locMap[selCard]) startRoom = locMap[selCard].room || ''; }
+      const placeCodes = new Set(Object.keys(locMap));
       const items = [], order = {};
-      itemKeys.forEach(function (k, n) {
-        const it = itemAt(k); if (!it) return;
-        if (it.isLoc) { if (locMap[it.locationCode]) placeCodes.add(it.locationCode); return; }
-        items.push(it); order[it.rowIndex] = n;
-      });
-      items.forEach(function (it) { const c = String(it.locCode || '').toUpperCase(); if (locMap[c]) placeCodes.add(c); });
-      // every place also brings the containers it sits in, so the tree is whole
-      Array.from(placeCodes).forEach(function (c) { let x = locMap[c], g = 0; while (x && x.inside && locMap[x.inside] && g++ < 12) { placeCodes.add(x.inside); x = locMap[x.inside]; } });
+      masterData.forEach(function (it, n) { if (it.isLoc) return; items.push(it); order[it.rowIndex] = n; });
       if (!items.length && !placeCodes.size) { toast('Nothing to edit here.'); return; }
-      if (items.length + placeCodes.size > 400) { toast('That is more than 400 rows. Narrow the list with search or filters, or select fewer, then try again.'); return; }
       if (!getValidToken()) { askSignIn(function () { openTableEdit(src); }); return; }
       // build the tree: each room's places (and what is in them), then that room's loose items
       const kidsP = {}, itemsAt = {}, loose = {};
@@ -4666,27 +4749,57 @@
         (kidsP[''] || []).filter(function (c) { return locMap[c].room === rm; }).sort(byCodeName).forEach(function (c) { emitPlace(c, 0); });
         (loose[rm] || []).slice().sort(function (a, b) { return (order[a.rowIndex] || 0) - (order[b.rowIndex] || 0); }).forEach(function (it) { teRows.push(teRowFromItem(it)); });
       });
-      const nP = teRows.filter(function (r) { return r.kind === 'place'; }).length, nI = teRows.length - nP, nRo = teRows.filter(function (r) { return r.ro; }).length;
-      el('teHint').textContent = nI + ' item' + (nI === 1 ? '' : 's') + (nP ? ' and ' + nP + ' storage place' + (nP === 1 ? '' : 's') : '') + (nRo ? ' (' + nRo + ' grey, you can\'t change them)' : '');
+      teAll = teRows.slice();
       el('teErr').style.display = 'none';
       el('teAssignList').innerHTML = teAssignOptions().map(function (n) { return '<option value="' + esc(n) + '"></option>'; }).join('');
-      teReq = newRequestId(); teUndo = []; teRedo = []; teEdit = null; teDrag = null; teWarned = false;
-      teSel = { ar: 0, ac: TE_CI.name, fr: 0, fc: TE_CI.name };
-      teBuild();
+      teReq = newRequestId(); teWarned = false;
+      const tabs = teTabList();
+      let first = startRoom != null && tabs.indexOf(startRoom) > -1 ? startRoom : (typeof rmRoom === 'string' && tabs.indexOf(rmRoom) > -1 ? rmRoom : tabs[0]);
+      teShowTab(first == null ? '' : first);
       el('tableEditModal').style.display = 'flex';
-      teRefreshSel(); teUpdateCount();
       setTimeout(function () { el('teWrap').focus({ preventScroll: true }); }, 50);
     }
 
+    function teRoomOf(r) { return r.cur.room || ''; }
+    function teTabList() {
+      const have = {}; teAll.forEach(function (r) { have[teRoomOf(r)] = 1; });
+      const order = officialRooms.map(function (r) { return r.name; }).filter(function (n) { return have[n]; });
+      Object.keys(have).forEach(function (n) { if (n && order.indexOf(n) < 0) order.push(n); });
+      if (have['']) order.push('');
+      return order;
+    }
+    function teTabClick(e) { const b = e.target.closest('.te-tab'); if (b && b.getAttribute('data-tab') !== teTab) teShowTab(b.getAttribute('data-tab')); }
+    function teTabLabel(t) { return t || 'No room'; }
+    function teShowTab(t) {
+      if (teEdit) teEndEdit(true);
+      teTab = t;
+      teRows = teAll.filter(function (r) { return teRoomOf(r) === t; });
+      teUndo = []; teRedo = []; teEdit = null; teDrag = null;
+      teSel = { ar: 0, ac: TE_CI.name, fr: 0, fc: TE_CI.name };
+      const nP = teRows.filter(function (r) { return r.kind === 'place'; }).length, nI = teRows.length - nP, nRo = teRows.filter(function (r) { return r.ro; }).length;
+      el('teHint').textContent = nI + ' item' + (nI === 1 ? '' : 's') + (nP ? ' and ' + nP + ' storage place' + (nP === 1 ? '' : 's') : '') + (nRo ? ' (' + nRo + ' grey, you can\'t change them)' : '');
+      teBuild(); teRenderTabs();
+      teRefreshSel(); teUpdateCount();
+      const w = el('teWrap'); if (w) { w.scrollTop = 0; w.scrollLeft = 0; }
+    }
+    function teRenderTabs() {
+      const box = el('teTabs'); if (!box) return;
+      const dirty = {}; teAll.forEach(function (r) { if (r.del ? !r.isNew : (r.isNew || (!r.ro && teDiffers(r)))) dirty[teRoomOf(r)] = 1; });
+      box.innerHTML = teTabList().map(function (t) {
+        return '<button type="button" class="te-tab' + (t === teTab ? ' on' : '') + '" data-tab="' + esc(t) + '" role="tab" aria-selected="' + (t === teTab) + '">' + esc(teTabLabel(t)) + (dirty[t] ? '<i title="Has unsaved changes"></i>' : '') + '</button>';
+      }).join('');
+    }
     // ----- drawing -----
+    // Columns kept in the data but not shown: where it sits shows as the indented tree, the old free-text detail is retired, and emails come from Records.
+    const TE_HIDE = { place: 1, location: 1, contact: 1 };
     function teRowHtml(row, ri) {
       return '<tr data-r="' + ri + '" class="' + (row.kind === 'place' ? 'pl ' : '') + (row.isNew ? 'nw ' : '') + (row.ro ? 'rowro' : '') + '"><td class="rh" data-rh="' + ri + '">' + (ri + 1) + '</td>' +
-        TE_COLS.map(function (c, ci) { return '<td class="tc f-' + c[0] + '" data-r="' + ri + '" data-c="' + ci + '"' + (ci === TE_CI.name ? ' style="padding-left:' + (8 + row.depth * 16) + 'px"' : '') + '></td>'; }).join('') + '</tr>';
+        TE_COLS.map(function (c, ci) { return '<td class="tc f-' + c[0] + (TE_HIDE[c[0]] ? ' te-hide' : '') + '" data-r="' + ri + '" data-c="' + ci + '"' + (ci === TE_CI.name ? ' style="padding-left:' + (8 + row.depth * 16) + 'px"' : '') + '></td>'; }).join('') + '</tr>';
     }
     function teBuild() {
       if (!teWidths) { const tot = TE_COLS.reduce(function (n, c) { return n + c[2]; }, 0); teWidths = TE_COLS.map(function (c) { return Math.round(c[2] / tot * 1500); }); }
-      let h = '<colgroup><col style="width:46px">' + TE_COLS.map(function (c, ci) { return '<col data-col="' + ci + '">'; }).join('') + '</colgroup>' +
-        '<thead><tr><th class="corner"></th>' + TE_COLS.map(function (c, ci) { return '<th data-hc="' + ci + '"><span class="te-mv" data-mv="' + ci + '" title="Drag to move this column">\u22ee\u22ee</span>' + c[1] + '<span class="te-rz" data-rz="' + ci + '" title="Drag to resize"></span></th>'; }).join('') + '</tr></thead><tbody>';
+      let h = '<colgroup><col style="width:46px">' + TE_COLS.map(function (c, ci) { return '<col data-col="' + ci + '"' + (TE_HIDE[c[0]] ? ' class="te-hide"' : '') + '>'; }).join('') + '</colgroup>' +
+        '<thead><tr><th class="corner"></th>' + TE_COLS.map(function (c, ci) { return '<th data-hc="' + ci + '"' + (TE_HIDE[c[0]] ? ' class="te-hide"' : '') + '><span class="te-mv" data-mv="' + ci + '" title="Drag to move this column">\u22ee\u22ee</span>' + c[1] + '<span class="te-rz" data-rz="' + ci + '" title="Drag to resize"></span></th>'; }).join('') + '</tr></thead><tbody>';
       teRows.forEach(function (r, ri) { h += teRowHtml(r, ri); });
       el('teTbl').innerHTML = h + '</tbody>'; teApplyWidths();
       teCells = [];
@@ -4695,7 +4808,7 @@
         (teCells[r] = teCells[r] || [])[c] = td;
       });
       teRows.forEach(function (r, ri) { TE_COLS.forEach(function (c, ci) { teRefreshCell(ri, ci); }); });
-      teRenumber();
+      teRenumber(); teMarkParents();
     }
     // Row numbers count only inventory items (items, and places ticked "Is an inventory item"); other places show no number
     function teRenumber() {
@@ -4721,11 +4834,11 @@
     function teApplyWidths() {
       const tb = el('teTbl'); if (!tb || !teWidths) return;
       tb.querySelectorAll('col[data-col]').forEach(function (col) { col.style.width = teWidths[Number(col.getAttribute('data-col'))] + 'px'; });
-      tb.style.width = (46 + teWidths.reduce(function (n, w) { return n + w; }, 0)) + 'px';
+      tb.style.width = (46 + teWidths.reduce(function (n, w, i) { return TE_COLS[i] && TE_HIDE[TE_COLS[i][0]] ? n : n + w; }, 0)) + 'px';
       teFhPos();
     }
     function teAppendRow(row) {
-      const ri = teRows.length; teRows.push(row);
+      const ri = teRows.length; teRows.push(row); teAll.push(row);
       const tb = el('teTbl').querySelector('tbody');
       tb.insertAdjacentHTML('beforeend', teRowHtml(row, ri));
       const tr = tb.lastElementChild; teCells[ri] = [];
@@ -4734,7 +4847,7 @@
       teRenumber();
     }
     function teRemoveLastRow() {
-      teRows.pop(); teCells.pop();
+      { const gone = teRows.pop(); const gi = teAll.lastIndexOf(gone); if (gi > -1) teAll.splice(gi, 1); } teCells.pop();
       const tb = el('teTbl').querySelector('tbody'); if (tb.lastElementChild) tb.removeChild(tb.lastElementChild);
       teRenumber();
       teSel.ar = Math.min(teSel.ar, teRows.length - 1); teSel.fr = Math.min(teSel.fr, teRows.length - 1);
@@ -4750,7 +4863,12 @@
     function teEditableStatic(row, c) {   // like teEditable but ignores the deleted flag, so struck-through rows keep their look
       const was = row.del; row.del = false; const i = teRows.indexOf(row); const v = i > -1 ? teEditable(i, c) : false; row.del = was; return v;
     }
-    function teRefreshDerived() { teRows.forEach(function (row, r) { [TE_CI.body, TE_CI.place].forEach(function (c) { teRefreshCell(r, c); }); }); }
+    function teMarkParents() {
+      const inside = {}; teRowsAll().forEach(function (r) { if (!r.del && r.cur.place) inside[r.cur.place] = 1; });
+      const trs = el('teTbl').querySelectorAll('tbody tr');
+      teRows.forEach(function (row, i) { if (trs[i]) trs[i].classList.toggle('pk', row.kind === 'place' && !!inside[row.code]); });
+    }
+    function teRefreshDerived() { teRows.forEach(function (row, r) { [TE_CI.body, TE_CI.place].forEach(function (c) { teRefreshCell(r, c); }); }); teMarkParents(); }
     function teRange() { const s = teSel; return { r1: Math.min(s.ar, s.fr), r2: Math.max(s.ar, s.fr), c1: Math.min(s.ac, s.fc), c2: Math.max(s.ac, s.fc) }; }
     function teRefreshSel() {
       const g = teRange(), last = TE_COLS.length - 1;
@@ -4780,6 +4898,7 @@
       el('teCount').textContent = parts.length ? parts.join(', ') : 'No changes yet';
       el('teSave').disabled = !(n || nw || d);
       el('teUndoBtn').disabled = !teUndo.length; el('teRedoBtn').disabled = !teRedo.length;
+      teRenderTabs(); if (el('teTbl').firstChild) teMarkParents();
     }
 
     // ----- checking values -----
@@ -4978,7 +5097,7 @@
     }
     function teNewCode() {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      for (let t = 0; t < 50; t++) { let c = 'L-'; for (let i = 0; i < 5; i++) c += chars[Math.floor(Math.random() * chars.length)]; if (!locMap[c] && !teRows.some(function (r) { return r.code === c; })) return c; }
+      for (let t = 0; t < 50; t++) { let c = 'L-'; for (let i = 0; i < 5; i++) c += chars[Math.floor(Math.random() * chars.length)]; if (!locMap[c] && !teRowsAll().some(function (r) { return r.code === c; })) return c; }
       return 'L-' + Date.now().toString(36).toUpperCase().slice(-5);
     }
     function teAddRow(kind) {
@@ -5110,7 +5229,7 @@
       if (!ch.length && !nw.length && !dl.length) return;
       for (let i = 0; i < nw.length; i++) {
         const r = nw[i];
-        if (!r.cur.name.trim()) { bad('Give every new row a name (row ' + (teRows.indexOf(r) + 1) + ').'); teFocusCell(teRows.indexOf(r), TE_CI.name, false); return; }
+        if (!r.cur.name.trim()) { bad('Give every new row a name (see ' + teTabLabel(teRoomOf(r)) + ').'); if (teRoomOf(r) !== teTab) teShowTab(teRoomOf(r)); teFocusCell(teRows.indexOf(r), TE_CI.name, false); return; }
         if (!r.cur.room) { bad('Choose a room for "' + r.cur.name + '".'); return; }
         if (r.kind === 'item' && !r.cur.body) { bad('Choose an owner for "' + r.cur.name + '".'); return; }
       }
@@ -5162,7 +5281,7 @@
       apiWrite('BULK_EDIT', payload, teReq).then(function (p) {
         teReq = null;
         setData(p); writeCache(p);
-        teRows = [];
+        teRows = []; teAll = [];
         el('tableEditModal').style.display = 'none';
         el('teSave').textContent = 'Save changes';
         selected.clear(); selCont.clear(); updateSelBar();
@@ -5287,6 +5406,96 @@
     let rmRoom = '';            // room on show
     let rmEdit = null;          // while editing: { pos, stack, ord, lay, kept, ask, orig, reqId }
     let rmSel = null;           // key of the selected unit while editing (a stack id, or a storage code)
+    let rmView = 'top';         // 'top' (from above) or a wall: 'N', 'E', 'S', 'W' (drawn front-on, as if standing in the room facing it)
+
+    // ---------- wall views ----------
+    // A wall view is worked out from the top-down layout: whatever touches an edge of the room is on that wall, in the same
+    // order along it. Up the wall, a place uses its own height (elev: [from the floor, how tall], in % of the wall) when it has one,
+    // otherwise its place in a stack (first = top), otherwise the full height.
+    const WALLS = { N: 'North', E: 'East', S: 'South', W: 'West' };
+    const WALL_FACING = { N: 'west', E: 'north', S: 'east', W: 'south' };   // which end of the room is on your left, facing that wall
+    const WALL_H = 2.7;   // metres; only sets the shape of the drawing
+    function wallSpan(l, side) {   // [start, length] in % along the wall seen from inside, or null when it is not against that wall
+      const m = l.map, T = 1.5, DEEP = 20; if (!m) return null;
+      // something reaching far into the room (a table, or a whiteboard running the length of another wall) is not "on" a wall it only touches
+      if ((side === 'N' || side === 'S' ? m[3] : m[2]) > DEEP) return null;
+      if (side === 'N' && m[1] <= T) return [m[0], m[2]];
+      if (side === 'S' && m[1] + m[3] >= 100 - T) return [100 - (m[0] + m[2]), m[2]];
+      if (side === 'W' && m[0] <= T) return [100 - (m[1] + m[3]), m[3]];
+      if (side === 'E' && m[0] + m[2] >= 100 - T) return [m[1], m[3]];
+      return null;
+    }
+    function wallElev(l) {
+      if (l.elev) return l.elev;
+      if (l.stack) {
+        const mem = locations.filter(function (x) { return !x.inside && x.room === l.room && x.stack === l.stack; })
+          .sort(function (a, b) { return (a.stackOrder || 99) - (b.stackOrder || 99); });
+        const n = mem.length, i = mem.indexOf(l);
+        if (n > 1 && i > -1) return n === 3 ? [[78, 22], [27, 51], [0, 27]][i] : [100 - (i + 1) * 100 / n, 100 / n];
+      }
+      return [0, 100];
+    }
+    let wallCnt = {};   // place code -> items inside it, including everything in its shelves and boxes
+    function wallCount(l) {
+      let n = wallCnt[l.code] || 0;
+      descTree(l.code).forEach(function (d) { n += wallCnt[d.loc.code] || 0; });
+      return n;
+    }
+    // A door is drawn plain: names stay off it (36 identical labels is noise). The number says how much is inside, the strip says whose it is,
+    // and the line under the wall names whatever you hover on or have picked. "Show names" writes them on anyway.
+    function wallBlockHtml(it, z, names) {
+      const l = it.l, ic = locIcon(l), pv = el('parentFilter').value, n = wallCount(l);
+      let cls = 'rm-door g-' + mapGroup(l) + (l.fixture ? ' fx' : '');
+      if (ic === 'tv') cls += ' tv'; else if (it.e[1] <= 6) cls += ' ledge'; else if (ic === 'shelf' && it.e[1] >= 60) cls += ' shelving';
+      if (pv !== 'ALL' && !(l.kind === 'body' && bodyParent(l.holder) === pv)) cls += ' dim';
+      if ((mapFilter && mapFilter.indexOf(l.code) > -1) || (curLoc && l.code === curLoc)) cls += ' hit';
+      const label = names || ic === 'tv';
+      return '<div class="' + cls + '" tabindex="0" role="button" data-wl="' + esc(l.code) + '" title="' + esc(l.name) + '" style="z-index:' + z + ';left:' + it.sp[0] + '%;bottom:' + it.e[0] + '%;width:' + it.sp[1] + '%;height:' + it.e[1] + '%;" aria-label="' +
+        esc(l.name + (n ? ', ' + n + (n === 1 ? ' item' : ' items') : '')) + '">' +
+        (n && !/ ledge | tv /.test(' ' + cls + ' ') ? '<span class="rm-cnt">' + n + '</span>' : '') + (label ? '<small>' + esc(l.name) + '</small>' : '') + '</div>';
+    }
+    function wallCap(code) {
+      const l = code && locMap[code];
+      if (!l) return 'Tap a door to see what is inside.';
+      const n = wallCount(l);
+      return '<b>' + esc(l.name) + '</b> \u00b7 ' + esc(holderText(l)) + ' \u00b7 ' + (n ? n + (n === 1 ? ' item' : ' items') : 'nothing inside');
+    }
+    function wallCapRest() {
+      const on = curLoc && el('roomWallCanvas').querySelector('[data-wl="' + curLoc + '"]');
+      el('rmWallCap').innerHTML = wallCap(on ? curLoc : '');
+    }
+    function renderWall() {
+      const cv = el('roomWallCanvas'), side = rmView, names = !!el('rmNames').checked;
+      const dm = roomDims(rmRoom) || { w: 9, d: 6 };
+      const len = (side === 'N' || side === 'S') ? dm.w : dm.d;
+      cv.style.aspectRatio = Math.max(1.6, Math.min(len / WALL_H, 2.4)).toFixed(2) + ' / 1';   // taller than true scale, so doors are big enough to tap
+      wallCnt = {};
+      masterData.forEach(function (i) { if (!i.isLoc && i.locCode) wallCnt[i.locCode] = (wallCnt[i.locCode] || 0) + 1; });
+      const items = [];
+      placedTops().forEach(function (l) { const sp = wallSpan(l, side); if (sp) items.push({ l: l, sp: sp, e: wallElev(l) }); });
+      items.sort(function (a, b) { return (a.l.layer || 0) - (b.l.layer || 0); });
+      cv.innerHTML = items.map(function (it, i) { return wallBlockHtml(it, i + 1, names); }).join('') +
+        (items.length ? '' : '<div class="rm-wall-empty">Nothing is on the ' + WALLS[side].toLowerCase() + ' wall yet.</div>');
+      // numbers along the top for each column of stacked doors, left to right
+      const cols = {};
+      items.forEach(function (it) { if (it.l.stack && !cols[it.l.stack]) cols[it.l.stack] = it.sp; });
+      el('rmWallRuler').innerHTML = Object.keys(cols).map(function (k) { return cols[k]; }).sort(function (a, b) { return a[0] - b[0]; })
+        .map(function (sp, i) { return '<span style="left:' + sp[0] + '%;width:' + sp[1] + '%;">' + (i + 1) + '</span>'; }).join('');
+      wallCapRest();
+      el('rmWallHead').innerHTML = '<button type="button" class="loc-mini" data-back="1">\u2190 Top-down</button><b>' + WALLS[side] + ' wall</b>';
+    }
+    function renderViews() {
+      const box = el('rmViews'); if (!box) return;
+      const tops = placedTops();
+      if (rmEdit || !tops.length) { box.hidden = true; box.innerHTML = ''; return; }
+      box.hidden = false;
+      box.innerHTML = ['top', 'N', 'E', 'S', 'W'].map(function (v) {
+        return '<button type="button" class="rm-vt' + (v === rmView ? ' on' : '') + '" data-view="' + v + '" aria-pressed="' + (v === rmView) + '">' +
+          (v === 'top' ? 'Top-down' : WALLS[v] + ' wall') + '</button>';
+      }).join('');
+    }
+    function setView(v) { rmView = (v === 'top' || WALLS[v]) ? v : 'top'; hidePop(); renderRoomMap(); window.scrollTo && el('homeMap') && el('homeMap').scrollIntoView({ block: 'nearest' }); }
+    function unitLocked(u) { return u.members.some(function (m) { return m.fixture && !m.canManage; }); }
 
     const ICON_PATHS = {
       cabinet: '<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M12 3v18M9.5 11v2M14.5 11v2"/>',
@@ -5320,19 +5529,45 @@
       return l.inside ? 'box' : 'cabinet';
     }
 
-    // Four colours by who it belongs to, plus grey for things that are not storage.
-    const GROUP_COL = { H: '#5b2d9e', C: '#f39c1f', I: '#ee5fa0', M: '#a6e3bd', N: '#ebe8ee' };
-    const GROUP_LABEL = { H: 'Houses, committees, ExCo', C: 'CCAs', I: 'Individuals', M: 'Communal', N: 'Not storage' };
-    function bodyGroup(name) {
-      const t = String(name || '').trim().toLowerCase();
-      const b = fullBodyList.filter(function (x) { return String(x.name).toLowerCase() === t; })[0];
-      const c = String((b && b.category) || '').toLowerCase();
-      const s = c || t;
-      if (/house|committee|exco|executive|council/.test(s)) return 'H';
-      if (/cca|club|society|societ|team|interest/.test(s)) return 'C';
-      return c ? 'C' : 'H';
+    // Colour = who it belongs to. A body is drawn in its own colour from Records (the same one as on its cards); one with no colour
+    // there gets a steady colour made from its name. Communal is blank, an individual is blank with stripes, no owner is pale grey.
+    // A thing that is not storage (a TV, a sofa) is drawn in its owner's colour too.
+    const GROUP_LABEL = { M: 'Communal', I: 'Individuals', N: 'No owner' };
+    const bodyKeys = {};   // body name -> 'b1', 'b2', ... (the class that carries its colour)
+    function hslHex(h, s, l) {
+      const k = function (n) { const a = s * Math.min(l, 1 - l), t = (n + h / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(t - 3, 9 - t, 1)))); };
+      return '#' + [k(0), k(8), k(4)].map(function (v) { return v.toString(16).padStart(2, '0'); }).join('');
     }
-    function mapGroup(l) { return l.kind === 'none' ? 'N' : (l.kind === 'communal' ? 'M' : (l.kind === 'person' ? 'I' : bodyGroup(l.holder))); }
+    function bodyHex(name) {
+      if (bodyColours[name]) return bodyColours[name];
+      let h = 0; const t = String(name || '');
+      for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0;
+      return hslHex((h % 18) * 20 + 8, 0.5, 0.42);
+    }
+    function hexParts(hex) { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); const n = m ? parseInt(m[1], 16) : 0x888888; return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+    function hexMix(hex, to, f) { return '#' + hexParts(hex).map(function (v) { return Math.round(v + (to - v) * f).toString(16).padStart(2, '0'); }).join(''); }
+    function hexInk(hex) { const c = hexParts(hex); return (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) > 150 ? '#1b1024' : '#ffffff'; }
+    function syncBodyCss() {
+      let st = document.getElementById('bodyCss');
+      if (!st) { st = document.createElement('style'); st.id = 'bodyCss'; document.head.appendChild(st); }
+      st.textContent = Object.keys(bodyKeys).map(function (n) {
+        const hx = bodyHex(n);
+        return '.g-' + bodyKeys[n] + ' { --bg: ' + hx + '; --bd: ' + hexMix(hx, 0, 0.45) + '; --fg: ' + hexInk(hx) + '; }';
+      }).join('\n');
+    }
+    function bodyKey(name) {
+      if (!bodyKeys[name]) { bodyKeys[name] = 'b' + (Object.keys(bodyKeys).length + 1); syncBodyCss(); }
+      return bodyKeys[name];
+    }
+    function mapGroup(l) {
+      if (l.kind === 'communal') return 'M';
+      if (l.kind === 'person') return 'I';
+      const who = l.kind === 'none' ? (l.holder || l.owner) : l.holder;
+      if (!who) return 'N';
+      return fullBodyList.some(function (b) { return b.name === who; }) || bodyColours[who] ? bodyKey(who) : (l.kind === 'none' ? 'I' : bodyKey(who));
+    }
+    function groupLabel(g) { if (GROUP_LABEL[g]) return GROUP_LABEL[g]; return Object.keys(bodyKeys).filter(function (n) { return bodyKeys[n] === g; })[0] || ''; }
+    function groupCol(g) { const n = groupLabel(g); return g === 'M' ? '#ffffff' : g === 'I' ? '#dccfe6' : g === 'N' ? '#ebe8ee' : bodyHex(n); }
     function ownerText(l) { return holderText(l); }
 
     function roomHasMap(name) { return locations.some(function (l) { return l.room === name && l.map; }); }
@@ -5381,7 +5616,7 @@
       pop.dataset.key = key;
       pop.innerHTML = (u.stack ? '<div class="rm-pop-h">Stack of ' + u.members.length + '</div>' : '') + u.members.map(function (l) {
         const boxes = descTree(l.code).length;
-        return '<button type="button" role="menuitem" data-loc="' + esc(l.code) + '"><i class="rm-dot" style="background:' + GROUP_COL[mapGroup(l)] + '"></i><span>' + esc(l.name || '(no name)') +
+        return '<button type="button" role="menuitem" data-loc="' + esc(l.code) + '"><i class="rm-dot" style="background:' + groupCol(mapGroup(l)) + '"></i><span>' + esc(l.name || '(no name)') +
           '<small>' + esc(ownerText(l)) + (boxes ? ' · ' + boxes + (boxes === 1 ? ' container' : ' containers') : '') + '</small></span></button>';
       }).join('');
       pop.hidden = false;
@@ -5435,6 +5670,7 @@
       const avail = el('roomMapWrap').clientWidth || 0;
       if (!avail) return;
       const dm = roomDims(rmRoom) || { w: 100, d: 67 };
+      if (!rmEdit && rmView !== 'top') { st.style.width = '100%'; return; }   // a wall is wide and short: it takes the full width
       if (!rmEdit) {   // just looking: the whole room always fits on the screen, whatever its shape
         const maxH = Math.max(240, window.innerHeight - 300);
         st.style.width = Math.round(Math.min(avail, maxH * dm.w / dm.d)) + 'px';
@@ -5554,6 +5790,7 @@
 
     function startMapEdit() {
       if (!canEditMap(rmRoom)) return;
+      rmView = 'top';   // the layout is edited from above
       const e = { pos: {}, stack: {}, ord: {}, lay: {}, kept: {}, ask: null, reqId: newRequestId() };
       topLocsIn(rmRoom).forEach(function (l) {
         e.pos[l.code] = l.map ? l.map.slice() : null;
@@ -5693,12 +5930,14 @@
         cls += ' solo neutral g-X';
         inner = iconSvg('layers') + '<small class="n">×' + u.members.length + '</small>';
       }
-      if (rmEdit && (rmMulti ? rmMulti.has(u.key) : rmSel === u.key)) cls += ' sel';
+      const locked = !!rmEdit && unitLocked(u);
+      if (locked) cls += ' locked';
+      if (rmEdit && !locked && (rmMulti ? rmMulti.has(u.key) : rmSel === u.key)) cls += ' sel';
       const pv = el('parentFilter').value;
       if (pv !== 'ALL' && !u.members.some(function (m) { return m.kind === 'body' && bodyParent(m.holder) === pv; })) cls += ' dim';
       if (!rmEdit && u.members.some(function (m) { return (mapFilter && mapFilter.indexOf(m.code) > -1) || (curLoc && (m.code === curLoc || (locMap[curLoc] && rootOf(locMap[curLoc]).code === m.code))); })) cls += ' hit';
       return '<div class="' + cls + '" tabindex="0" role="button" data-rm="' + esc(u.key) + '" style="z-index:' + z + ';left:' + p[0] + '%;top:' + p[1] + '%;width:' + p[2] + '%;height:' + p[3] + '%;" aria-label="' +
-        esc(u.members.map(function (m) { return m.name; }).join(', ')) + '">' + inner + (rmEdit ? '<i class="rm-h rm-h-n" data-rmh="n"></i><i class="rm-h rm-h-e" data-rmh="e"></i><i class="rm-h rm-h-s" data-rmh="s"></i><i class="rm-h rm-h-w" data-rmh="w"></i>' : '') + '</div>';
+        esc(u.members.map(function (m) { return m.name; }).join(', ') + (locked ? ' (locked)' : '')) + '">' + inner + (rmEdit && !locked ? '<i class="rm-h rm-h-n" data-rmh="n"></i><i class="rm-h rm-h-e" data-rmh="e"></i><i class="rm-h rm-h-s" data-rmh="s"></i><i class="rm-h rm-h-w" data-rmh="w"></i>' : '') + '</div>';
     }
     function renderRoomMap() {
       if (!rmRoom) return;
@@ -5732,6 +5971,21 @@
       if (rmMulti) rmMulti = new Set(Array.from(rmMulti).filter(function (k) { return units.some(function (u) { return u.key === k; }); }));
       const names = !!el('rmNames').checked;
       cv.innerHTML = units.map(function (u, i) { return unitHtml(u, i + 1, names); }).join('');
+      const wallOn = !rmEdit && rmView !== 'top' && placed.length > 0;   // a wall as the main view
+      if (!wallOn && rmView !== 'top') rmView = 'top';
+      cv.style.display = wallOn ? 'none' : '';
+      el('roomMapWrap').style.display = wallOn ? 'none' : '';   // the wall takes the map's place
+      el('hmPane').classList.toggle('wall-on', wallOn);
+      el('roomWallBox').style.display = wallOn ? '' : 'none';
+      el('rmEdges').style.display = (!rmEdit && rmView === 'top' && placed.length) ? '' : 'none';
+      document.querySelectorAll('.rm-edge').forEach(function (b) {
+        const side = b.getAttribute('data-edge');
+        const n = placed.filter(function (l) { return wallSpan(l, side); }).length;
+        b.setAttribute('data-label', WALLS[side] + ' wall' + (n ? ' (' + n + ')' : '') + ' \u2192');
+        b.setAttribute('aria-label', 'Open the ' + WALLS[side].toLowerCase() + ' wall');
+      });
+      if (wallOn) renderWall();
+      renderViews();
       const un = tops.filter(function (l) { return !lPos(l); });
       let tray = '';
       if (un.length) {
@@ -5742,16 +5996,19 @@
       }
       const seen = {};
       placed.forEach(function (l) { seen[mapGroup(l)] = 1; });
-      const legend = ['H', 'C', 'I', 'M', 'N'].filter(function (g) { return seen[g]; }).map(function (g) {
-        return '<span><i style="background:' + GROUP_COL[g] + (g === 'N' ? ';border:1px solid #a7a0b0' : '') + '"></i>' + GROUP_LABEL[g] + '</span>';
-      });
-      if (units.some(function (u) { return u.stack; })) legend.push('<span><i class="rm-lg-stack"></i>Stack (hover to see each one)</span>');
+      const gk = Object.keys(seen);
+      const legend = gk.filter(function (g) { return !GROUP_LABEL[g]; }).sort(function (a, b) { return groupLabel(a).localeCompare(groupLabel(b)); })
+        .concat(['I', 'M', 'N'].filter(function (g) { return seen[g]; })).map(function (g) {
+          return '<span><i class="lgsw g-' + g + '"></i>' + esc(groupLabel(g)) + '</span>';
+        });
+      if (!wallOn && units.some(function (u) { return u.stack; })) legend.push('<span><i class="rm-lg-stack"></i>Stack (hover to see each one)</span>');
       if (legend.length) tray += '<div class="rm-legend">' + legend.join('') + '</div>';
       if (!tops.length) tray = '<div class="act-msg">No storage points yet.' + (canEditMap(rmRoom) ? ' Tap Edit map to add some, or Copy layout.' : '') + '</div>';
       el('roomMapTray').innerHTML = tray;
       const mgr = canEditMap(rmRoom);
       el('roomMapNote').textContent = (rmEdit && pendingMove ? 'Making a new place for ' + pendingMove.rows.length + (pendingMove.rows.length === 1 ? ' item' : ' items') + '. Fill in the form to add it, then tap Save layout (or Cancel) to carry on moving. ' : '') + (rmEdit ? (rmMulti ? (rmMultiTap ? 'Tap the blocks to pick them. Then copy, align or hand them over.' : 'Drag any picked block to move them all. Shift- or Ctrl-click adds or removes one.') : 'Click a block, then drag it, or drag a side handle to resize. Shift- or Ctrl-click (or drag a box) picks several. Hold Alt to skip snapping. Drop one block on another to stack them. Drag the purple handles on the right and bottom edge of the room to change its shape. Blocks stay in proportion.') :
-        (placed.length ? 'Tap a block to jump to its card and show only its items. Tap it again to clear.' + '' : (mgr ? 'Nothing is on this map yet. Tap Edit map to place things.' : 'This room has no layout yet.')));
+        (wallOn ? 'The ' + WALLS[rmView].toLowerCase() + ' wall, as if you stood in the room facing it (' + WALL_FACING[rmView] + ' is on your left). Tap a door to jump to its card and show only its items. Tap it again to clear.' :
+        placed.length ? 'Tap a block to jump to its card and show only its items. Tap it again to clear. Hover a wall of the room (or tap its edge) to open that wall.' : (mgr ? 'Nothing is on this map yet. Tap Edit map to place things.' : 'This room has no layout yet.')));
       el('rmEditBtn').style.display = (mgr && !rmEdit) ? '' : 'none';
       el('rmCopyBtn').style.display = (!rmEdit && !isStale && permissions && (permissions.managedRooms || []).length) ? '' : 'none';
       const dm = roomDims(rmRoom);
@@ -5776,7 +6033,7 @@
       let h = '<div class="hd-head">' + crumbHtml(l) + '<button type="button" class="x-btn" data-hdclose="1" aria-label="Close details"><svg class="ic"><use href="#i-x"/></svg></button></div>';
       if (unit && unit.stack && !l.inside) {
         h += '<div class="hd-chips"><span class="hint" style="align-self:center;">Stacked here:</span>' + unit.members.map(function (m) {
-          return '<button type="button" class="hd-chip' + (m.code === top.code ? ' on' : '') + '" data-loc="' + esc(m.code) + '"><i class="rm-dot" style="background:' + GROUP_COL[mapGroup(m)] + '"></i>' + esc(m.name) + '</button>';
+          return '<button type="button" class="hd-chip' + (m.code === top.code ? ' on' : '') + '" data-loc="' + esc(m.code) + '"><i class="rm-dot" style="background:' + groupCol(mapGroup(m)) + '"></i>' + esc(m.name) + '</button>';
         }).join('') + '</div>';
       }
       if (detSelLoc !== l.code) { detSel = new Set(); detSelLoc = l.code; }
@@ -5857,7 +6114,7 @@
       if (u.stack) {
         h += '<div class="rm-bar-h">Stack of ' + u.members.length + '. The top one is in front.</div>';
         u.members.forEach(function (m, i) {
-          h += '<div class="rm-mrow"><i class="rm-dot" style="background:' + GROUP_COL[mapGroup(m)] + '"></i><span class="grow">' + esc(m.name) + '</span>' +
+          h += '<div class="rm-mrow"><i class="rm-dot" style="background:' + groupCol(mapGroup(m)) + '"></i><span class="grow">' + esc(m.name) + '</span>' +
             '<button type="button" data-rmup="' + esc(m.code) + '" aria-label="Move ' + esc(m.name) + ' towards the front"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
             '<button type="button" data-rmdn="' + esc(m.code) + '" aria-label="Move ' + esc(m.name) + ' towards the back"' + (i === u.members.length - 1 ? ' disabled' : '') + '>▼</button>' +
             (m.canManage ? '<button type="button" data-rmed="' + esc(m.code) + '">Edit</button>' : '') +
@@ -5878,7 +6135,6 @@
       const showC = !none && f.assigned.trim() && f.assigned.trim().toLowerCase() !== 'communal' && !isBodyName(f.assigned);
       return '<div class="rm-bar-h">' + (f.code ? 'Edit storage' : 'Add storage to ' + esc(rmRoom)) + '</div>' +
         '<div class="form-group"><label for="rfName">Name</label><input type="text" id="rfName" data-rf="name" maxlength="120" autocomplete="off" value="' + esc(f.name) + '" placeholder="e.g. Tall cabinet by the window"></div>' +
-        '<div class="form-group"><label for="rfKind">What is it?</label><select id="rfKind" data-rf="kind"><option value="storage"' + (none ? '' : ' selected') + '>Storage</option><option value="none"' + (none ? ' selected' : '') + '>Not storage (sofa, table, sink...)</option></select></div>' +
         (none ? '' : '<div class="form-group"><label for="rfAssigned">Assigned to</label><input type="text" id="rfAssigned" data-rf="assigned" list="leAssignList" maxlength="80" autocomplete="off" value="' + esc(f.assigned) + '" placeholder="A body, a person\'s name, or Communal"></div>' +
           '<div class="form-group" id="rfCWrap" style="' + (showC ? '' : 'display:none;') + '"><label for="rfContact">Their email</label><input type="text" id="rfContact" data-rf="contact" inputmode="email" autocapitalize="off" maxlength="120" autocomplete="off" value="' + esc(f.contact) + '"></div>') +
         '<div class="form-group"><label>Icon</label><div class="ic-grid">' +
@@ -6015,9 +6271,10 @@
 
     // ---------- design tools: selection, copy / paste, align, snapping ----------
     function selKeys() { return rmMulti ? Array.from(rmMulti) : (rmSel ? [rmSel] : []); }
-    function selUnits() { const ks = new Set(selKeys()); return currentOrder().filter(function (u) { return ks.has(u.key); }); }
+    function selUnits() { const ks = new Set(selKeys()); return currentOrder().filter(function (u) { return ks.has(u.key) && !unitLocked(u); }); }
     function setSel(keys, tap) {
       rmForm = null;
+      keys = keys.filter(function (k) { const u = findUnit(k); return !(u && unitLocked(u)); });   // fixtures can't be picked, so they can't be moved, copied or deleted
       if (keys.length <= 1 && !tap) { rmMulti = null; rmSel = keys[0] || null; }
       else { rmMulti = new Set(keys); rmMultiTap = !!tap; rmSel = null; }
     }
@@ -6235,6 +6492,32 @@
       rmForm = null; rmSel = null;
       renderRoomMap();
     }
+    // wall view: tapping a door does what tapping a block does (show its card and only its items); the tabs switch view
+    function setupWall() {
+      el('rmEdges').addEventListener('click', function (e) { const b = e.target.closest('[data-edge]'); if (b) setView(b.getAttribute('data-edge')); });
+      el('rmWallHead').addEventListener('click', function (e) { if (e.target.closest('[data-back]')) setView('top'); });
+      el('rmViews').addEventListener('click', function (e) {
+        const b = e.target.closest('[data-view]'); if (b) setView(b.getAttribute('data-view'));
+      });
+      const wc = el('roomWallCanvas');
+      wc.addEventListener('click', function (e) {
+        const blk = e.target.closest('[data-wl]'); if (!blk) return;
+        const code = blk.getAttribute('data-wl');
+        const same = !!mapFilter && mapFilter.length === 1 && mapFilter[0] === code;
+        mapFilter = same ? null : [code]; selCard = '';
+        curLoc = same ? '' : code;
+        renderList();
+        if (!same) focusCard(code);
+      });
+      const hov = function (e) { const b = e.target.closest && e.target.closest('[data-wl]'); if (b) el('rmWallCap').innerHTML = wallCap(b.getAttribute('data-wl')); };
+      wc.addEventListener('mouseover', hov);
+      wc.addEventListener('focusin', hov);
+      wc.addEventListener('mouseout', function (e) { if (e.target.closest && e.target.closest('[data-wl]')) wallCapRest(); });
+      wc.addEventListener('focusout', wallCapRest);
+      wc.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { const blk = e.target.closest('[data-wl]'); if (blk) { e.preventDefault(); blk.click(); } }
+      });
+    }
     function setupMapDrag() {
       const cv = el('roomMapCanvas');
       let drag = null;
@@ -6256,6 +6539,7 @@
         }
         const key = blk.getAttribute('data-rm');
         const u = findUnit(key); if (!u) return;
+        if (unitLocked(u)) { e.preventDefault(); toast(u.members[0].name + ' is locked, so it can\'t be moved or changed here. You can still put things in it.'); return; }
         if (rmMulti && rmMultiTap) {
           if (rmMulti.has(key)) rmMulti.delete(key); else rmMulti.add(key);
           e.preventDefault(); renderRoomMap(); return;
