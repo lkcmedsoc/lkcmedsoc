@@ -44,6 +44,25 @@
       // pinch zooms (a finger pinch, or a trackpad pinch which arrives as ctrl + wheel); a plain scroll wheel does nothing here and scrolls the page instead
       renderer.domElement.addEventListener('wheel', function (ev) { if (!ev.ctrlKey) ev.stopImmediatePropagation(); }, { passive: true });
       renderer.domElement.setAttribute('role', 'img'); renderer.domElement.setAttribute('aria-label', '3D model of ' + (ctx.room || 'the room') + '. Everything in it is also listed below.'); renderer.domElement.tabIndex = -1;
+      // Touch: one finger scrolls the page (it never moves the model); two fingers pinch to zoom and drag to turn the model.
+      // These listeners come first and keep OrbitControls' own touch handling from ever seeing a touch.
+      (function () {
+        const el = renderer.domElement; let pin = null;
+        const pos = function (ev) { const a = ev.touches[0], b = ev.touches[1]; return { d: Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)), x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 }; };
+        el.addEventListener('touchstart', function (ev) { ev.stopImmediatePropagation(); if (ev.touches.length >= 2) { pin = pos(ev); camGoal = null; goal = null; } else pin = null; }, { passive: true });
+        el.addEventListener('touchmove', function (ev) {
+          ev.stopImmediatePropagation();
+          if (ev.touches.length < 2 || !pin) return;   // a single finger: let the page scroll
+          ev.preventDefault();
+          const p = pos(ev), h = Math.max(1, el.clientHeight), off = camera.position.clone().sub(controls.target), sph = new THREE.Spherical().setFromVector3(off);
+          sph.theta -= 2 * Math.PI * (p.x - pin.x) / h;
+          sph.phi = Math.min(controls.maxPolarAngle, Math.max(0.05, sph.phi - 2 * Math.PI * (p.y - pin.y) / h));
+          sph.radius = Math.min(controls.maxDistance, Math.max(controls.minDistance, sph.radius * pin.d / p.d));
+          off.setFromSpherical(sph); camera.position.copy(controls.target).add(off); controls.update(); pin = p;
+        }, { passive: false });
+        const end = function (ev) { ev.stopImmediatePropagation(); pin = ev.touches.length >= 2 ? pos(ev) : null; };
+        el.addEventListener('touchend', end, { passive: true }); el.addEventListener('touchcancel', end, { passive: true });
+      })();
       const controls = new THREE.OrbitControls(camera, renderer.domElement);
       controls.enableZoom = true; controls.zoomSpeed = 0.9; controls.enableDamping = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); controls.dampingFactor = 0.09; controls.maxPolarAngle = Math.PI / 2 - 0.02; controls.minDistance = 1.2; controls.maxDistance = 24;
       scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8a96, 0.85));
@@ -116,7 +135,7 @@
             g.add(me); if (!glass) { mains.push(me); me.userData.nat = 'wood'; } edges(me);
             if (glass) { [0.25, 0.55, 0.85, 1.15].forEach(function (k) { const b = box([r[0] + 0.02, r[1] + 0.03, r[2] - 0.02, r[3] - 0.03], [y[0] + k - 0.01, y[0] + k + 0.01], mat('#d9d2c8')); b.castShadow = false; g.add(b); }); }
           } else {
-            const me2 = box(r, y, mat('#f3f1ee')); main(me2, '#f3f1ee'); edges(me2); seams(g, r, y, face, Math.max(2, Math.round((face === 'W' || face === 'E' ? d : w) / 0.45)));
+            const me2 = box(r, y, mat('#f3f1ee')); main(me2, '#f3f1ee'); edges(me2); seams(g, r, y, face, Math.max(2, Math.round((face === 'W' || face === 'E' ? d : w) / 0.6)));
           }
         } else if (kind === 'top') {
           const tp = box(r, y, mat('#fbfbfb', { roughness: 0.45 })); main(tp, '#fbfbfb');
@@ -279,10 +298,24 @@
         controls.update(); renderer.render(scene, camera);
       }
       setSelected(ctx.selected); frame();
+      // turn the camera to where the selection is best seen: from the far side of the room, looking across at it, raised so it clears the furniture
+      function focus(codes) {
+        const want = new Set(codes || []), hit = groups.filter(function (o) { return want.has(o.l.code); });
+        if (!hit.length) { goal = new THREE.Vector3().fromArray(views.aerial.at); camGoal = new THREE.Vector3().fromArray(views.aerial.pos); return; }
+        let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
+        hit.forEach(function (o) { x0 = Math.min(x0, o.r[0]); z0 = Math.min(z0, o.r[1]); x1 = Math.max(x1, o.r[2]); z1 = Math.max(z1, o.r[3]); });
+        const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, spread = Math.max(x1 - x0, z1 - z0);
+        let dx = W / 2 - cx, dz = D / 2 - cz; const len = Math.hypot(dx, dz);
+        if (len < 0.4) { const a = views.aerial.pos; dx = a[0] - cx; dz = a[2] - cz; const l2 = Math.hypot(dx, dz) || 1; dx /= l2; dz /= l2; } else { dx /= len; dz /= len; }
+        const dist = Math.min(Math.max(W, D) * 1.3, Math.max(Math.max(W, D) * 0.95, spread * 1.6 + 2.6)), el = 0.7;   // about 35 degrees up
+        const tgt = new THREE.Vector3(cx, 0.9, cz);
+        goal = tgt; camGoal = new THREE.Vector3(cx + dx * dist * Math.cos(el), 0.9 + dist * Math.sin(el), cz + dz * dist * Math.cos(el));
+      }
+      api.focus = focus;
       api.setSelected = setSelected;
       api.destroy = function () { dead = true; cancelAnimationFrame(raf); ro.disconnect(); controls.dispose(); renderer.dispose(); scene.traverse(function (c) { if (c.geometry) c.geometry.dispose(); }); host.innerHTML = ''; };
     }
-    return { setSelected: function (c) { api.setSelected(c); }, destroy: function () { api.destroy(); } };
+    return { setSelected: function (c) { api.setSelected(c); }, focus: function (c) { if (api.focus) api.focus(c); }, destroy: function () { api.destroy(); } };
   }
   window.Room3D = { has: has, show: show };
 })();

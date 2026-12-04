@@ -148,10 +148,17 @@
     .scope-opt small { color: var(--ink-2); font-size: 12px; }
     .scope-opt:hover, .scope-opt:focus-visible { background: var(--tint-2); }
     .scope-opt[aria-selected="true"] b { color: var(--btn); }
-    @media (max-width: 599px) { .search-row { flex-wrap: wrap; row-gap: 8px; } .search-row .search-field { flex: 1 0 100%; } .search-field { flex-wrap: wrap; row-gap: 0; padding: 0 12px; } .scope-chip { max-width: none; flex: 1 1 0; min-width: 0; min-height: 38px; } .scope-div { flex: 1 0 100%; width: auto; height: 1px; margin: 0 -12px; align-self: auto; } .search-field .sf-in { flex: 1 0 100%; } }
+    @media (max-width: 599px) { .search-row { flex-wrap: wrap; row-gap: 8px; } .search-row .search-field { flex: 1 0 100%; } .search-field { flex-wrap: wrap; row-gap: 0; padding: 0 12px; } .scope-chip { max-width: none; flex: 1 1 40%; min-width: 0; min-height: 38px; } .scope-div { flex: 1 0 100%; width: auto; height: 1px; margin: 0 -12px; align-self: auto; } .search-field .sf-in { flex: 1 0 100%; } }
     .loc-crumb { padding-top: 8px; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 2px; font-size: 16px; color: var(--ink-2); }
     .lc-room { font: inherit; font-weight: 700; color: var(--ink); background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23666' stroke-width='1.6'/%3E%3C/svg%3E") right 4px center no-repeat; appearance: none; -webkit-appearance: none; border: 0; border-radius: 6px; padding: 3px 18px 3px 4px; max-width: 100%; cursor: pointer; }
     #roomMapSel { display: none !important; }
+    /* scrolled past the model: it shrinks to a minimap in the corner. Not interactive; it only shows where the ticked things are. */
+    #room3dSlot { grid-column: 1 / -1; }
+    #room3dBox.mini { position: fixed; right: 8px; top: var(--mini-t, 120px); width: min(150px, 38vw); z-index: 120; pointer-events: none; border-radius: 8px; box-shadow: 0 6px 20px rgba(20,6,30,.35); background: var(--card); }
+    #room3dBox.mini .r3-bar, #room3dBox.mini .rm-wall-cap, #room3dBox.mini .r3-tip { display: none !important; }
+    #room3dBox.mini .r3-stage { height: calc(min(150px, 38vw) * .8); min-height: 0; border-radius: 8px; border: 2px solid var(--link); }
+    @media (min-width: 900px) { #room3dBox.mini { width: 260px; } #room3dBox.mini .r3-stage { height: 190px; } }
+    @media (min-width: 1500px) { #room3dBox.mini { right: calc((100vw - 1132px) / 2 - 290px); width: 270px; } }   /* a wide window has room beside the list */
     .lc-seg, .lc-here, .lc-sep, .lc-room { white-space: nowrap; }
     .lc-pair { white-space: nowrap; display: inline-flex; align-items: center; }
     .lc-label { color: var(--ink-2); font-weight: 600; margin-right: 4px; }
@@ -571,7 +578,7 @@
     .r3-bar .loc-mini.on { background: var(--link); color: #fff; border-color: var(--link); }
     .r3-t { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--ink-2); margin-left: 4px; }
     .r3-stage { position: relative; height: min(66vh, 560px); min-height: 320px; border: 1px solid var(--line-2); border-radius: 6px; overflow: hidden; background: var(--paper); }
-    .r3-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    .r3-stage canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; }   /* one finger scrolls the page; two fingers move the model (room3d.js) */
     .r3-tip { position: absolute; pointer-events: none; z-index: 3; background: #26142e; color: #fff; padding: 6px 9px; border-radius: 6px; font-size: 12px; max-width: 240px; transform: translate(12px, 12px); }
     .r3-tip b { display: block; font-size: 13px; }
     .r3-tip[hidden] { display: none; }
@@ -737,6 +744,11 @@
     .pc-sub > .grp-card.sub .grp-tog b { font-size: 16px; }
     .pc-body > .it-row, .pc-sub > .it-row { margin-left: 18px; }   /* what a container holds steps in one more level than its own header */
     .pc-sub > .grp-card.sub:last-child { border-bottom: none; }
+    /* the picked row: a heavy bar on the left, a tint behind it and a ring round the whole card */
+    .pcard > .grp-card.picked, .pc-sub > .grp-card.sub.picked, .pcard .it-row.picked { background: color-mix(in srgb, var(--btn) 14%, var(--card)); box-shadow: inset 6px 0 0 var(--btn); }
+    .pcard > .grp-card.picked b, .pc-sub > .grp-card.sub.picked b, .pcard .it-row.picked .it-name { color: var(--btn); }
+    .pcard:has(> .grp-card.picked), .pcard:has(.it-row.picked), .pcard:has(> .pc-body > .pc-sub > .grp-card.picked) { outline: 2px solid var(--btn); outline-offset: -2px; }
+    .pcard .it-row.picked + .it-acts { background: color-mix(in srgb, var(--btn) 14%, var(--card)); box-shadow: inset 6px 0 0 var(--btn); padding: 0 12px 10px 18px; margin: 0; }
     .pcard .grp-card:not(.picked):hover { background: var(--tint); }   /* containers that are items turn purple on hover like item rows; fixtures stay plain */
     .pc-sub > .grp-card.sub.picked { outline: none; background: var(--tint-2); box-shadow: none; }
     body.rows-dragging, body.rows-dragging * { user-select: none !important; -webkit-user-select: none !important; cursor: grabbing !important; }
@@ -769,10 +781,24 @@
     .te-wrap { position: relative; }
     .te-fh { position: absolute; width: 10px; height: 10px; background: var(--link); border: 2px solid var(--card); border-radius: 2px; cursor: crosshair; z-index: 6; box-sizing: content-box; touch-action: none; }
     .te-tbl td.tc.ro { color: var(--ink-2); background: var(--paper); cursor: not-allowed; }
-    .te-tbl tr.pl td.f-name { font-weight: 700; }
-    .te-tbl tr.pl.pk td.f-name::before { content: "\25A3 "; color: var(--link); font-weight: 400; }   /* the square: something is inside it, listed just underneath */
-    .te-tbl tr.pl td.rh { box-shadow: inset 3px 0 0 var(--link); }
-    .te-tbl tr.nw td.rh { box-shadow: inset 3px 0 0 var(--ok); }
+    .te-tbl tr.top td.f-name { font-weight: 700; }   /* bold = sits at the top level (not inside anything) */
+    .te-tbl tr.fx td.tc, .te-tbl tr.fx td.tc.ro { background: var(--fx-bg, #f4f3f6); }
+    .te-caret { display: inline-block; width: 18px; height: 18px; margin: -3px 2px -3px -4px; vertical-align: middle; text-align: center; cursor: pointer; color: var(--link); border-radius: 4px; }
+    .te-caret:hover { background: rgba(0,0,0,.07); }
+    .te-caret svg { width: 14px; height: 14px; margin-top: 2px; transition: transform .15s; }
+    .te-caret.shut svg { transform: rotate(-90deg); }
+    .te-tbl tr.cx { display: none; }
+    .te-pop { position: fixed; z-index: 400; overflow-y: auto; background: var(--card); border: 1px solid var(--line, #d8d4de); border-radius: 10px; box-shadow: 0 8px 24px rgba(30,15,28,.18), 0 2px 6px rgba(30,15,28,.08); padding: 4px; font-size: 13px; }
+    .te-opt { display: flex; align-items: baseline; gap: 4px; padding: 7px 10px; border-radius: 7px; cursor: pointer; color: var(--ink); }
+    .te-opt.on { background: var(--tint); }
+    .te-opt .path { color: var(--ink-2); font-size: 12px; }
+    .te-opt .leaf { font-weight: 600; }
+    .te-opt .tick { margin-left: auto; padding-left: 10px; color: var(--link); }
+    .te-none { padding: 10px; color: var(--ink-2); }
+    .te-tbl tr.te-sep td { padding: 6px 12px; background: var(--paper); color: var(--ink-2); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-align: left; border-top: 1px solid var(--line-2); position: sticky; left: 0; }
+    .te-up { float: right; margin: -2px -2px -2px 6px; padding: 0 6px; height: 20px; border: 1px solid var(--line, #d8d4de); border-radius: 5px; background: var(--card); color: var(--link); font: 600 11px/18px inherit; cursor: pointer; }
+    .te-up:hover { background: var(--paper); }
+    .te-up[disabled] { opacity: .5; cursor: wait; }
     .te-tbl tr.nw td.tc { background: rgba(60, 180, 110, 0.10); }
     .te-tbl td.f-counted, .te-tbl td.f-nostore, .te-tbl td.f-onmap { text-align: center; font-size: 17px; }
     .te-mv { cursor: grab; opacity: 0.45; margin-right: 6px; font-size: 12px; letter-spacing: -2px; touch-action: none; }
@@ -780,6 +806,17 @@
     .te-tbl th.dropL { box-shadow: inset 3px 0 0 var(--link); } .te-tbl th.dropR { box-shadow: inset -3px 0 0 var(--link); }
     .te-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
     .te-bar .loc-mini:disabled { opacity: 0.4; cursor: default; }
+    body.te-on #inventoryList, body.te-on .fab { display: none !important; }   /* the table takes the list's place; the map stays */
+    #tableEditModal.te-inline { position: static; inset: auto; background: none; z-index: auto; grid-column: 1 / -1; width: 100%; align-items: stretch; justify-content: flex-start; }
+    #tableEditModal.te-inline .modal { max-width: none; width: 100%; height: auto; max-height: none; border-radius: 0; box-shadow: none; background: transparent; animation: none; }
+    #tableEditModal.te-inline .modal-head { display: none; }
+    #tableEditModal.te-inline .grip { display: none; }
+    #tableEditModal.te-inline .modal-scroll { overflow: visible; padding: 0; }
+    #tableEditModal.te-inline .modal-foot { position: sticky; bottom: 0; z-index: 5; background: var(--paper, var(--sheet)); border-top: 1px solid var(--line-2); padding: 10px 0; }
+    #tableEditModal.te-inline .te-wrap { overflow: visible; height: auto; min-height: 0; border-radius: 10px; }   /* the page scrolls, not the table */
+    #tableEditModal.te-inline .te-wrap.scrollx { overflow-x: auto; overflow-y: hidden; }
+    #tableEditModal.te-inline .te-tbl th { top: var(--te-top, 0px); }
+    .te-tbl tr.te-room td { background: var(--tint, var(--paper)); color: var(--ink); font-size: 13px; letter-spacing: 0; }
     .te-wrap { overflow: auto; border: 1px solid var(--line-2); border-radius: 10px; height: calc(92vh - 300px); height: calc(92dvh - 300px); min-height: 220px; outline: none; background: var(--card); }
     .te-wrap:focus-visible { box-shadow: 0 0 0 3px var(--tint-2); }
     .te-tbl { border-collapse: separate; border-spacing: 0; table-layout: fixed; width: 100%; font-size: 14px; }
@@ -837,6 +874,201 @@
     .modal-foot { background: var(--pop-bg); }
     .sel-box { user-select: none; -webkit-user-select: none; }
     @media (max-width: 560px) { #selBar { flex-wrap: wrap; row-gap: 8px; } #selBar .sel-count { flex: 1 0 100%; } #selBar .btn-soft, #selBar .btn-primary { flex: 1 1 auto; padding: 0 10px; } }
+    /* ---- the list after the map: fixtures are furniture (square icon tile, grey, uncounted); items are things (round photo or initial, owner colour, counted) ---- */
+    .dot-c { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--bc, hsl(var(--h, 300), 60%, calc(var(--dot-l) + var(--dj, 0) * 1%))); box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
+    .grp-tog { display: flex; align-items: center; gap: 12px; }
+    .grp-tog > .grp-ico, .grp-tog > .grp-txt { margin-right: 0; }
+    .grp-txt { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; gap: 1px; }
+    .grp-txt > * { margin-right: 0 !important; }
+    .grp-tog .grp-chev { margin-left: auto; width: 28px; text-align: center; font-size: 15px; }
+    .grp-ico { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; flex: none; background: #ece6ea; color: #5a4a58; }
+    .grp-ico .ic { width: 22px; height: 22px; stroke-width: 1.7; }
+    .grp-ico.none { background: transparent; border: 1.5px dashed var(--line-2); color: var(--ink-2); }
+    .grp-card.sub .grp-ico { width: 32px; height: 32px; border-radius: 8px; }
+    .grp-card.sub .grp-ico .ic { width: 18px; height: 18px; }
+    .grp-card.cn .grp-ico { background: hsl(var(--h, 300) 45% 92%); color: hsl(var(--h, 300) 55% 28%); border-radius: 50%; }
+    .grp-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; font-size: 12.5px; color: var(--ink-2); font-weight: 500; line-height: 1.35; }
+    .grp-type { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #7a6a78; }
+    .grp-card.cn .grp-type { color: var(--link); }
+    .grp-ownr { display: inline-flex; align-items: center; gap: 6px; }
+    .grp-n.none { color: var(--ink-2); opacity: .7; font-weight: 500; font-style: italic; }
+    .grp-path { font-size: 12px; }
+    .pcard > .grp-card.top { background: var(--paper); padding: 12px 16px; }
+    .pcard > .grp-card.top .grp-tog b { font-size: 17px; letter-spacing: -.005em; }
+    .pcard > .grp-card.nh { background: var(--card); }
+    .pc-sub { margin-left: 22px; border-left: 3px solid #e6dce4; }
+    .pc-sub > .grp-card.sub { background: var(--paper); padding: 8px 14px 8px 12px; }
+    .pc-sub > .grp-card.sub .grp-tog b { font-size: 15.5px; }
+    .pc-body > .it-row, .pc-sub > .it-row { margin-left: 0; }
+    .pc-sub > .it-row, .pc-sub .pc-sub > .it-row { padding-left: 12px; }
+    .pc-body > .it-row { padding-right: 16px; }
+    .it-main { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .it-text { min-width: 0; flex: 1 1 auto; }
+    .it-thumb { position: relative; width: 44px; height: 44px; border-radius: 50%; flex: none; overflow: hidden; display: grid; place-items: center; background: hsl(var(--h, 300) 40% 93%); color: hsl(var(--h, 300) 50% 30%); box-shadow: inset 0 0 0 1px hsl(var(--h, 300) 30% 85%); }
+    .it-thumb b { font-size: 17px; font-weight: 700; }
+    .it-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .it-name { font-size: 15.5px; line-height: 1.25; }
+    .it-desc { font-size: 13.5px; color: var(--ink-2); margin-top: 2px; }
+    .it-rem { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 12.5px; color: var(--ink-2); margin-top: 3px; }
+    .it-own-chip { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--ink); }
+    .it-row { padding-top: 10px; padding-bottom: 10px; }
+    .it-row .qbtn { width: 34px; height: 34px; border-color: transparent; background: var(--tint); }
+    .it-row input[type="text"].qin { width: 40px; font-size: 16px; }
+    .grp-card + .pc-body { margin-left: 22px; border-left: 3px solid #e6dce4; }
+    .grp-card + .pc-body > .it-row:first-child { border-top: 1px solid var(--line-2); }
+    .grp-tog .grp-chev { font-size: 18px; width: 32px; height: 32px; line-height: 32px; border-radius: 50%; }
+    .pc-body:has(> .pc-sub) { margin-left: 0; border-left: 0; }
+    .grp-chev { display: grid; place-items: center; color: var(--ink-2); }
+    .grp-chev .ic { width: 18px; height: 18px; transition: transform .15s; pointer-events: none; }
+    .grp-tog[aria-expanded="false"] .grp-chev .ic { transform: rotate(-90deg); }
+    .grp-tog .grp-chev:hover { background: var(--tint-2); }
+    @media (max-width: 899px) { .it-thumb { width: 40px; height: 40px; } .it-main { gap: 10px; } }
+    @media (max-width: 560px) {
+      .it-row:has(.qty-edit) { grid-template-columns: 22px minmax(0, 1fr); grid-template-areas: "cb main" ". qty"; row-gap: 6px; }
+      .it-row.no-own:has(.qty-edit) { grid-template-areas: "cb main" ". qty"; }
+      .it-row:has(.qty-edit) .it-qty { justify-content: flex-start; margin-left: 50px; }
+      .it-qty .qbtn { width: 36px; height: 36px; }
+      .it-qty .qty-locked, .it-qty .qty-plain { padding: 3px 10px; gap: 4px; }
+      .it-qty .qty-locked b, .it-qty .qty-plain b { padding: 0; background: none; }
+      .grp-card + .pc-body { margin-left: 10px; }
+      .pc-sub { margin-left: 10px !important; }
+      .grp-card.top { padding-left: 12px; padding-right: 8px; }
+    }
+    /* ---- denser rows ---- */
+    .it-row { padding-top: 6px; padding-bottom: 6px; gap: 10px; }
+    .it-main { gap: 10px; }
+    .it-thumb { width: 34px; height: 34px; }
+    .it-thumb b { font-size: 14px; }
+    .it-name { font-size: 14px; line-height: 1.2; }
+    .it-text { line-height: 1.25; }
+    .it-desc, .it-rem { display: inline; font-size: 12px; margin-top: 0; }
+    .it-text > .it-desc, .it-text > .it-rem { margin-top: 1px; }
+    .it-desc:has(+ .it-rem)::after { content: " \00b7 "; color: var(--line-2); font-weight: 700; }
+    .it-rem .rem-loc { font-size: 11px; padding: 0 6px; margin-right: 4px; }
+    .it-own-chip { gap: 5px; margin-right: 6px; font-size: 12px; }
+    .dot-c { width: 8px; height: 8px; }
+    .it-row .qbtn { width: 28px; height: 28px; }
+    .it-row .qbtn .ic { width: 14px; height: 14px; }
+    .it-row input[type="text"].qin { width: 32px; min-height: 28px; height: 28px; font-size: 14px; margin: 0; }
+    .it-row .qty-locked, .it-row .qty-plain { font-size: 13px; padding: 2px 9px; }
+    .grp-card { padding-top: 6px; padding-bottom: 6px; }
+    .pcard > .grp-card.top { padding: 8px 14px; }
+    .pcard > .grp-card.top .grp-tog b { font-size: 15.5px; }
+    .pc-sub > .grp-card.sub { padding: 5px 12px 5px 10px; }
+    .pc-sub > .grp-card.sub .grp-tog b { font-size: 14px; }
+    .grp-tog { gap: 10px; }
+    .grp-ico { width: 32px; height: 32px; border-radius: 8px; }
+    .grp-ico .ic { width: 18px; height: 18px; }
+    .grp-card.sub .grp-ico { width: 26px; height: 26px; }
+    .grp-card.sub .grp-ico .ic { width: 15px; height: 15px; }
+    .grp-meta { font-size: 11.5px; gap: 0 8px; }
+    .grp-type { font-size: 10px; }
+    .pcards { gap: 10px; }
+    @media (max-width: 899px) { .it-thumb { width: 34px; height: 34px; } }
+    @media (max-width: 560px) {
+      .it-row:has(.qty-edit) { grid-template-columns: 24px minmax(0, 1fr) auto; grid-template-areas: "cb main qty"; row-gap: 0; padding: 6px 8px 6px 8px; }
+      .it-row.no-own:has(.qty-edit) { grid-template-areas: "cb main qty"; }
+      .it-row:has(.qty-edit) .it-qty { margin-left: 0; justify-content: flex-end; }
+      .it-qty .qbtn { width: 28px; height: 28px; }
+      .it-row input[type="text"].qin { width: 28px; }
+      .it-main { gap: 8px; }
+      .it-thumb { width: 30px; height: 30px; }
+      .it-row { gap: 8px; }
+    }
+    .it-row .qbtn, .it-row .qbtn.qbtn { width: 32px; height: 32px; min-height: 32px; min-width: 32px; }
+    .it-row input[type="text"].qin { min-height: 32px; height: 32px; width: 30px; }
+    .it-own-chip { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+    .it-own-chip .dot-c { margin-right: 5px; vertical-align: 0; }
+    @media (max-width: 560px) { .it-row .qbtn, .it-row .qbtn.qbtn { width: 30px; height: 30px; min-height: 30px; min-width: 30px; } .it-row input[type="text"].qin { width: 26px; } }
+    @media (max-width: 560px) { .grp-card + .pc-body { margin-left: 5px; } .pc-sub { margin-left: 5px !important; } .grp-card.top { padding-left: 10px; } }
+    .cap-touch { display: none; } @media (pointer: coarse) { .cap-mouse { display: none; } .cap-touch { display: inline; } }
+    .m3-sec { border-bottom: 1px solid var(--line-2); padding-bottom: 12px; }
+    .m3-h { font-size: 15px; margin: 0 0 4px; }
+    .m3-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .m3-mem, .m3-pick { margin-top: 8px; }
+    .m3-pick { border: 1px solid var(--line-2); border-radius: 12px; padding: 8px; background: var(--paper); }
+    .m3-pick input { min-height: 38px; margin-bottom: 6px; }
+    #m3PickList { max-height: 260px; overflow-y: auto; }
+    .m3-row { display: flex; align-items: center; gap: 10px; padding: 6px 4px; border-bottom: 1px solid var(--line); font-size: 14px; }
+    .m3-row:last-child { border-bottom: 0; }
+    .m3-row .grp-ico { width: 30px; height: 30px; }
+    .m3-row .it-thumb { width: 30px; height: 30px; }
+    .m3-row .m3-t { flex: 1; min-width: 0; line-height: 1.25; }
+    .m3-row .m3-t b { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .m3-row .m3-t small { color: var(--ink-2); font-size: 12px; }
+    .m3-row button { flex: none; }
+    .m3-row .m3-rm { background: none; border: 0; color: var(--danger); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; padding: 6px 8px; min-height: 34px; }
+    .m3-gap { border: 1.5px solid #e8c88a; background: #fff8ea; border-radius: 12px; padding: 8px 10px; margin-bottom: 10px; }
+    .m3-gh { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; font-size: 14px; color: #6b4a00; }
+    .m3-gap .m3-row { border-bottom-color: #f0e2c0; }
+    .m3-ok { font-size: 13px; color: var(--ok); font-weight: 600; margin-bottom: 10px; }
+    .m3-grp { border: 1px solid var(--line-2); border-radius: 10px; margin-bottom: 6px; overflow: hidden; background: var(--card); }
+    .m3-grp .m3-row { padding: 6px 10px; }
+    .m3-nest { border-left: 3px solid #e6dce4; background: var(--paper); }
+    #mOwner.oc-on { border-left: 10px solid var(--oc); background-color: color-mix(in srgb, var(--oc) 10%, var(--card)); }
+    /* only fixtures are tinted; every item is white, including one that holds things */
+    .pcard > .grp-card.top.cn, .pcard > .grp-card.top.nh, .pc-sub > .grp-card.sub.cn { background: var(--card); }
+    .pcard > .grp-card.top.cn:not(.picked):hover, .pc-sub > .grp-card.sub.cn:not(.picked):hover { background: var(--tint); }
+
+    /* ---- top level: every card (fixture, container, standing item) has the same height, tick slot, tile size and text ---- */
+    :root { --top-x: 14px; --tile: 38px; --cb: 24px; }
+    .sel-spacer { width: var(--cb); height: var(--cb); flex: none; }
+    .pcard > .grp-card.top, .pcard > .pc-body > .it-row:only-child { min-height: 60px; padding-top: 8px; padding-bottom: 8px; padding-left: var(--top-x); padding-right: var(--top-x); align-items: center; }
+    .pcard > .grp-card.top { gap: 10px; }
+    .pcard > .grp-card.top .grp-tog { padding: 0; }
+    .pcard > .grp-card.top .grp-ico, .pcard > .pc-body > .it-row:only-child .it-thumb { width: var(--tile); height: var(--tile); }
+    .pcard > .grp-card.top .grp-ico .ic { width: 20px; height: 20px; }
+    .pcard > .grp-card.top .grp-tog b, .pcard > .pc-body > .it-row:only-child .it-name { font-size: 15px; line-height: 1.25; }
+    .pcard > .grp-card.top .grp-meta, .pcard > .pc-body > .it-row:only-child .it-rem, .pcard > .pc-body > .it-row:only-child .it-desc { font-size: 12px; }
+    @media (min-width: 900px) { .it-row { grid-template-columns: var(--cb) minmax(0, 1fr) 150px; } }
+    @media (max-width: 899px) { .it-row { grid-template-columns: var(--cb) minmax(0, 1fr) auto; } }
+    @media (max-width: 560px) { :root { --top-x: 10px; --tile: 36px; } }
+    /* hierarchy, the way tree views and sidebars draw it: one soft grey header per fixture, then what is inside steps in under a hairline guide that
+       runs down from the middle of the parent's icon. Depth comes from indent and the guide, not from heavier fills. Items are white; fixtures are grey. */
+    :root { --guide-x: calc(var(--top-x, 14px) + var(--tile, 38px) / 2); --fx-bg: #f4f3f6; --fx-bd: #e0dde5; }
+    .pcard .grp-card.fx:not(.picked), .pcard .grp-card.fx:not(.picked):hover { background: var(--fx-bg); border-color: var(--fx-bd); }
+    .pcard > .grp-card.top.fx { border-bottom: 1px solid var(--fx-bd); }
+    .grp-card.fx .grp-ico { background: #e6e3ea; color: #1f1a24; }
+    .pcard .grp-card.fx:not(.picked) b { color: #15101a; }
+    .pcard .grp-card.fx:not(.picked) .grp-meta, .pcard .grp-card.fx:not(.picked) .grp-meta *, .pcard .grp-card.fx:not(.picked) .grp-chev { color: #3a3240; }
+    .grp-card + .pc-body, .pc-body:has(> .pc-sub) { margin-left: 0; border-left: 0; }
+    .grp-card + .pc-body > .it-row { margin-left: var(--guide-x); border-left: 1px solid var(--line-2); border-radius: 0; }
+    .pc-body > .pc-sub { margin-left: 0 !important; border: 0; border-radius: 0; background: transparent; }   /* rows run edge to edge; the step-in is padding on the row, so the fill never leaves a white strip */
+    .pc-sub > .grp-card.sub { padding-left: calc(var(--guide-x) - 14px + var(--d, 0) * 18px); }
+    .pc-sub > .grp-card.sub { background: var(--card); border-color: transparent; border-bottom: 1px solid var(--line); }
+    .pc-sub > .grp-card.sub:hover { background: var(--tint); }
+    .pcard .pc-sub > .grp-card.sub.fx:not(.picked), .pcard .pc-sub > .grp-card.sub.fx:not(.picked):hover { background: var(--fx-bg); border-color: transparent; border-bottom: 1px solid var(--fx-bd); }   /* a fixture inside a fixture is still a fixture: grey */
+    .pc-sub > .grp-card.sub .grp-ico { width: 28px; height: 28px; border-radius: 8px; background: #f0eef3; color: #4a4152; }
+    .pcard .pc-sub > .grp-card.sub.fx .grp-ico { width: 28px; height: 28px; border-radius: 8px; background: #e6e3ea; color: #1f1a24; }
+    .pc-sub > .grp-card.sub .grp-tog b { font-weight: 700; }
+    .pcard .pc-sub > .grp-card.sub.fx:not(.picked) .grp-meta, .pcard .pc-sub > .grp-card.sub.fx:not(.picked) .grp-meta * { color: var(--ink-2); }
+    /* export / print */
+    #exportModal { z-index: 230; }
+    .ex-sec { padding: 4px 0 14px; }
+    .ex-h { font-weight: 800; font-size: 13px; letter-spacing: .02em; color: var(--ink-2); margin-bottom: 6px; }
+    .ex-opt { display: flex; align-items: center; gap: 10px; padding: 7px 0; font-size: 15px; cursor: pointer; }
+    .ex-opt input { width: 20px; height: 20px; margin: 0; flex: none; }
+    .ex-cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); column-gap: 14px; }
+    .px-doc { font-family: Arial, Helvetica, sans-serif; color: #000; background: #fff; box-sizing: border-box; page: checklist; }
+    @page checklist { size: A4; margin: 12mm 12mm 14mm; }
+    .px-room { page-break-before: always; break-before: page; }
+    .px-room:first-child { page-break-before: auto; break-before: auto; }
+    .px-doc h1 { font-size: 17pt; margin: 0 0 1mm; }
+    .px-sub { font-size: 9pt; color: #444; margin: 0 0 5mm; }
+    .px-doc table { width: 100%; border-collapse: collapse; font-size: 10pt; margin-bottom: 4mm; }
+    .px-doc th { text-align: left; font-size: 8pt; text-transform: uppercase; letter-spacing: .04em; color: #444; border-bottom: 1.2pt solid #000; padding: 1.5mm 2mm; }
+    .px-doc td { border-bottom: .5pt solid #bbb; padding: 1.8mm 2mm; vertical-align: top; }
+    .px-doc tr { break-inside: avoid; page-break-inside: avoid; }
+    .px-doc .px-place td { background: #eee; font-weight: 700; border-bottom: .8pt solid #888; padding-top: 2.2mm; padding-bottom: 2.2mm; }
+    .px-doc .px-place { break-after: avoid; page-break-after: avoid; }
+    .px-doc thead { display: table-header-group; }
+    .px-doc .px-q { width: 11mm; text-align: center; }
+    .px-doc .px-b { width: 17mm; text-align: center; font-size: 7.5pt; color: #444; }
+    .px-box { display: inline-block; width: 4.6mm; height: 4.6mm; border: .7pt solid #000; vertical-align: middle; }
+    .px-doc small { display: block; color: #555; font-size: 8pt; }
+    .px-doc img { width: 13mm; height: 13mm; object-fit: cover; border-radius: 1mm; display: block; }
+    .px-doc .px-ph { width: 15mm; }
+    .px-doc .px-n { width: 38mm; }
 </style>
 </head>
 <body>
@@ -932,17 +1164,17 @@
     <div class="hm-head">
       <select id="roomMapSel" aria-label="Room" onchange="setMapRoom(this.value)"></select>
       <h2 id="hmTitle" class="hm-title"></h2>
-      <button type="button" class="loc-mini" id="rm3dBtn" onclick="open3dModal()" style="display:none;">Change 3D model</button>
+      <button type="button" class="loc-mini" id="rm3dBtn" onclick="open3dModal()" style="display:none;">Edit map</button>
       <button type="button" id="hmToggle" class="loc-mini" onclick="toggleMap()">Hide map</button>
     </div>
     <div id="hmBody">
       <div id="hmTiles" class="hm-tiles" hidden></div>
       <div id="hmPane">
       <div id="roomMapNote" class="hint" style="margin:0 0 8px;"></div>
-        <div id="room3dBox" class="rm-wallbox" style="display:none;">
+        <div id="room3dSlot"><div id="room3dBox" class="rm-wallbox" style="display:none;">
             <div id="r3Host" class="r3-host"></div>
-            <div id="r3Cap" class="rm-wall-cap" aria-live="polite">Drag to turn. Tap a cupboard to show only its items.</div>
-        </div>
+            <div id="r3Cap" class="rm-wall-cap" aria-live="polite"><span class="cap-mouse">Drag to turn. </span><span class="cap-touch">Two fingers: pinch to zoom, drag to turn. One finger scrolls. </span>Tap a cupboard to show only its items.</div>
+        </div></div>
 
       <div id="roomMapTray"></div>
       </div>
@@ -958,7 +1190,7 @@
     <button type="button" class="btn-soft" onclick="clearSelection()">Clear</button>
     <button type="button" class="btn-soft" id="selMoveBtn" onclick="openMove(Array.from(selected.keys()))">Move to…</button>
     <button type="button" class="btn-soft" id="selDupBtn" onclick="duplicateItem(Array.from(selected.keys())[0])" style="display:none;">Duplicate</button>
-    <button type="button" class="btn-soft" id="selTblBtn" onclick="openTableEdit('selected')">Edit as table</button>
+    <button type="button" class="btn-soft" id="selTblBtn" onclick="openTableEdit('selected')">Table view</button>
     <button type="button" class="btn-soft danger" id="selDelBtn" onclick="deleteSelected()">Delete</button>
     <button type="button" class="btn-primary" onclick="openCopySheet()">Copy table</button>
   </div>
@@ -972,11 +1204,42 @@
       </div>
       <div class="modal-scroll" style="flex:1;">
         <div id="copyList"></div>
-        <div class="cp-note">Set quantities. Pastes as: name, details, quantity, location, container. Tick a container for a bold row above its contents.</div>
+        <div class="cp-note">Set quantities. Pastes as: name, details, quantity, location, container, photo link. Tick a container for a bold row above its contents.</div>
       </div>
       <div class="modal-foot">
         <button class="btn-soft" onclick="closeCopySheet()">Back</button>
         <button class="btn-primary" onclick="copyTable()"><svg class="ic"><use href="#i-copy"/></svg>Copy table</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="exportModal" class="modal-overlay" onclick="closeExport()">
+    <div class="modal tall" role="dialog" aria-modal="true" aria-labelledby="exTitle" onclick="event.stopPropagation()">
+      <div class="grip" data-sheet="exportModal"></div>
+      <div class="modal-head">
+        <h2 id="exTitle">Export or print</h2>
+        <button type="button" class="x-btn" aria-label="Close" onclick="closeExport()"><svg class="ic"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="modal-scroll" style="flex:1;">
+        <div class="ex-sec"><div class="ex-h">What to include</div>
+          <label class="ex-opt" id="exRoomWrap" style="display:none;"><input type="radio" name="exScope" value="room"> <span id="exRoomTxt">This room</span></label>
+          <label class="ex-opt"><input type="radio" name="exScope" value="shown" checked> <span id="exShownTxt">Everything shown</span></label>
+          <label class="ex-opt" id="exTickWrap"><input type="radio" name="exScope" value="ticked"> <span id="exTickTxt">Only what is ticked</span></label>
+          <div class="hint" id="exScopeHint">It follows the room, owner and search you have set above the list.</div>
+        </div>
+        <div class="ex-sec"><div class="ex-h">Columns (for the file and the copy)</div>
+          <div id="exCols" class="ex-cols"></div>
+        </div>
+        <div class="ex-sec"><div class="ex-h">Printed checklist</div>
+          <label class="ex-opt"><input type="checkbox" id="exKeep" checked> <span>Keep and Let go boxes to tick</span></label>
+          <label class="ex-opt"><input type="checkbox" id="exThumb"> <span>Small photo beside each item</span></label>
+          <div class="hint">One page per room, and under each room one heading per place, so movers can walk the room and tick as they go.</div>
+        </div>
+      </div>
+      <div class="modal-foot" style="flex-wrap:wrap;">
+        <button class="btn-soft" onclick="exportCopy()"><svg class="ic"><use href="#i-copy"/></svg>Copy for Sheets</button>
+        <button class="btn-soft" onclick="exportCsv()">Download CSV</button>
+        <button class="btn-primary" onclick="exportPrint()">Print checklist</button>
       </div>
     </div>
   </div>
@@ -1065,7 +1328,19 @@
         <button type="button" class="x-btn" aria-label="Close" onclick="close3dModal()"><svg class="ic"><use href="#i-x"/></svg></button>
       </div>
       <div class="modal-scroll">
-        <div class="hint" style="margin-bottom:10px;"><b>1.</b> Download the room file. <b>2.</b> Give it to Claude (a free claude.ai account works) and say what to change, such as "move the sofa 1 m east" or "add a window on the north wall". Only things already in the inventory can be added to the model, so add a new cupboard, sofa or TV to the inventory first. <b>3.</b> Upload the file it gives back. You see a preview here before anything is saved.</div>
+        <div class="m3-sec">
+          <div class="hint" style="margin:0 0 8px;">Everything standing on its own in a room belongs on its map. Whatever is not placed yet is listed here, so the list stays short.</div>
+          <div id="m3Gap"></div>
+          <div class="m3-btns"><button type="button" class="loc-mini" onclick="m3NewFixture()">+ New fixture</button><button type="button" class="loc-mini" onclick="m3TogglePick()" id="m3PickBtn" aria-expanded="false">Bring an item into the room</button></div>
+          <div id="m3Pick" class="m3-pick" hidden>
+            <div class="hint" style="margin:0 0 6px;">Picking an item takes it out of where it is kept and stands it in the room. It keeps its quantity, and goes on the map.</div>
+            <input type="search" id="m3PickQ" placeholder="Search this room's items" aria-label="Search this room's items" oninput="m3RenderPick()" autocomplete="off">
+            <div id="m3PickList"></div>
+          </div>
+          <div class="m3-h" style="margin-top:12px;"><b>On the map</b> <span id="m3Count" class="hint" style="margin:0 0 0 6px;"></span></div>
+          <div id="m3Mem" class="m3-mem"></div>
+        </div>
+        <div class="hint" style="margin:14px 0 10px;"><b>Then:</b> download the room file, give it to Claude (a free claude.ai account works) and say what to change, such as "move the sofa 1 m east" or "add a window on the north wall", then upload the file it gives back. You see a preview here before anything is saved.</div>
         <div class="form-group"><button type="button" class="btn btn-soft" id="m3Dl" onclick="download3dFile()">Download the room file</button></div>
         <div class="form-group">
           <label for="m3File">Upload the changed file</label>
@@ -1085,23 +1360,25 @@
   </div>
 
   <div id="tableEditModal" class="modal-overlay" onclick="requestCloseTableEdit()">
-    <div class="modal tall wide" role="dialog" aria-modal="true" aria-labelledby="teTitle" onclick="event.stopPropagation()">
+    <div class="modal tall wide" role="region" aria-labelledby="teTitle" onclick="event.stopPropagation()">
       <div class="grip" data-sheet="tableEditModal"></div>
       <div class="modal-head">
-        <h2 id="teTitle">Edit as table</h2>
-        <button type="button" class="x-btn" aria-label="Close" onclick="requestCloseTableEdit()"><svg class="ic"><use href="#i-x"/></svg></button>
+        <h2 id="teTitle">Table view</h2>
+        <button type="button" class="loc-mini" onclick="requestCloseTableEdit()">← Back to list</button>
       </div>
       <div class="modal-scroll">
         <div class="te-bar">
+          <button type="button" class="loc-mini" onclick="requestCloseTableEdit()">← Back to list</button>
           <button type="button" class="loc-mini" id="teUndoBtn" onclick="teUndoRedo(false)">Undo</button>
           <button type="button" class="loc-mini" id="teRedoBtn" onclick="teUndoRedo(true)">Redo</button>
           <button type="button" class="loc-mini" id="teAddItemBtn" onclick="teAddRow('item')">+ Item</button>
-          <button type="button" class="loc-mini" id="teAddPlaceBtn" onclick="teAddRow('place')">+ Container</button>
           <button type="button" class="loc-mini" id="teDupBtn" onclick="teDuplicateRows()">Duplicate</button>
           <button type="button" class="loc-mini" id="teDelBtn" onclick="teDeleteRows()">Delete rows</button>
+          <button type="button" class="loc-mini" id="teFoldBtn" onclick="teAllShut(!Object.keys(teShut).length)" title="Hide or show what is inside containers">Collapse all</button>
+          <input type="file" id="teFile" accept="image/*" style="display:none">
+          <button type="button" class="loc-mini" onclick="teCopyAll()" title="Copy this room's table, ready to paste into Sheets or Excel">Copy table</button>
           <span class="hint" id="teHint" style="margin:0 0 0 4px;"></span>
         </div>
-        <div class="te-tabs" id="teTabs" role="tablist" aria-label="Rooms" onclick="teTabClick(event)"></div>
         <datalist id="teAssignList"></datalist>
         <div class="te-wrap" id="teWrap" tabindex="0" aria-label="Items table. Use the arrow keys to move, type to edit."><table class="te-tbl" id="teTbl"></table><div class="te-fh" id="teFh" title="Drag to fill" style="display:none;"></div></div>
         <div class="hint" style="margin-top:8px;">Type to replace a cell, Enter to edit. Drag to select, Delete to clear, Ctrl+Z to undo. Copy, paste and drag-fill work like Google Sheets. Click a row number, then Delete, to remove a row.</div>
@@ -1190,11 +1467,11 @@
         </div>
 
         <div id="mChecks" class="form-group">
-          <div class="seg" id="mKind" role="group" aria-label="What is it?" style="max-width:340px;">
+          <div class="seg" id="mKind" role="group" aria-label="What is it?" style="max-width:340px;display:none;">
             <button type="button" id="mKindItem" aria-pressed="true" onclick="setKind('item')">Item</button>
             <button type="button" id="mKindFix" aria-pressed="false" onclick="setKind('fixture')">Fixture</button>
           </div>
-          <div class="hint" id="mKindHint" style="margin-top:6px;">An item is in the inventory and is counted. A fixture is built into the room, like a table, cabinet or TV: not counted, but it can still be assigned to a body.</div>
+          <div class="hint" id="mKindHint" style="margin-top:6px;display:none;">A fixture is built into the room, like a table, cabinet or TV: not counted, but it can still be assigned to a body.</div>
           <input type="checkbox" id="mInv" checked hidden aria-hidden="true" tabindex="-1">
           <input type="checkbox" id="mFix" hidden aria-hidden="true" tabindex="-1">
           <div id="mHoldWrap" style="display:none;"></div>   <!-- only a flag: hidden = the user may not make places here -->
@@ -1909,6 +2186,10 @@
         if (sg) { toggleGroupSel(sg.getAttribute('data-selgrp')); return; }
         const gn = e.target.closest('[data-gnew]');
         if (gn) { curLoc = gn.getAttribute('data-gnew'); addItemHere(); return; }
+        const ibn = e.target.closest('[data-inew]'), ibx = e.target.closest('[data-iexist]'), ibe = e.target.closest('[data-iedit]');
+        if (ibn) { const r = Number(ibn.getAttribute('data-inew')); if (itemInsideOk(r)) { const it = itemAt(r); openModal(null, ''); const rs = el('mRoom'); if (!rs.disabled && Array.prototype.some.call(rs.options, function (o) { return o.value === it.room; })) { rs.value = it.room; rs.dispatchEvent(new Event('change')); } parentRow = r; roomHome = false; el('mLocCode').value = ''; el('mBox').value = ''; onLocPick(); refreshPlaceBtn(); } return; }
+        if (ibx) { const r = Number(ibx.getAttribute('data-iexist')); if (itemInsideOk(r)) openAssign(itemAt(r).code); return; }
+        if (ibe) { openModal(Number(ibe.getAttribute('data-iedit'))); return; }
         const gx = e.target.closest('[data-gexist]');
         if (gx) { openAssign(gx.getAttribute('data-gexist')); return; }
         const ge = e.target.closest('[data-gedit]');
@@ -1923,7 +2204,7 @@
           const c = gl ? gl.getAttribute('data-gsel') : gc.getAttribute('data-gdrop');
           const isPicked = selCard === c || (!!mapFilter && mapFilter.indexOf(c) > -1);   // picked here, or picked by tapping it in the 3D model
           if (isPicked) { selCard = ''; curLoc = ''; grpCollapsed.add(c); if (mapFilter && mapFilter.indexOf(c) > -1) mapFilter = null; }   // tapping a picked card closes it
-          else { selCard = c; curLoc = c; grpCollapsed.delete(c); }                  // tapping any other card picks it and opens it
+          else { selCard = c; selItem = 0; curLoc = c; grpCollapsed.delete(c); }                  // tapping any other card picks it and opens it
           renderList(); return;
         }
         const row = e.target.closest('[data-row]');
@@ -2005,7 +2286,8 @@
       document.addEventListener('keydown', function (e) {
         if (e.key !== 'Escape') return;
         const open = function (id) { return el(id).style.display === 'flex'; };
-        if (open('copyModal')) closeCopySheet();
+        if (open('exportModal')) closeExport();
+        else if (open('copyModal')) closeCopySheet();
         else if (open('assignModal')) closeAssign();
         else if (open('moveModal')) closeMove();
         else if (open('formModal')) requestCloseModal();
@@ -2805,6 +3087,7 @@
     function closeSheet(id) {
       if (id === 'formModal') requestCloseModal();
       else if (id === 'copyModal') closeCopySheet();
+      else if (id === 'exportModal') closeExport();
       else if (id === 'accessModal') closeAccess();
       else if (id === 'signinHelpModal') closeSigninHelp();
       else if (id === 'activityModal') closeActivity();
@@ -2920,21 +3203,23 @@
       lastShownRows = filtered.map(function (i) { return i.rowIndex; });
       const groups = groupByPlace ? buildGroups(filtered, emptyOk) : null;
       lastGroups = {}; if (groups) groups.forEach(function (g) { lastGroups[g.code] = g.rows.slice(); });
+      shownItems = filtered; lastEmptyOk = emptyOk;
+      if (el('tableEditModal') && el('tableEditModal').style.display === 'flex') teRefilter(false);
       const allOn = filtered.length && filtered.every(function (i) { return selected.has(i.rowIndex); });
       let html = '<div class="list-head"><span class="lh-l"><span class="sel-box sel-all' + (allOn ? ' on' : '') + '" data-selall="1" role="checkbox" aria-checked="' + (allOn ? 'true' : 'false') + '" tabindex="0" aria-label="Select all shown items">' + ico('check') + '</span><span>' + countTxt + '</span></span>' +
-        '<span class="sort-ctl">' + (!isStale && filtered.some(function (i) { return i.canEdit; }) ? '<button type="button" class="loc-mini" onclick="openTableEdit(\'shown\')">Edit as table</button>' : '') + '<select aria-label="Sort by" onchange="setSortCol(this.value)">' + sortOpts + '</select>' +
+        '<span class="sort-ctl">' + (filtered.length ? '<button type="button" class="loc-mini" onclick="openTableView()">Table view</button>' : '') + '<select aria-label="Sort by" onchange="setSortCol(this.value)">' + sortOpts + '</select>' +
         '<button type="button" class="sort-dir" aria-label="Reverse sort order" onclick="toggleSortDir()">' + ico('sort', 'sm') + '</button></span></div>';
 
       const itRow = function (item, ind, inPlace, grp) {
         const on = selected.has(item.rowIndex);
         // the owner is shown once on the top-level card; a row only repeats it when it differs
         const rt = (grp && grp.real && locMap[grp.code]) ? rootOf(locMap[grp.code]) : null;
-        const inherit = !!(rt && (rt.kind === 'body') && rt.holder && item.body === rt.holder);
+        const inherit = false;   // every row shows its owner
         return '<div class="it-row' + (inherit ? ' no-own' : '') + (on ? ' is-sel' : '') + '" data-row="' + Number(item.rowIndex) + '"' + (inPlace ? ' data-grp="' + esc(item.locCode) + '" data-gd="' + ind + '"' : '') + ' style="--h:' + bodyHue(item.body) + '" tabindex="0">' +
           '<span class="sel-box" data-selbox="' + Number(item.rowIndex) + '" role="checkbox" aria-checked="' + (on ? 'true' : 'false') + '" tabindex="0" aria-label="Select ' + esc(item.name) + '">' + ico('check') + '</span>' +
-          '<div class="it-main"><div class="it-name">' + esc(item.name) + (item.photoUrl ? '<span title="Has photo">' + ico('camera') + '</span>' : '') + (sortCol === 'updated' && item.updated ? '<span class="it-upd" title="' + esc(new Date(item.updated).toLocaleString()) + '">' + esc(agoTxt(item.updated)) + '</span>' : '') + '</div>' +
+          '<div class="it-main">' + thumbHtml(item) + '<div class="it-text"><div class="it-name">' + esc(item.name) + (sortCol === 'updated' && item.updated ? '<span class="it-upd" title="' + esc(new Date(item.updated).toLocaleString()) + '">' + esc(agoTxt(item.updated)) + '</span>' : '') + '</div>' +
           (item.description ? '<div class="it-desc">' + esc(item.description) + '</div>' : '') +
-          ((item.location || item.remarks) ? '<div class="it-rem">' + (item.location ? '<span class="rem-loc">' + esc(item.location) + '</span> ' : '') + esc(item.remarks || '') + '</div>' : '') + '</div>' +
+          ((!inherit && item.body) || item.location || item.remarks ? '<div class="it-rem">' + (!inherit && item.body ? '<span class="it-own-chip"><i class="dot-c"></i>' + esc(item.body) + '</span>' : '') + (item.location ? '<span class="rem-loc">' + esc(item.location) + '</span> ' : '') + esc(item.remarks || '') + '</div>' : '') + '</div></div>' +
           '<div class="it-qty">' + qtyHtml(item) + '</div></div>';
       };
       html += '<div class="pcards">';
@@ -2943,7 +3228,11 @@
         if (grpHidden(g)) return;
         const open = !grpCollapsed.has(g.code);
         if (g.plain) {
-          const rowHtml = itRow(g.plain, 0, false, g.plain.locCode && locMap[g.plain.locCode] ? { real: true, code: g.plain.locCode } : null);
+          let rowHtml = itRow(g.plain, 0, false, g.plain.locCode && locMap[g.plain.locCode] ? { real: true, code: g.plain.locCode } : null);
+          if (g.depth === 0 && !g.plain.locCode) {   // a top-level thing: tapping it picks it and shows the same buttons a container has
+            const pk = selItem === g.plain.rowIndex;
+            rowHtml = rowHtml.replace('class="it-row', 'data-top="1" class="it-row' + (pk ? ' picked' : '')) + (pk ? itemActsHtml(g.plain) : '');
+          }
           if (g.depth > 0 && cardOpen) html += rowHtml.replace('style="--h:', 'style="margin-left:' + (18 + (g.depth - 1) * 16) + 'px;--h:');
           else { if (cardOpen) html += '</div></section>'; html += '<section class="pcard"><div class="pc-body">' + rowHtml; cardOpen = true; }
           return;
@@ -2951,7 +3240,7 @@
         const items = open ? g.items.map(function (i) { return itRow(i, g.depth + 1, g.real, g); }).join('') : '';
         if (g.real && g.depth > 0 && cardOpen) {
           const fxSub = false;
-          html += '<div class="pc-sub' + (fxSub ? ' fx-sub' : '') + '" style="margin-left:' + (fxSub ? 6 + (g.depth - 1) * 16 : Math.max(1, g.depth) * 16) + 'px">' + grpHeadHtml(g, false, true) + items + '</div>';
+          html += '<div class="pc-sub' + (fxSub ? ' fx-sub' : '') + '" style="--d:' + (Math.max(1, g.depth) - 1) + '">' + grpHeadHtml(g, false, true) + items + '</div>';
         } else {
           if (cardOpen) html += '</div></section>';
           html += '<section class="pcard">' + grpHeadHtml(g, false) + '<div class="pc-body">' + items;
@@ -3016,12 +3305,14 @@
         if (masterData.some(function (i) { return i.locCode === c; })) return;
         if (ownRowOf(c)) g.plain = ownRowOf(c);
       });
-      const key = function (code) {
-        const l = locMap[code];
-        if (!l) return (by[code].room || '') + '\u0002' + (by[code].plain ? '\ufffe' + by[code].sortName : '\uffff');
-        return (l.room || '') + '\u0002' + sortKeyPath(l);
-      };
-      return Object.keys(by).sort(function (a, b) { return key(a).localeCompare(key(b), undefined, { numeric: true }); }).map(function (c) { return by[c]; });
+      // by room; in each room items first (standing items and containers), then fixtures, then "Needs a home"; A to Z within each
+      const rank = function (code) { const l = locMap[code]; if (!l) return by[code].plain ? 0 : 2; return rootOf(l).fixture ? 1 : 0; };
+      const nameKey = function (code) { const l = locMap[code]; return l ? sortKeyPath(l) : String(by[code].sortName || '').toLowerCase(); };
+      const cmpAZ = function (x, y) { return x.localeCompare(y, undefined, { numeric: true }); };
+      return Object.keys(by).sort(function (a, b) {
+        const ra = (locMap[a] ? locMap[a].room : by[a].room) || '', rb = (locMap[b] ? locMap[b].room : by[b].room) || '';
+        return cmpAZ(ra, rb) || (rank(a) - rank(b)) || cmpAZ(nameKey(a), nameKey(b));
+      }).map(function (c) { return by[c]; });
     }
     function grpHidden(g) { return g.real && ancestorsOf(locMap[g.code]).some(function (a) { return grpCollapsed.has(a.code); }); }
     // a shelf called "Cabinet Middle Shelf" inside "Cabinet" is shown as "Middle Shelf"
@@ -3035,6 +3326,19 @@
       return n;
     }
     let selCard = '';   // the card whose header was tapped; it shows its buttons
+    let selItem = 0;    // rowIndex of the top-level item that was tapped; it shows the same buttons
+    function itemActsHtml(it) {
+      const si = !!(currentEmail && currentEmail !== 'anonymous') && !isStale, r = Number(it.rowIndex);
+      const cA = si && it.canEdit && canAddPlace();
+      return '<div class="grp-acts it-acts">' +
+        (cA ? '<button type="button" class="def" data-inew="' + r + '">Add new item inside</button><button type="button" data-iexist="' + r + '">Add existing items inside</button>' : '') +
+        (si ? '<button type="button" data-iedit="' + r + '">' + (it.canEdit ? 'Edit' : 'Details') + '</button>' : '<button type="button" data-iedit="' + r + '">Details</button>') + '</div>';
+    }
+    function itemInsideOk(r) {
+      const it = itemAt(r); if (!it) return false;
+      if (Number(it.qty) > 1) { alert('"' + it.name + '" has a quantity of ' + it.qty + ', so nothing can be put inside it. Change its quantity to 1 first.'); return false; }
+      return true;
+    }
     // the buttons under a picked card start exactly under the card's name (the checkbox and the breadcrumb change where that is)
     function alignActs() {
       document.querySelectorAll('#inventoryList .grp-card .grp-acts').forEach(function (a) {
@@ -3046,6 +3350,20 @@
     window.addEventListener('resize', alignActs);
     document.addEventListener('keydown', function (e) { if (e.key === 'Tab' || e.key.indexOf('Arrow') === 0) document.body.classList.add('kbd'); });
     document.addEventListener('pointerdown', function () { document.body.classList.remove('kbd'); });
+    // a round photo (or the first letter, in the owner's colour) for an item; a square icon tile for a fixture or container
+    function thumbUrl(it) {
+      const u = String(it.photoUrl || ''), m = /[?&]id=([\w-]+)/.exec(u);
+      if (/^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/photos\//i.test(u)) return u;
+      return m ? 'https://lh3.googleusercontent.com/d/' + m[1] + '=s112' : '';
+    }
+    function thumbHtml(it) {
+      const u = thumbUrl(it), ch = (String(it.name || '?').trim().charAt(0) || '?').toUpperCase();
+      return '<span class="it-thumb" aria-hidden="true"><b>' + esc(ch) + '</b>' + (u ? '<img src="' + esc(u) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '</span>';
+    }
+    function iconTile(l) {
+      if (!l) return '<span class="grp-ico none" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><use href="#i-pin"/></svg></span>';
+      return '<span class="grp-ico" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24">' + (ICON_PATHS[locIcon(l)] || ICON_PATHS.box) + '</svg></span>';
+    }
     function grpHeadHtml(g, table, nested) {
       const l = g.real ? locMap[g.code] : null;
       const name = l ? shortName(l) : 'Needs a home';
@@ -3053,23 +3371,25 @@
       const n = g.rows.length, all = n ? g.rows.every(function (r) { return selected.has(r); }) : (function () { const o = ownRowOf(g.code); return !!(o && selected.has(o.rowIndex)); })();
       const open = !grpCollapsed.has(g.code);
       const hasInside = n > 0 || !!(l && descTree(l.code).length);
-      const box = (!(l && l.fixture)) ? '<span class="sel-box' + (all ? ' on' : '') + '" data-selgrp="' + esc(g.code) + '" role="checkbox" aria-checked="' + (all ? 'true' : 'false') + '" tabindex="0" aria-label="Select everything in ' + esc(name) + '">' + ico('check') + '</span>' : '';
-      const label = '<button type="button" class="grp-tog" data-gsel="' + esc(g.code) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' +
-        (crumbs.length ? '<span class="grp-path">' + crumbs.join(' \u203a ') + ' ›</span>' : '') + '<b>' + esc(name) + '</b>' + 
-                (n ? '<span class="grp-n">' + n + (n === 1 ? ' item' : ' items') + '</span>' : '') +
-        (hasInside ? '<span class="grp-chev" data-grptog="' + esc(g.code) + '" role="button" aria-label="Show or hide what is inside">' + (open ? '▾' : '▸') + '</span>' : '') + '</button>';
+      const box = (l && l.fixture) ? '<span class="sel-spacer" aria-hidden="true"></span>' : '<span class="sel-box' + (all ? ' on' : '') + '" data-selgrp="' + esc(g.code) + '" role="checkbox" aria-checked="' + (all ? 'true' : 'false') + '" tabindex="0" aria-label="Select everything in ' + esc(name) + '">' + ico('check') + '</span>' ;
+      const ownerName = l ? ((l.inside ? (l.owner || '') : (l.kind !== 'none' ? holderText(l) : '')) || (rootOf(l).kind === 'communal' ? 'Communal' : (rootOf(l).holder || ''))) : '';
+      const typeTxt = !l ? 'No place yet' : '';
+      const meta = '<span class="grp-meta">' + (typeTxt ? '<span class="grp-type">' + typeTxt + '</span>' : '') + (l && ownerName ? '<span class="grp-ownr"><i class="dot-c"></i>' + esc(ownerName) + '</span>' : '') + (n ? '<span class="grp-n">' + (l && !l.fixture ? 'holds ' + n : n + (n === 1 ? ' item' : ' items')) + '</span>' : (l && descTree(l.code).length && !nested ? '<span class="grp-n">' + descTree(l.code).length + (descTree(l.code).length === 1 ? ' fixture' : ' fixtures') + '</span>' : '')) + '</span>';
+      const label = '<button type="button" class="grp-tog" data-gsel="' + esc(g.code) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' + iconTile(l) +
+        '<span class="grp-txt">' + (crumbs.length ? '<span class="grp-path">' + crumbs.join(' \u203a ') + ' \u203a</span>' : '') + '<b>' + esc(name) + '</b>' + meta + '</span>' +
+        (hasInside ? '<span class="grp-chev" data-grptog="' + esc(g.code) + '" role="button" aria-label="Show or hide what is inside">' + ico('chev') + '</span>' : '') + '</button>';
       const picked = !!(l && ((selCard && selCard === l.code) || (mapFilter && mapFilter.indexOf(l.code) > -1)));
       let acts = '';
       if (picked) {
         const si = !!(currentEmail && currentEmail !== 'anonymous') && !isStale;
         const cA = si && l.canPlace && (permittedBodies.length > 0 || governedRooms.length > 0);
         acts = '<div class="grp-acts">' +
-          (cA ? '<button type="button" class="def" data-gnew="' + esc(l.code) + '">+ New item</button><button type="button" data-gexist="' + esc(l.code) + '">Add existing items</button>' : '') +
+          (cA ? '<button type="button" class="def" data-gnew="' + esc(l.code) + '">Add new item inside</button><button type="button" data-gexist="' + esc(l.code) + '">Add existing items inside</button>' : '') +
           (si && l.canManage ? '<button type="button" data-gedit="' + esc(l.code) + '">Edit</button>' : '') +
 '</div>';
       }
       const ownTxt = !l ? '' : (!l.inside ? (l.kind !== 'none' ? holderText(l) : '') : (l.owner || ''));   // a container inside another shows its owner only when it has one of its own
-      const cls = ((l && l.inside) ? 'sub' : 'top') + (l && l.fixture ? ' fx' : '');
+      const cls = ((l && l.inside) ? 'sub' : 'top') + (l && l.fixture ? ' fx' : (l ? ' cn' : ' nh'));
       return table ? '<tr class="grp-row ' + cls + '"><td class="td-sel">' + box + '</td><td colspan="4"><div class="grp-line">' + label + '</div>' + acts + '</td></tr>'
         : '<div class="grp-card ' + cls + (picked ? ' picked' : '') + '"' + (g.real ? ' data-gdrop="' + esc(g.code) + '"' : '') + ((ownTxt || (l && rootOf(l).holder)) ? ' style="--h:' + bodyHue(ownTxt || rootOf(l).holder) + '"' : '') + '>' + box + label + acts + '</div>';
     }
@@ -3319,6 +3639,8 @@
     }
     function rowActivated(rowIndex, ev) {
       if (selected.size) { toggleSelected(rowIndex, ev && ev.shiftKey); return; }
+      const rowEl = ev && ev.target && ev.target.closest && ev.target.closest('[data-row]');
+      if (rowEl && rowEl.getAttribute('data-top')) { selItem = selItem === rowIndex ? 0 : rowIndex; selCard = ''; { const ti = itemAt(rowIndex); curLoc = (selItem && ti && ti.code && locMap[ti.code]) ? ti.code : ''; } renderList(); return; }   // top-level: pick it, show its buttons
       openModal(rowIndex);
     }
     // Shift-click selects every visible item from the last one you ticked down to this one.
@@ -3354,6 +3676,36 @@
       selAnchor = null; updateSelBar(); renderList();
     }
     function clearSelection() { selected.clear(); selCont.clear(); selAnchor = null; updateSelBar(); renderList(); }
+    // the model lights whatever is ticked (or the place that is open when nothing is)
+    function paint3dSel() {
+      if (!r3) return;
+      let codes = [];
+      selected.forEach(function (v, k) { const it = itemAt(k); if (!it) return; [it.locCode, it.code].forEach(function (c) { if (c && locMap[c]) codes = codes.concat(sel3dCodes(c)); }); });
+      codes = uniq(codes);
+      const shown = codes.length ? codes : sel3dCodes(curLoc);   // ticked things, or the card that was pressed
+      r3.setSelected(shown);
+      const key = shown.join('|');
+      if (key !== r3FocusKey) { r3FocusKey = key; if (shown.length) r3.focus(shown); }   // turn the model to the best view of what is ticked
+    }
+    let r3FocusKey = '';
+    // minimap: when the model's slot has scrolled off the top, dock the model in the corner
+    let miniObs = null;
+    function setupMini() {
+      if (miniObs || !window.IntersectionObserver) return;
+      const slot = el('room3dSlot'), box = el('room3dBox');
+      miniObs = new IntersectionObserver(function (es) {
+        const e = es[es.length - 1], off = !e.isIntersecting && e.boundingClientRect.top < 0 && box.style.display !== 'none' && slot.offsetHeight > 0;
+        if (off && !box.classList.contains('mini')) { slot.style.height = slot.offsetHeight + 'px'; box.classList.add('mini'); setMiniB(); }
+        else if (!off && box.classList.contains('mini') && e.isIntersecting) { box.classList.remove('mini'); slot.style.height = ''; }
+      }, { threshold: 0 });
+      miniObs.observe(slot);
+      window.addEventListener('scroll', function () { if (box.classList.contains('mini')) setMiniB(); }, { passive: true });
+    }
+    function setMiniB() {   // sits just under whatever bar is pinned at the top, at the right, clear of the names on the left
+      let t = 0, n = el('searchBox'); const sc = el('searchContainer'); if (sc) t = sc.getBoundingClientRect().bottom;
+      while (n && n !== document.body) { const ps = getComputedStyle(n).position; if (ps === 'fixed' || ps === 'sticky') t = Math.max(t, n.getBoundingClientRect().bottom); n = n.parentElement; }
+      el('room3dBox').style.setProperty('--mini-t', Math.max(t, 56) + 8 + 'px');
+    }
     function updateSelBar() {
       pruneSelection();
       const n = selected.size;
@@ -3362,6 +3714,7 @@
       selectMode = n > 0;
       document.body.classList.toggle('selecting', selectMode);
       el('selBar').style.display = selectMode ? 'flex' : 'none';
+      setMiniB(); paint3dSel();
       el('selCount').textContent = n + (n === 1 ? ' item selected' : ' items selected');
       el('selBar').querySelector('.btn-primary').disabled = n === 0;
       el('selBar').querySelectorAll('.btn-soft').forEach(function (b) { b.disabled = n === 0; });
@@ -3370,6 +3723,117 @@
       el('selTblBtn').disabled = can === 0;
       const one = n === 1 ? itemAt(Array.from(selected.keys())[0]) : null;
       el('selDupBtn').style.display = (one && !isStale && (permittedBodies.length > 0 || governedRooms.length > 0)) ? '' : 'none';
+    }
+
+    // ---------- export or print what is shown ----------
+    let shownItems = [];   // what the list is showing right now (set by renderList)
+    const EX_COLS = [
+      { k: 'item', label: 'Item', on: true, get: function (it) { return it.name || ''; } },
+      { k: 'details', label: 'Details', on: true, get: function (it) { return it.description || ''; } },
+      { k: 'qty', label: 'Quantity', on: true, get: function (it) { return String(it.qty); } },
+      { k: 'owner', label: 'Owner', on: true, get: function (it) { return it.body || ''; } },
+      { k: 'room', label: 'Room', on: true, get: function (it) { return it.room || ''; } },
+      { k: 'place', label: 'Where it is', on: true, get: function (it) { return exPlace(it); } },
+      { k: 'exact', label: 'Exactly where', on: false, get: function (it) { return it.location || ''; } },
+      { k: 'remarks', label: 'Remarks', on: false, get: function (it) { return it.remarks || ''; } },
+      { k: 'photo', label: 'Photo link', on: true, get: function (it) { return exPhoto(it); } },
+      { k: 'keep', label: 'Keep? (blank, to fill in)', on: false, get: function () { return ''; } }
+    ];
+    // the place an item is in, as a path: Cupboard > Shelf
+    function exPlace(it) {
+      const l = it.locCode ? locMap[it.locCode] : null;
+      if (l) return ancestorsOf(l).concat([l]).map(function (x) { return x.name || ''; }).filter(Boolean).join(' › ');
+      return it.inRoom ? 'Directly in the room' : 'No place yet';
+    }
+    // a link anyone with access can open (Drive photos need access to the folder)
+    function exPhoto(it) {
+      const u = String(it.photoUrl || ''), m = /[?&]id=([\w-]+)/.exec(u);
+      if (/^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/photos\//i.test(u)) return u;
+      return m ? 'https://drive.google.com/file/d/' + m[1] + '/view' : '';
+    }
+    function exItems() {
+      const sc = (document.querySelector('input[name="exScope"]:checked') || {}).value;
+      let list = sc === 'ticked' ? Array.from(selected.keys()).map(itemAt).filter(Boolean) : sc === 'room' ? masterData.filter(function (i) { return i.room === el('exRoomWrap').dataset.room; }) : shownItems.slice();
+      const key = function (it) { const l = it.locCode ? locMap[it.locCode] : null; return (it.room || '') + '\u0002' + (l ? sortKeyPath(l) : '\uffff' + (it.inRoom ? '1' : '2')) + '\u0002' + (it.name || '').toLowerCase(); };
+      return list.sort(function (a, b) { return key(a).localeCompare(key(b), undefined, { numeric: true }); });
+    }
+    function exCols() { return EX_COLS.filter(function (c) { const b = el('exc_' + c.k); return b && b.checked; }); }
+    // the Table view button: the editable table for people who can edit (it has Export or print inside), else straight to Export or print
+    function openTableView() { openTableEdit('shown'); }
+    function openExport(room) {
+      pruneSelection();
+      const rr = typeof room === 'string' && room !== '' ? room : '';
+      const nRoom = rr ? masterData.filter(function (i) { return i.room === rr; }).length : 0;
+      el('exRoomWrap').style.display = rr ? '' : 'none'; el('exRoomWrap').dataset.room = rr;
+      el('exRoomTxt').textContent = 'All of ' + rr + ' (' + nRoom + (nRoom === 1 ? ' item' : ' items') + ', as saved)';
+      el('exCols').innerHTML = EX_COLS.map(function (c) { return '<label class="ex-opt"><input type="checkbox" id="exc_' + c.k + '"' + (c.on ? ' checked' : '') + '> <span>' + esc(c.label) + '</span></label>'; }).join('');
+      const n = selected.size;
+      el('exShownTxt').textContent = 'Everything shown (' + shownItems.length + (shownItems.length === 1 ? ' item' : ' items') + ')';
+      el('exTickWrap').style.display = n ? '' : 'none';
+      el('exTickTxt').textContent = 'Only what is ticked (' + n + (n === 1 ? ' item' : ' items') + ')';
+      document.querySelector('input[name="exScope"][value="' + (rr ? 'room' : 'shown') + '"]').checked = true;
+      el('exportModal').style.display = 'flex';
+    }
+    function closeExport() { el('exportModal').style.display = 'none'; }
+    function exName(ext) {
+      const sc = (document.querySelector('input[name="exScope"]:checked') || {}).value;
+      const rv = sc === 'room' ? el('exRoomWrap').dataset.room : el('roomFilter').value.trim();
+      return ('inventory' + (rv ? '-' + rv : '') + '-' + new Date().toISOString().slice(0, 10)).replace(/[^\w.-]+/g, '-').toLowerCase() + '.' + ext;
+    }
+    function exTable() {
+      const cols = exCols(), items = exItems();
+      if (!cols.length) { toast('Tick at least one column.'); return null; }
+      if (!items.length) { toast('Nothing to export.'); return null; }
+      return { head: cols.map(function (c) { return c.label; }), rows: items.map(function (it) { return cols.map(function (c) { return c.get(it); }); }) };
+    }
+    function exportCsv() {
+      const t = exTable(); if (!t) return;
+      const q = function (v) { v = String(v == null ? '' : v); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+      const csv = '﻿' + [t.head].concat(t.rows).map(function (r) { return r.map(q).join(','); }).join('\r\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      a.download = exName('csv'); document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      toast('Downloaded ' + t.rows.length + (t.rows.length === 1 ? ' row' : ' rows') + '.');
+    }
+    function exportCopy() {
+      const t = exTable(); if (!t) return;
+      const tsv = [t.head].concat(t.rows).map(function (r) { return r.map(function (c) { return String(c).replace(/[\t\r\n]+/g, ' '); }).join('\t'); }).join('\n');
+      const ok = function () { toast('Copied ' + t.rows.length + (t.rows.length === 1 ? ' row' : ' rows') + '. Paste it into Google Sheets.'); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(tsv).then(ok, function () { prompt('Copy this table:', tsv); });
+      else prompt('Copy this table:', tsv);
+    }
+    // one page per room; under each room a heading per place; tick boxes for the movers
+    function exportPrint() {
+      const items = exItems();
+      if (!items.length) { toast('Nothing to print.'); return; }
+      const keep = el('exKeep').checked, thumb = el('exThumb').checked;
+      const today = new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+      const rooms = [], by = {};
+      items.forEach(function (it) { const r = it.room || 'No room'; if (!by[r]) { by[r] = []; rooms.push(r); } by[r].push(it); });
+      let html = '<div class="px-doc">';
+      rooms.forEach(function (r) {
+        const list = by[r];
+        html += '<section class="px-room"><h1>' + esc(r) + '</h1><p class="px-sub">' + list.length + (list.length === 1 ? ' item' : ' items') + ' · printed ' + esc(today) + '</p>' +
+          '<table><thead><tr>' + (thumb ? '<th class="px-ph"></th>' : '') + '<th>Item</th><th class="px-q">Qty</th><th>Owner</th>' + (keep ? '<th class="px-b">Keep</th><th class="px-b">Let go</th>' : '<th class="px-b">Done</th>') + '<th class="px-n">Note</th></tr></thead><tbody>';
+        let last = null; const span = 4 + (thumb ? 1 : 0) + (keep ? 2 : 1);
+        list.forEach(function (it) {
+          const pl = exPlace(it);
+          if (pl !== last) { last = pl; html += '<tr class="px-place"><td colspan="' + span + '">' + esc(pl) + '</td></tr>'; }
+          const tu = thumb ? thumbUrl(it) : '';
+          html += '<tr>' + (thumb ? '<td class="px-ph">' + (tu ? '<img src="' + esc(tu) + '" alt="">' : '') + '</td>' : '') +
+            '<td>' + esc(it.name) + (it.description ? '<small>' + esc(it.description) + '</small>' : '') + (it.location ? '<small>' + esc(it.location) + '</small>' : '') + '</td>' +
+            '<td class="px-q">' + esc(String(it.qty)) + '</td><td>' + esc(it.body || '') + '</td>' +
+            (keep ? '<td class="px-b"><span class="px-box"></span></td><td class="px-b"><span class="px-box"></span></td>' : '<td class="px-b"><span class="px-box"></span></td>') + '<td class="px-n"></td></tr>';
+        });
+        html += '</tbody></table></section>';
+      });
+      html += '</div>';
+      el('printSheet').innerHTML = html;
+      closeExport();
+      const done = function () { el('printSheet').innerHTML = ''; window.removeEventListener('afterprint', done); };
+      window.addEventListener('afterprint', done);
+      setTimeout(function () { window.print(); }, 250);   // a moment for any photos to load
     }
     function openCopySheet() {
       pruneSelection();
@@ -3404,7 +3868,7 @@
       const below = function (l, self) { return ancestorsOf(l).slice(1).concat(self ? [l] : []).map(function (x) { return x.name || ''; }).filter(Boolean).join(' \u203a '); };
       const emit = function (v, it) {
         const l = it.locCode ? locMap[it.locCode] : null;
-        rows.push({ item: it, cells: [it.name, it.description || '', String(v.need), [it.room, l ? top(l).name : '', it.location].filter(Boolean).join(', '), l && l.inside ? below(l, true) : ''] });
+        rows.push({ item: it, cells: [it.name, it.description || '', String(v.need), [it.room, l ? top(l).name : '', it.location].filter(Boolean).join(', '), l && l.inside ? below(l, true) : '', exPhoto(it)] });
       };
       selected.forEach(function (v, k) { const it = itemAt(k); if (!it) return; (byLoc[it.locCode || ''] = byLoc[it.locCode || ''] || []).push([v, it]); });
       Array.from(selCont).filter(function (c) { return locMap[c]; }).sort(function (a, c) {
@@ -3412,7 +3876,7 @@
         return ((x.room || '') + '\u0002' + sortKeyPath(x)).localeCompare((y.room || '') + '\u0002' + sortKeyPath(y), undefined, { numeric: true });
       }).forEach(function (code) {
         const l = locMap[code];
-        rows.push({ item: null, bold: true, cells: [l.name, '', '1', [l.room, top(l).name].filter(Boolean).join(', '), below(l, false)] });
+        rows.push({ item: null, bold: true, cells: [l.name, '', '1', [l.room, top(l).name].filter(Boolean).join(', '), below(l, false), ''] });
         (byLoc[code] || []).forEach(function (p) { emit(p[0], p[1]); });
         delete byLoc[code];
       });
@@ -3450,7 +3914,7 @@
         const body = rows.map(function (r, i) {
           const c = r.cells;
           const details = esc(c[1]) + (imgs[i] ? (c[1] ? '<br>' : '') + '<img src="' + imgs[i].replace(/"/g, '') + '" width="120" alt="' + esc(c[0]) + '">' : '');
-          return '<tr>' + td(0, r.bold ? '<b>' + esc(c[0]) + '</b>' : esc(c[0])) + td(0, details) + td(0, esc(c[2])) + td(0, esc(c[3])) + td(0, esc(c[4])) + '</tr>';
+          return '<tr>' + td(0, r.bold ? '<b>' + esc(c[0]) + '</b>' : esc(c[0])) + td(0, details) + td(0, esc(c[2])) + td(0, esc(c[3])) + td(0, esc(c[4])) + td(0, c[5] ? '<a href="' + esc(c[5]) + '">Photo</a>' : '') + '</tr>';
         }).join('');
         return '<table border="0" style="border-collapse:collapse;border:none;font-family:Arial,sans-serif;font-size:11pt;color:#000;background:#fff;"><tbody>' + body + '</tbody></table>';
       });
@@ -3866,7 +4330,8 @@
     }
     function onPlaceSel() {
       const v = el('placeBtn').value;
-      if (v.indexOf('i:') === 0) { parentRow = Number(v.slice(2)); roomHome = false; el('mLocCode').value = ''; el('mBox').value = ''; onLocPick(); refreshPlaceBtn(); }
+      if (v === '@room') { roomHome = true; parentRow = 0; el('mLocCode').value = ''; el('mBox').value = ''; onLocPick(); refreshPlaceBtn(); }
+      else if (v.indexOf('i:') === 0) { parentRow = Number(v.slice(2)); roomHome = false; el('mLocCode').value = ''; el('mBox').value = ''; onLocPick(); refreshPlaceBtn(); }
       else selectPlace(v);
       formDirty = true;
     }
@@ -3895,12 +4360,13 @@
       if (items.length) h += '<optgroup label="Items">' + items.map(function (i) { return '<option value="i:' + i.rowIndex + '">' + esc(i.name || '(no name)') + '</option>'; }).join('') + '</optgroup>';
       const roomOk = !placeM && can3dEdit(room);   // only the room's governors can add something that stands on its own
       if (!roomOk) roomHome = false;
+      if (roomOk) h = h.replace('</option>', '</option><option value="@room">Directly in the room (not inside anything)</option>');   // first choice after the prompt
       sel.innerHTML = h;
-      const want = roomHome ? '' : (parentRow ? 'i:' + parentRow : curCode);
+      const want = roomHome ? '@room' : (parentRow ? 'i:' + parentRow : curCode);
       sel.value = want;
       if (sel.value !== want) sel.value = '';
-      el('mInRoomWrap').style.display = roomOk ? '' : 'none';
-      el('mInRoom').checked = roomHome; sel.disabled = roomHome;
+      el('mInRoomWrap').style.display = 'none';   // "Directly in the room" is now a choice in the picker
+      el('mInRoom').checked = roomHome;
     }
     // turns a plain item into a place (same as dropping things onto it) and resolves with the new place's code
     function makeItemPlace(row, top, legacy) {
@@ -3908,7 +4374,7 @@
       // every item has a code, so putting things inside one needs no conversion here: the server turns it into a container when the first thing goes in
       if (!top && !legacy && tgt && tgt.code) return Promise.resolve(tgt.code);
       if (!tgt) return Promise.reject(new Error('That item is gone. Pick where it is kept again.'));
-      if (Number(tgt.qty) > 1 && !confirm(tgt.name + ' has a quantity of ' + tgt.qty + '. A container counts as one thing, so the quantity becomes 1. Continue?')) return Promise.reject(new Error('Cancelled.'));
+      if (Number(tgt.qty) > 1) return Promise.reject(new Error(tgt.name + ' has a quantity of ' + tgt.qty + ', so nothing can be put inside it. Change its quantity to 1 first.'));
       const own = String(tgt.body || '');
       const loc = { code: '', isNew: true, name: tgt.name, room: tgt.room, inside: top ? '' : (tgt.locCode || ''), assigned: own.toLowerCase() === 'communal' ? '' : own, holds: true, contact: '',
         notes: String(tgt.remarks || '').slice(0, 300), icon: '', counted: true, qty: 1 };
@@ -4238,7 +4704,7 @@
         el('mKindItem').setAttribute('aria-pressed', isFix ? 'false' : 'true'); el('mKindFix').setAttribute('aria-pressed', isFix ? 'true' : 'false');
         el('mKindItem').disabled = !!fm.readOnly || isFix && !fixOk;
         el('mKindFix').disabled = !!fm.readOnly || !fixOk;
-        el('mKindFix').title = fixOk ? '' : "Only the people in charge of the room can mark something as a fixture";
+        el('mKindHint').style.display = isFix ? '' : 'none';
         el('mOwnerLabel').textContent = isFix ? 'Assigned to' : 'Owner'; el('mShareLabel').textContent = isFix ? 'Also assigned to' : 'Also open to';
         el('mOwnerNote').style.display = isFix ? '' : 'none';
         el('dateGroup').style.display = (el('dateGroup').dataset.has === '1' && !isFix) ? 'block' : 'none'; }
@@ -4261,9 +4727,14 @@
       const sel = el('mOwner'); if (!sel) return;
       const place = isPlaceMode();
       const isBodyName = function (n) { return fullBodyList.some(function (b) { return b.name === n; }); };
-      const asg = el('mAssigned').value.trim();
+      let asg = el('mAssigned').value.trim();
       const inside = place ? curInside() : '', nestedNow = !!inside || leContainerMode();
-      let cur = place ? (asg === '' ? '' : (asg.toLowerCase() === 'communal' ? (nestedNow ? '' : 'Communal') : (isBodyName(asg) ? asg : '__person'))) : el('mBody').value;
+      // every place has an explicit owner: one that has none yet starts as whoever owns what it sits in
+      if (place && nestedNow && asg === '' && !fm.readOnly && locMap[inside]) {
+        const pp = locMap[inside], rp = rootOf(pp), eff = (pp.inside ? (pp.owner || '') : (pp.kind === 'communal' ? 'Communal' : (pp.holder || ''))) || (rp.kind === 'communal' ? 'Communal' : (rp.holder || ''));
+        if (eff) { asg = eff; el('mAssigned').value = eff; }
+      }
+      let cur = place ? (asg === '' ? '' : (asg.toLowerCase() === 'communal' ? 'Communal' : (isBodyName(asg) ? asg : '__person'))) : el('mBody').value;
       let html = '';
       if (fm.readOnly) html = optionHtml(cur, cur || '-');
       else {
@@ -4274,17 +4745,25 @@
           const curCat = bo ? bo.category : '';
           groups = catsForModal(curCat).map(function (c) { return { label: c, names: bodiesForModal(c, el('mRoom').value, c === curCat ? cur : undefined).map(function (b) { return b.name; }) }; });
         }
-        if (place) html += '<option value="">' + (nestedNow ? 'Same as ' + esc((locMap[inside] && locMap[inside].name) || 'where it sits') : 'None') + '</option>';
+        if (place && !nestedNow) html += '<option value="">None</option>';
         groups.forEach(function (g) { if (g.names.length) html += '<optgroup label="' + esc(g.label) + '">' + g.names.map(function (n) { return optionHtml(n); }).join('') + '</optgroup>'; });
-        if (place) html += '<optgroup label="Other">' + (nestedNow ? '' : '<option value="Communal">Communal</option>') + '<option value="__person">A person\u2026</option></optgroup>';
+        if (place) html += '<optgroup label="Other">' + '<option value="Communal">Communal</option><option value="__person">A person\u2026</option></optgroup>';
       }
       sel.innerHTML = html;
       if (!Array.prototype.some.call(sel.options, function (o) { return o.value === cur; }) && cur) sel.insertAdjacentHTML('beforeend', optionHtml(cur));
       sel.value = cur;
       sel.disabled = !!fm.readOnly;
+      paintOwner();
+    }
+    // the Owner box wears the colour the body has in Records (nothing for Communal or a person)
+    function paintOwner() {
+      const sel = el('mOwner'); if (!sel) return;
+      const v = sel.value, isBody = !!v && fullBodyList.some(function (b) { return b.name === v; });
+      sel.classList.toggle('oc-on', isBody);
+      if (isBody) sel.style.setProperty('--oc', bodyHex(v)); else sel.style.removeProperty('--oc');
     }
     function onOwnerChange() {
-      const v = el('mOwner').value;
+      const v = el('mOwner').value; paintOwner();
       if (v === '__person') { const a = el('mAssigned'); if (a.value.trim().toLowerCase() === 'communal' || fullBodyList.some(function (b) { return b.name === a.value.trim(); })) a.value = ''; }
       else el('mAssigned').value = v;
       const b = v && v !== 'Communal' && v !== '__person' ? fullBodyList.find(function (x) { return x.name === v; }) : null;
@@ -4332,7 +4811,7 @@
       const l = code ? locMap[code] : null;
       if (code && !l) return;
       fm = { kind: 'place', code: l ? l.code : null, isNew: !l, preset: preset || null, map: l && l.map ? l.map.slice() : null, icon: l ? (l.icon || '') : '', itemRoom: '', title: '', readOnly: false };
-      fm.title = l ? (preset && preset.move ? 'Move ' : 'Edit ') + (l.name || 'place') : (preset && (preset.inside || preset.container) ? 'Add a container' : 'Add a place');
+      fm.title = l ? (preset && preset.move ? 'Move ' : 'Edit ') + (l.name || 'place') : (preset && preset.fixture ? 'Add a fixture' : (preset && (preset.inside || preset.container) ? 'Add a container' : 'Add a place'));
       const root = el('formModal');
       root.dataset.pm = '1'; root.dataset.ownKey = ''; parentRow = 0; roomHome = false;
       root.style.display = 'flex';
@@ -4344,13 +4823,12 @@
       ['mName', 'mDesc', 'mQty', 'mCategory', 'mBody', 'mRoom', 'mLocCode', 'placeBtn', 'mLoc', 'mRem'].forEach(function (id) { el(id).disabled = false; });
       el('editRowIndex').value = '';
       el('mHoldWrap').style.display = '';
-      el('mInv').checked = !(l && l.fixture);   // anything that is not a fixture is an item
-      el('mFix').checked = !!(l && l.fixture);
+      { const asFix = !!(l ? l.fixture : (preset && preset.fixture && can3dEdit((preset && preset.room) || ''))); el('mFix').checked = asFix; el('mInv').checked = !asFix; }   // a fixture is only ever made from Edit map; nothing changes into one or out of one
       initFormShare(l);
       el('mName').value = l ? l.name : '';
       el('mRem').value = l ? l.notes : '';
       el('mDesc').value = ''; el('mQty').value = '1'; el('mLoc').value = ''; syncLocDetail();
-      el('mAssigned').value = l ? (l.inside || l.kind === 'none' ? (l.owner || '') : (l.kind === 'communal' ? 'Communal' : l.holder)) : 'Communal';
+      el('mAssigned').value = l ? (l.inside || l.kind === 'none' ? (l.owner || '') : (l.kind === 'communal' ? 'Communal' : l.holder)) : ((preset && (preset.inside || preset.container)) ? '' : 'Communal');
       el('mContact').value = l ? l.contact : '';
       el('leAssignList').innerHTML = ['Communal'].concat(fullBodyList.map(function (b) { return b.name; })).map(function (n) { return '<option value="' + esc(n) + '"></option>'; }).join('');
       if (l) { el('dateGroup').style.display = 'block'; el('dateGroup').dataset.has = '1'; el('mDate').value = l.date || '-'; } else { el('dateGroup').style.display = 'none'; el('dateGroup').dataset.has = ''; }
@@ -4358,6 +4836,7 @@
       fillRooms();
       fillOwner();
       if (l && Array.prototype.some.call(el('mRoom').options, function (o) { return o.value === l.room; })) el('mRoom').value = l.room;
+      else if (!l && preset && preset.room && Array.prototype.some.call(el('mRoom').options, function (o) { return o.value === preset.room; })) { el('mRoom').value = preset.room; el('mRoom').disabled = !!preset.fixture; }
       buildLocPicker(el('mRoom').value, l ? (l.inside || '') : ((preset && preset.inside) || ''));
       el('placeBtn').disabled = !!(preset && preset.inside);
       el('photoUploadGroup').style.display = 'block';
@@ -4389,7 +4868,7 @@
         code: fm.kind === 'place' ? (fm.code || '') : '',
         isNew: fm.kind === 'place' ? fm.isNew : true,
         name: name, room: room, inside: inside,
-        assigned: (nested && el('mAssigned').value.trim().toLowerCase() === 'communal') ? '' : el('mAssigned').value.trim(),
+        assigned: el('mAssigned').value.trim(),
         holds: holds,
         contact: el('mContact').value.trim(),
         notes: notes.slice(0, 300),
@@ -4406,13 +4885,14 @@
       if (holds && !nested && !loc.assigned) { alert("Say who it is assigned to, or type Communal."); return; }
       { const ol = fm.kind === 'place' && fm.code ? locMap[fm.code] : null;
         if (ol && ol.inside && ol.room !== room && !inside) { alert("Pick the cabinet or locker it will sit in in " + room + "."); return; } }
-      if (conv && Number(el('mQty').value) > 1 && !confirm('This item has a quantity of ' + el('mQty').value + '. A place counts as one thing, so the quantity becomes 1. Continue?')) return;
+      if (conv && Number(el('mQty').value) > 1) { alert('This item has a quantity of ' + el('mQty').value + ', so it cannot hold things. Change its quantity to 1 first.'); return; }
       if (!getValidToken()) { askSignIn(saveData); return; }
       if (parentRow) {
         startBusy(el('saveBtn'), 'Saving'); el('saveBtn').disabled = true; el('deleteBtn').disabled = true;
         makeItemPlace(parentRow, false, true).then(function (code) { selectPlace(code); resetButtons(); savePlaceForm(); }).catch(function (err) { if (err && err.message === 'Cancelled.') resetButtons(); else actionError(err, savePlaceForm); });
         return;
       }
+      const toMap = loc.isNew && !conv && !!(fm.preset && fm.preset.toMap);
       const askAdd = loc.isNew && !conv && !!(fm.preset && (fm.preset.container || fm.preset.inside));
       startBusy(el('saveBtn'), currentPhotoBase64 ? 'Uploading photo & saving' : 'Saving');
       el('saveBtn').disabled = true; el('deleteBtn').disabled = true;
@@ -4424,6 +4904,7 @@
       withShare.then(function (p) {
         actionComplete(p, conv ? 'Turned into a place' : (loc.isNew ? 'Added ' + name : 'Saved ' + name));
         const made = loc.isNew || conv ? locations.filter(function (x) { return x.room === loc.room && x.inside === loc.inside && x.name.toLowerCase() === loc.name.toLowerCase(); })[0] : null;
+        if (made && toMap) { m3AddCodes([made.code]); return; }
         if (made && !made.inside && made.kind !== 'none' && el('locModal').style.display !== 'flex' && !rmEdit) openLoc(made.code);
         if (askAdd && made && made.inside && !(p && p.duplicate) && confirm('Add items to ' + made.name + ' now?')) { addRunStart(made.code); openModal(null, made.code); }
       }).catch(function (err) { actionError(err, saveData); });
@@ -4490,20 +4971,123 @@
     function roomShell(name) { const r = roomObj(name); return r && r.layout && r.layout.shell && typeof r.layout.shell === 'object' && Object.keys(r.layout.shell).length ? r.layout.shell : null; }
     function can3dEdit(room) { return !isStale && !!(permissions && (permissions.isSuperAdmin || (permissions.managedRooms || []).indexOf(room) > -1)); }   // whoever governs the room
     let m3 = null;   // { room, ver, file, prev }
+    function m3Things() { const r = roomObj(m3.room); return (r && r.layout && r.layout.things && typeof r.layout.things === 'object') ? r.layout.things : {}; }
+    // A plain item ticked "Directly in the room" is the same thing as a place standing there: it is shown as one, and becomes a place when it goes on the map.
+    function m3AsLoc(i) { return { code: i.code, name: i.name, room: i.room, inside: '', kind: 'body', holder: i.body, owner: i.body, icon: '', qty: i.qty, counted: true, fixture: false, inRoom: true, shared: [], map: null, _item: i }; }
+    function m3Standing() { return masterData.filter(function (i) { return i.room === m3.room && i.code && i.inRoom && !i.locCode && !locMap[i.code]; }).map(m3AsLoc); }
+    // everything in the room file: every top-level thing (they all belong on the map), plus anything inside one that already has a position
+    function m3Members() { const t = m3Things(); return locations.filter(function (l) { return l.room === m3.room && l.kind !== 'none' && (!l.inside || t[l.code]); }).concat(m3Standing()).sort(byName); }
+    // top-level things with no place on the map yet (a thing counts as placed when something inside it is)
+    function m3Unplaced() { const t = m3Things(); return locations.filter(function (l) { return l.room === m3.room && !l.inside && l.kind !== 'none' && !t[l.code] && !descTree(l.code).some(function (d) { return t[d.loc.code]; }); }).concat(m3Standing().filter(function (l) { return !t[l.code]; })).sort(byName); }
+    function m3Icon(l) { return l._item ? thumbHtml(l._item) : iconTile(l); }
+    function m3Name(code) { const l = locMap[code]; if (l) return l.name; const i = masterData.filter(function (x) { return x.code === code; })[0]; return i ? i.name : 'It'; }
     function open3dModal() {
       if (!can3dEdit(rmRoom)) return;
       const r = roomObj(rmRoom); if (!r) return;
       m3 = { room: rmRoom, ver: Number(r.layoutVer) || 0, file: null, prev: null, req: newRequestId() };
-      el('m3Title').textContent = '3D model of ' + rmRoom;
+      el('m3Title').textContent = 'Edit the map of ' + rmRoom;
       el('m3File').value = ''; el('m3Err').style.display = 'none'; el('m3PrevWrap').hidden = true; el('m3Save').disabled = true; el('m3Save').textContent = 'Save this model';
+      el('m3Pick').hidden = true; el('m3PickBtn').setAttribute('aria-expanded', 'false');
       el('room3dModal').style.display = 'flex';
+      m3RenderMem();
     }
+    function m3RenderMem() {
+      if (!m3) return;
+      const mem = m3Members(), un = m3Unplaced(), t = m3Things();
+      el('m3Gap').innerHTML = un.length
+        ? '<div class="m3-gap"><div class="m3-gh"><b>' + un.length + (un.length === 1 ? ' thing is' : ' things are') + ' not on the map yet</b><button type="button" class="loc-mini" data-m3all="1">Place all</button></div>' +
+          un.map(function (l) { return '<div class="m3-row">' + m3Icon(l) + '<div class="m3-t"><b>' + esc(l.name) + '</b><small>' + (l.fixture ? 'Fixture' : 'Item') + ' \u00b7 ' + esc(holderText(l)) + '</small></div><button type="button" class="loc-mini" data-m3add="loc:' + esc(l.code) + '">Place</button></div>'; }).join('') + '</div>'
+        : '<div class="m3-ok">Everything standing in this room is on the map.</div>';
+      // laid out like the main list: each top-level thing, with whatever inside it has a place of its own stepped in underneath
+      const tops = mem.filter(function (l) { return !l.inside && !l._item && (t[l.code] || descTree(l.code).some(function (d) { return t[d.loc.code]; })); });
+      const row = function (l, depth) {
+        return '<div class="m3-row' + (depth ? ' m3-nest' : '') + '"' + (depth ? ' style="margin-left:' + (depth * 18) + 'px"' : '') + '>' + m3Icon(l) + '<div class="m3-t"><b>' + esc(depth ? shortName(l) : l.name) + '</b><small>' + (l.fixture ? 'Fixture' : 'Item') + (depth ? '' : ' \u00b7 ' + esc(holderText(l))) + '</small></div>' +
+          (l.inside ? '<button type="button" class="m3-rm" data-m3rm="' + esc(l.code) + '" aria-label="Take ' + esc(l.name) + ' off the map">Remove</button>' : '') + '</div>';
+      };
+      el('m3Count').textContent = tops.length ? tops.length + (tops.length === 1 ? ' thing' : ' things') : 'nothing yet';
+      el('m3Mem').innerHTML = tops.length ? tops.map(function (l) {
+        return '<div class="m3-grp">' + row(l, 0) + descTree(l.code).filter(function (d) { return t[d.loc.code]; }).map(function (d) { return row(d.loc, d.depth); }).join('') + '</div>';
+      }).join('') : '<div class="act-msg" style="padding:12px 0;">Nothing is placed yet.</div>';
+      if (!el('m3Pick').hidden) m3RenderPick();
+    }
+    function m3TogglePick() { const open = el('m3Pick').hidden; el('m3Pick').hidden = !open; el('m3PickBtn').setAttribute('aria-expanded', open ? 'true' : 'false'); if (open) { el('m3PickQ').value = ''; m3RenderPick(); el('m3PickQ').focus(); } }
+    // what can be brought into the room: any item of this room (it is taken out of where it is kept)
+    function m3Candidates() {
+      const t = m3Things(), q = el('m3PickQ').value.trim().toLowerCase(), out = [];
+      const hit = function (n) { return !q || String(n || '').toLowerCase().indexOf(q) > -1; };
+      masterData.filter(function (i) { return i.room === m3.room && i.code && !(locMap[i.code]) && !(i.inRoom && !i.locCode) && hit(i.name); }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name), undefined, { numeric: true }); }).forEach(function (i) { out.push({ item: i }); });
+      return out;
+    }
+    function m3RenderPick() {
+      if (!m3) return;
+      const c = m3Candidates(), shown = c.slice(0, 60);
+      el('m3PickList').innerHTML = shown.length ? shown.map(function (x, k) {
+        if (x.loc) return '<div class="m3-row">' + iconTile(x.loc) + '<div class="m3-t"><b>' + esc(x.loc.name) + '</b><small>' + (x.loc.fixture ? 'Fixture' : 'Item') + ' \u00b7 ' + esc(holderText(x.loc)) + '</small></div><button type="button" class="loc-mini" data-m3add="loc:' + esc(x.loc.code) + '">Add</button></div>';
+        return '<div class="m3-row">' + thumbHtml(x.item) + '<div class="m3-t"><b>' + esc(x.item.name) + '</b><small>Item \u00b7 ' + esc(x.item.body || '') + (x.item.locCode && locMap[x.item.locCode] ? ' \u00b7 now in ' + esc(locMap[x.item.locCode].name) : '') + (Number(x.item.qty) > 1 ? ' \u00b7 qty ' + esc(x.item.qty) : '') + '</small></div><button type="button" class="loc-mini" data-m3add="item:' + Number(x.item.rowIndex) + '">Add</button></div>';
+      }).join('') + (c.length > shown.length ? '<div class="hint" style="padding:6px 4px;">' + (c.length - shown.length) + ' more. Type to narrow the list.</div>' : '') : '<div class="act-msg" style="padding:14px 0;">Nothing to add' + (el('m3PickQ').value.trim() ? ' that matches.' : ' here yet.') + '</div>';
+    }
+    // a free spot for something just added to the map (percentages of the room); Claude can move it afterwards
+    function m3Spot(things) {
+      const W = 10, D = 12, rects = Object.keys(things).map(function (k) { return things[k] && things[k].p; }).filter(Boolean);
+      const clash = function (l, t) { return rects.some(function (r) { return l < r[0] + r[2] && l + W > r[0] && t < r[1] + r[3] && t + D > r[1]; }); };
+      for (let t = 2; t <= 100 - D; t += 4) for (let l = 2; l <= 100 - W; l += 4) if (!clash(l, t)) return [l, t, W, D];
+      return [2, 2, W, D];
+    }
+    function m3Save(things, msg) {
+      const room = m3.room, r = roomObj(room), lay = r.layout || {};
+      const req = newRequestId();
+      return apiWrite('SAVE_ROOM_LAYOUT', { room: room, layout: { room: { width: Number(r.width) || null, depth: Number(r.depth) || null, door: r.door || '' }, shell: lay.shell || {}, things: things }, expectedVer: Number(r.layoutVer) || 0 }, req).then(function (p) {
+        setData(p); writeCache(p);
+        if (r3) { r3.destroy(); r3 = null; }
+        renderList(); renderHome(); refreshPlacesViews();
+        if (m3 && m3.room === room) { el('room3dModal').style.display = 'flex'; }
+        if (m3 && m3.room === room) {   // the room file changed under any file already uploaded, so that one is thrown away
+          m3.ver = Number((roomObj(room) || {}).layoutVer) || 0; m3.file = null; el('m3File').value = ''; el('m3PrevWrap').hidden = true; el('m3Save').disabled = true;
+          if (m3.prev) { m3.prev.destroy(); m3.prev = null; }
+          m3RenderMem();
+        }
+        if (msg) toast(msg);
+      });
+    }
+    function m3Fail(err) { if (m3) el('room3dModal').style.display = 'flex'; toast((err && err.message) || 'Could not save. Try again.'); if (m3) m3RenderMem(); }
+    function m3AddCodes(codes) {
+      if (!m3) { openRoomMapModalFor(codes); return Promise.resolve(); }
+      if (!getValidToken()) { askSignIn(function () { m3AddCodes(codes); }); return Promise.resolve(); }
+      const things = JSON.parse(JSON.stringify(m3Things()));
+      if (!codes.length) return Promise.resolve();
+      codes.forEach(function (c) { if (!things[c]) things[c] = { p: m3Spot(things) }; });
+      return m3Save(things, codes.length === 1 ? m3Name(codes[0]) + ' is on the map' : codes.length + ' things are on the map. Download the room file to arrange them.').catch(m3Fail);
+    }
+    function openRoomMapModalFor() { /* the Add form closes back to the map */ }
+    function m3Remove(code) {
+      if (!getValidToken()) { askSignIn(function () { m3Remove(code); }); return; }
+      const things = JSON.parse(JSON.stringify(m3Things())); delete things[code];
+      m3Save(things, m3Name(code) + ' is off the map').catch(m3Fail);
+    }
+    function m3AddItem(rowIndex) {
+      const it = itemAt(rowIndex); if (!it || !it.code) return;
+      if (it.locCode && locMap[it.locCode] && !confirm(it.name + ' is kept in ' + locMap[it.locCode].name + '. It will be taken out of there and stand in the room. Continue?')) { m3RenderPick(); return; }
+      m3AddCodes([it.code]);
+    }
+    function m3NewFixture() {
+      if (!m3) return;
+      const room = m3.room;
+      el('room3dModal').style.display = 'none';
+      openLocEdit(null, { room: room, fixture: true, toMap: true });
+    }
+    document.addEventListener('click', function (e) {
+      if (m3 && e.target.closest && e.target.closest('[data-m3all]')) { m3AddCodes(m3Unplaced().map(function (l) { return l.code; })); return; }
+      const rm = e.target.closest && e.target.closest('[data-m3rm]'); if (rm) { m3Remove(rm.getAttribute('data-m3rm')); return; }
+      const ad = e.target.closest && e.target.closest('[data-m3add]'); if (!ad || !m3) return;
+      const v = ad.getAttribute('data-m3add').split(':'); ad.disabled = true;
+      if (v[0] === 'loc') m3AddCodes([v[1]]); else m3AddItem(Number(v[1]));
+    });
     function close3dModal() { if (m3 && m3.prev) { m3.prev.destroy(); } m3 = null; el('room3dModal').style.display = 'none'; }
     function download3dFile() {
       if (!m3) return;
-      const r = roomObj(m3.room), lay = r.layout || {}, tops = locations.filter(function (l) { return l.room === m3.room && (!l.inside || (lay.things && lay.things[l.code])); }).sort(byName);   // top-level things, plus anything inside a column that already has a position
+      const r = roomObj(m3.room), lay = r.layout || {}, tops = m3Members();   // only what was put on the map with Edit map
       const file = {
-        _about: 'LKCMedSoc room file for ' + m3.room + '. Change "room", "shell" and "things", keep "version" as it is, and keep this a valid JSON file. Anything starting with an underscore is only for reading. RULE: "things" may only hold places listed in "_places", because only things in the inventory belong in the room. Never invent a code. If someone asks for something that is not in "_places", do not add it: tell them to add it to the inventory first, then download a fresh room file. ("shell" is only for the building itself: windows, doors, counters and boxes nobody owns or stores things in.)',
+        _about: 'LKCMedSoc room file for ' + m3.room + '. Change "room", "shell" and "things", keep "version" as it is, and keep this a valid JSON file. Anything starting with an underscore is only for reading. RULE: "things" may only hold places listed in "_places", because only things in the inventory belong in the room. Never invent a code. If someone asks for something that is not in "_places", do not add it: tell them to add it with Edit map in the app first (+ New fixture, or Add existing things), then download a fresh room file. ("shell" is only for the building itself: windows, doors, counters and boxes nobody owns or stores things in.)',
         _units: 'In "things": p = [left, top, width, depth] as percentages of the room (left and top from the north-west corner, x runs west to east, y north to south); elev = [height of the bottom above the floor, height of the thing], as percentages of the wall height (2.7 m); stack = a name shared by things that are stacked, with order 1 on top; layer = which drawn first. In "shell": windows and doors are { N|E|S|W: [[from, to], ...] } in metres along that wall (N and S run west to east, E and W run north to south); counters are slabs { x0, z0, x1, z1, y } and extras are plain boxes { n, x0, z0, x1, z1, y0, y1, c } in metres from the north-west corner; views are camera spots { label, pos: [x, y, z], at: [x, y, z] } in metres. An L-shaped room is the smallest rectangle around it plus "notch": { x0, x1, z0, z1, windows: { x: [[from, to]], z: [[from, to]] } }, the corner rectangle that is not part of the room (in metres); its two inner walls are drawn, and "windows" puts glass in them (x = the wall that runs west to east, z = the one that runs north to south). "room" is the size in metres and the wall the door is on (N, E, S or W).',
         _places: tops.map(function (l) { return { code: l.code, name: l.name, icon: l.icon || '', holder: holderText(l), onTheMap: !!(lay.things && lay.things[l.code]) }; }),
         version: m3.ver,
@@ -4528,7 +5112,7 @@
         try { j = JSON.parse(String(fr.result)); } catch (e) { m3Bad('That is not a valid room file (it is not valid JSON). Ask Claude to fix it, or download a fresh one.'); return; }
         if (!j || typeof j !== 'object' || Array.isArray(j) || typeof j.things !== 'object' || j.things === null || Array.isArray(j.things)) { m3Bad('That does not look like a room file. It needs "room", "shell" and "things".'); return; }
         if (Number(j.version) !== m3.ver) { m3Bad('This file is from an older version of the room. Download the latest room file and make your changes again.'); return; }
-        const tops = topLocsIn(m3.room), byCode = {}; tops.forEach(function (l) { byCode[l.code] = l; });
+        const tops = m3Members(), byCode = {}; tops.forEach(function (l) { byCode[l.code] = l; });
         const used = [], unknown = [];
         Object.keys(j.things).forEach(function (c) { if (byCode[c]) used.push(c); else unknown.push(c); });
         const bad = used.filter(function (c) { const t = j.things[c]; return !t || !Array.isArray(t.p) || t.p.length !== 4 || t.p.some(function (n) { return typeof n !== 'number' || !isFinite(n); }); });
@@ -4597,9 +5181,9 @@
       return 'Only ' + (rb.length ? rb.join(' and ') + ' (in charge of ' + room + ')' : 'admins') + (top ? ' or the holder of ' + (top.name || 'the place it sits in') : '') + (rb.length ? ' and admins' : '') + ' can change this.';
     }
     const TE_COLS = [
-      ['name', 'Name', 14], ['counted', 'Is an inventory item', 8], ['nostore', 'Holds items', 6], ['onmap', 'Shown on map', 6], ['description', 'Description / brand', 11], ['qty', 'Qty', 5], ['body', 'Owner / assigned to', 11],
-      ['room', 'Room', 8], ['place', 'Where it\'s kept / sits inside', 14], ['remarks', 'Remarks / notes', 10], ['location', 'Old extra detail', 8],
-      ['contact', 'Their email', 9],
+      ['name', 'Name', 14], ['type', 'Type', 6], ['description', 'Description / brand', 11], ['qty', 'Qty', 5], ['body', 'Owner / assigned to', 11],
+      ['room', 'Room', 8], ['place', 'Sits in', 16], ['remarks', 'Remarks / notes', 10], ['photo', 'Photo link', 12], ['location', 'Old extra detail', 8],
+      ['contact', 'Their email', 9], ['counted', 'Is an inventory item', 8], ['nostore', 'Holds items', 6], ['onmap', 'Shown on map', 6],
     ];
     try {   // column order is remembered on this device
       const saved = JSON.parse(localStorage.getItem('teColOrder') || 'null');
@@ -4658,7 +5242,9 @@
         return l.canPlace || c === own || (row.orig && c === row.orig.place);
       }).map(function (c) { return { code: c, label: teLabel(c) }; })
         .sort(function (a, b) { return a.label.localeCompare(b.label, undefined, { numeric: true }); });
-      return [{ code: '', label: '' }].concat(list);
+      if (row.kind === 'place') return [{ code: '', label: 'Directly in the room' }].concat(list);
+      const home = can3dEdit(room) || (row.orig && row.orig.place === '@room');   // only room governors can put an item directly in the room
+      return (row.isNew ? [] : [{ code: '', label: 'No place yet' }]).concat(home ? [{ code: '@room', label: 'Directly in the room' }] : [], list);   // "No place yet" is for things already on the list, not for new ones
     }
     function teIsPerson(v) {
       const t = String(v || '').trim().toLowerCase();
@@ -4686,8 +5272,10 @@
     }
     function teShow(row, c) {
       const f = TE_COLS[c][0], v = row.cur[f];
+      if (f === 'photo') return row.photo || '';
+      if (f === 'type') return row.kind === 'place' && row.fx ? 'Fixture' : 'Item';
       if (row.kind === 'item' && TE_TICK[f]) return f === 'counted' ? '\u2611' : f === 'nostore' ? (v === '' ? '\u2611' : '\u2610') : ((v === '1' && row.cur.nostore === '' && !row.cur.place) ? '\u2611' : '\u2610');
-      if (f === 'place') return teLabel(v);
+      if (f === 'place') return v === '@room' ? 'Directly in the room' : v ? teLabel(v) : (row.kind === 'place' ? 'Directly in the room' : 'No place yet');
       if (f === 'counted') return row.kind === 'place' ? (v === '1' ? '\u2611' : '\u2610') : '';
       if (f === 'onmap') return (row.kind === 'place' && !row.cur.place) ? (v === '1' ? '\u2611' : '\u2610') : '';
       if (f === 'nostore') return (row.kind === 'place' && !row.cur.place) ? (v === '1' ? '\u2610' : '\u2611') : '';   // shown the other way round: Holds items ticked = storage
@@ -4705,15 +5293,15 @@
     // ----- opening -----
     function teRowFromItem(i) {
       const code = String(i.locCode || '').toUpperCase();
-      const o = { name: i.name, description: i.description || '', qty: String(i.qty), body: i.body, room: i.room, place: locMap[code] ? code : '', remarks: i.remarks || '', location: i.location || '', counted: '', nostore: '1', onmap: '', contact: '', icon: '' };
-      return { id: ++teSeq, kind: 'item', isNew: false, key: i.rowIndex, code: '', origCode: o.place, ro: !i.canEdit || isStale, depth: 0, orig: o, cur: Object.assign({}, o), del: false };
+      const o = { name: i.name, description: i.description || '', qty: String(i.qty), body: i.body, room: i.room, place: locMap[code] ? code : (i.inRoom ? '@room' : ''), remarks: i.remarks || '', location: i.location || '', counted: '', nostore: '1', onmap: '', contact: '', icon: '' };
+      return { id: ++teSeq, kind: 'item', isNew: false, key: i.rowIndex, code: '', origCode: o.place, ro: !i.canEdit || isStale, photo: exPhoto(i), inRoom: !!i.inRoom, depth: 0, orig: o, cur: Object.assign({}, o), del: false };
     }
     function teRowFromPlace(l) {
       const top = !l.inside;
       const o = { name: l.name, description: '', qty: String(l.counted ? l.qty : ''), body: top ? (l.kind === 'none' ? (l.owner || '') : holderText(l)) : (l.owner || ''), room: l.room, place: l.inside || '', remarks: l.notes || '', location: '',
         counted: l.counted ? '1' : '', nostore: (top && l.kind === 'none') ? '1' : '', onmap: (top && l.map) ? '1' : '', contact: l.contact || '', icon: top ? (l.icon || '') : '' };
       if (l.kind === 'person' && (top || l.owner)) o.body = top ? (l.holder || '') : l.owner;
-      return { id: ++teSeq, kind: 'place', isNew: false, key: l.code, code: l.code, origCode: '', ro: !l.canManage || isStale, depth: 0, orig: o, cur: Object.assign({}, o), del: false };
+      return { id: ++teSeq, kind: 'place', isNew: false, key: l.code, code: l.code, origCode: '', ro: !l.canManage || isStale, fx: !!l.fixture, photo: (function () { const it = masterData.find(function (x) { return x.code === l.code; }); return it ? exPhoto(it) : ''; })(), depth: 0, orig: o, cur: Object.assign({}, o), del: false };
     }
     // One sheet for everything, with a tab per room. Every row lives in teAll; teRows is just the rows of the tab on show,
     // so all the cell, selection and undo code keeps working on a short list. Edits stay in the rows when you change tab.
@@ -4725,10 +5313,10 @@
       let startRoom = null;
       { const k0 = Array.from(selected.keys())[0], it0 = k0 != null ? itemAt(k0) : null;
         if (it0) startRoom = it0.room || ''; else if (selCard && locMap[selCard]) startRoom = locMap[selCard].room || ''; }
-      const placeCodes = new Set(Object.keys(locMap));
+      const placeCodes = new Set(Object.keys(locMap));   // fixtures are rows too (grey, never numbered)
       const items = [], order = {};
       masterData.forEach(function (it, n) { if (it.code && locMap[it.code]) return; items.push(it); order[it.rowIndex] = n; });
-      if (!items.length && !placeCodes.size) { toast('Nothing to edit here.'); return; }
+      if (!items.length && !placeCodes.size) { toast('Nothing to show here.'); return; }
       if (!getValidToken()) { askSignIn(function () { openTableEdit(src); }); return; }
       // build the tree: each room's places (and what is in them), then that room's loose items
       const kidsP = {}, itemsAt = {}, loose = {};
@@ -4745,16 +5333,15 @@
       };
       rooms.forEach(function (rm) {
         (kidsP[''] || []).filter(function (c) { return locMap[c].room === rm; }).sort(byCodeName).forEach(function (c) { emitPlace(c, 0); });
-        (loose[rm] || []).slice().sort(function (a, b) { return (order[a.rowIndex] || 0) - (order[b.rowIndex] || 0); }).forEach(function (it) { teRows.push(teRowFromItem(it)); });
+        (loose[rm] || []).slice().sort(function (a, b) { const la = locMap[String(a.locCode || '').toUpperCase()], lb = locMap[String(b.locCode || '').toUpperCase()], ka = la ? sortKeyPath(la) : '\uffff' + (a.inRoom ? '1' : '2'), kb = lb ? sortKeyPath(lb) : '\uffff' + (b.inRoom ? '1' : '2'); return ka.localeCompare(kb, undefined, { numeric: true }) || (order[a.rowIndex] || 0) - (order[b.rowIndex] || 0); }).forEach(function (it) { teRows.push(teRowFromItem(it)); });
       });
-      teAll = teRows.slice();
+      teAll = teRows.slice(); teShut = {}; el('teFoldBtn').textContent = 'Collapse all';
       el('teErr').style.display = 'none';
       el('teAssignList').innerHTML = teAssignOptions().map(function (n) { return '<option value="' + esc(n) + '"></option>'; }).join('');
       teReq = newRequestId(); teWarned = false;
-      const tabs = teTabList();
-      let first = startRoom != null && tabs.indexOf(startRoom) > -1 ? startRoom : (typeof rmRoom === 'string' && tabs.indexOf(rmRoom) > -1 ? rmRoom : tabs[0]);
-      teShowTab(first == null ? '' : first);
-      el('tableEditModal').style.display = 'flex';
+      teWidths = null; teLastKey = '';
+      tePanel(true);
+      teRefilter(true);
       setTimeout(function () { el('teWrap').focus({ preventScroll: true }); }, 50);
     }
 
@@ -4766,39 +5353,59 @@
       if (have['']) order.push('');
       return order;
     }
-    function teTabClick(e) { const b = e.target.closest('.te-tab'); if (b && b.getAttribute('data-tab') !== teTab) teShowTab(b.getAttribute('data-tab')); }
     function teTabLabel(t) { return t || 'No room'; }
-    function teShowTab(t) {
+    // The table shows what the list above shows: the same search, location and filters decide the rows. No tabs.
+    let teLastKey = '', lastEmptyOk = null;
+    function tePasses(row, f) {
+      if (row.isNew) return true;
+      if (row.kind === 'item') return f.shown.has(row.key);
+      if (f.codes.has(row.code) || f.anc.has(row.code)) return true;
+      if (!f.browsing || !f.emptyOk) return false;
+      const l = locMap[row.code]; if (!l) return false;
+      const root = rootOf(l); return !!root && f.emptyOk(root);   // quiet browsing also lists the empty cabinets and fixtures that fit the filters
+    }
+    function teFilterState() {
+      const shown = new Set(shownItems.map(function (i) { return i.rowIndex; })), codes = new Set(), anc = new Set();
+      const up = function (c) { let g = 0; while (c && g++ < 12 && !anc.has(c)) { anc.add(c); const l = locMap[c]; c = l ? l.inside : ''; } };
+      shownItems.forEach(function (i) { const c = String(i.locCode || '').toUpperCase(); if (c) up(c); if (i.code) { codes.add(i.code); const l = locMap[i.code]; if (l) up(l.inside); } });
+      return { shown: shown, codes: codes, anc: anc, emptyOk: lastEmptyOk, browsing: !el('searchBox').value.trim() && !mapFilterCodes() };
+    }
+    function teRefilter(force) {
+      if (!teAll.length) return;
+      const f = teFilterState(), rows = teAll.filter(function (r) { return tePasses(r, f); });
+      const key = rows.map(function (r) { return r.id; }).join(',');
+      if (!force && key === teLastKey) return;
+      teLastKey = key; teRows = rows;
       if (teEdit) teEndEdit(true);
-      teTab = t;
-      teRows = teAll.filter(function (r) { return teRoomOf(r) === t; });
       teUndo = []; teRedo = []; teEdit = null; teDrag = null;
       teSel = { ar: 0, ac: TE_CI.name, fr: 0, fc: TE_CI.name };
       const nP = teRows.filter(function (r) { return r.kind === 'place'; }).length, nI = teRows.length - nP, nRo = teRows.filter(function (r) { return r.ro; }).length;
-      el('teHint').textContent = nI + ' item' + (nI === 1 ? '' : 's') + (nP ? ' and ' + nP + ' storage place' + (nP === 1 ? '' : 's') : '') + (nRo ? ' (' + nRo + ' grey, you can\'t change them)' : '');
-      teBuild(); teRenderTabs();
+      el('teHint').textContent = teRows.length + ' row' + (teRows.length === 1 ? '' : 's') + (nRo ? ' (' + nRo + ' grey, you can\'t change them)' : '');
+      teBuild();
       teRefreshSel(); teUpdateCount();
-      const w = el('teWrap'); if (w) { w.scrollTop = 0; w.scrollLeft = 0; }
     }
-    function teRenderTabs() {
-      const box = el('teTabs'); if (!box) return;
-      const dirty = {}; teAll.forEach(function (r) { if (r.del ? !r.isNew : (r.isNew || (!r.ro && teDiffers(r)))) dirty[teRoomOf(r)] = 1; });
-      box.innerHTML = teTabList().map(function (t) {
-        return '<button type="button" class="te-tab' + (t === teTab ? ' on' : '') + '" data-tab="' + esc(t) + '" role="tab" aria-selected="' + (t === teTab) + '">' + esc(teTabLabel(t)) + (dirty[t] ? '<i title="Has unsaved changes"></i>' : '') + '</button>';
-      }).join('');
-    }
+    function teShowTab() { teRefilter(true); }
+    // fixtures and where things stand are set in Edit map, not here
     // ----- drawing -----
     // Columns kept in the data but not shown: where it sits shows as the indented tree, the old free-text detail is retired, and emails come from Records.
-    const TE_HIDE = { place: 1, location: 1, contact: 1 };
+    const TE_HIDE = { type: 1, location: 1, contact: 1, counted: 1, nostore: 1, onmap: 1 };   // kept in the data, not shown: 'inventory item' and 'holds items' are now settled by what a thing is, and map positions are set in Edit map
+    const TE_VIS_LAST = TE_COLS.reduce(function (n, c, i) { return TE_HIDE[c[0]] ? n : i; }, 0);
     function teRowHtml(row, ri) {
-      return '<tr data-r="' + ri + '" class="' + (row.kind === 'place' ? 'pl ' : '') + (row.isNew ? 'nw ' : '') + (row.ro ? 'rowro' : '') + '"><td class="rh" data-rh="' + ri + '">' + (ri + 1) + '</td>' +
+      return '<tr data-r="' + ri + '" class="' + (row.kind === 'place' ? 'pl ' : '') + (row.fx ? 'fx ' : '') + (row.isNew ? 'nw ' : '') + (row.ro ? 'rowro' : '') + '"><td class="rh" data-rh="' + ri + '">' + (ri + 1) + '</td>' +
         TE_COLS.map(function (c, ci) { return '<td class="tc f-' + c[0] + (TE_HIDE[c[0]] ? ' te-hide' : '') + '" data-r="' + ri + '" data-c="' + ci + '"' + (ci === TE_CI.name ? ' style="padding-left:' + (8 + row.depth * 16) + 'px"' : '') + '></td>'; }).join('') + '</tr>';
     }
     function teBuild() {
-      if (!teWidths) { const tot = TE_COLS.reduce(function (n, c) { return n + c[2]; }, 0); teWidths = TE_COLS.map(function (c) { return Math.round(c[2] / tot * 1500); }); }
+      if (!teWidths) { const vis = TE_COLS.filter(function (c) { return !TE_HIDE[c[0]]; }), tot = vis.reduce(function (n, c) { return n + c[2]; }, 0), avail = Math.max(640, (el('teWrap').clientWidth || 1000) - 50); teWidths = TE_COLS.map(function (c) { return Math.round(c[2] / tot * avail); }); }   // columns share the page width, so there is no sideways scroll
       let h = '<colgroup><col style="width:46px">' + TE_COLS.map(function (c, ci) { return '<col data-col="' + ci + '"' + (TE_HIDE[c[0]] ? ' class="te-hide"' : '') + '>'; }).join('') + '</colgroup>' +
         '<thead><tr><th class="corner"></th>' + TE_COLS.map(function (c, ci) { return '<th data-hc="' + ci + '"' + (TE_HIDE[c[0]] ? ' class="te-hide"' : '') + '><span class="te-mv" data-mv="' + ci + '" title="Drag to move this column">\u22ee\u22ee</span>' + c[1] + '<span class="te-rz" data-rz="' + ci + '" title="Drag to resize"></span></th>'; }).join('') + '</tr></thead><tbody>';
-      teRows.forEach(function (r, ri) { h += teRowHtml(r, ri); });
+      // dividers: the room's name whenever the room changes, then "No place yet" above that room's loose items (both appear only while there is something to divide)
+      let lastRoom = null, noPlaceDone = false;
+      teRows.forEach(function (r, ri) {
+        const rm = r.cur.room || '';
+        if (rm !== lastRoom) { h += '<tr class="te-sep te-room"><td colspan="' + (TE_COLS.length + 1) + '"><span>' + esc(teTabLabel(rm)) + '</span></td></tr>'; lastRoom = rm; noPlaceDone = false; }
+        if (!noPlaceDone && r.kind === 'item' && !r.cur.place && !r.inRoom && !r.isNew) { h += '<tr class="te-sep"><td colspan="' + (TE_COLS.length + 1) + '"><span>\u2014 No place yet \u2014</span></td></tr>'; noPlaceDone = true; }
+        h += teRowHtml(r, ri);
+      });
       el('teTbl').innerHTML = h + '</tbody>'; teApplyWidths();
       teCells = [];
       el('teTbl').querySelectorAll('td.tc').forEach(function (td) {
@@ -4813,7 +5420,7 @@
       let n = 0;
       el('teTbl').querySelectorAll('td.rh').forEach(function (td) {
         const row = teRows[Number(td.getAttribute('data-rh'))]; if (!row) return;
-        td.textContent = (row.kind === 'item' || row.cur.counted === '1') ? String(++n) : '';
+        td.textContent = (!row.fx && (row.kind === 'item' || row.cur.counted === '1')) ? String(++n) : '';
       });
     }
     function teMoveCol(from, to) {
@@ -4854,17 +5461,71 @@
       const td = teCells[r] && teCells[r][c]; if (!td) return;
       const row = teRows[r], f = TE_COLS[c][0], txt = teShow(row, c);
       td.textContent = txt; td.title = txt;
+      if (f === 'name' && row.kind === 'place' && teIsParent(row)) td.insertAdjacentHTML('afterbegin', '<span class="te-caret' + (teShut[row.code] ? ' shut' : '') + '" data-caret="' + row.code + '" title="Show or hide what is inside"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></span>');
+      if (f === 'photo' && !row.isNew && !row.ro && !row.del) td.insertAdjacentHTML('afterbegin', '<button type="button" class="te-up" data-up="' + r + '" title="' + (txt ? 'Replace the photo' : 'Upload a photo') + ' (saves straight away)">' + (txt ? 'Replace' : 'Upload') + '</button>');
       td.classList.toggle('chg', !row.isNew && !!row.orig && row.cur[f] !== row.orig[f]);
       td.classList.toggle('ro', !teEditableStatic(row, c));
       td.parentNode.classList.toggle('del', row.del);
+      td.parentNode.classList.toggle('top', row.kind === 'place' ? !row.cur.place : row.cur.place === '@room');   // bold = top level; "No place yet" items are not bold
     }
     function teEditableStatic(row, c) {   // like teEditable but ignores the deleted flag, so struck-through rows keep their look
       const was = row.del; row.del = false; const i = teRows.indexOf(row); const v = i > -1 ? teEditable(i, c) : false; row.del = was; return v;
     }
+    let teShut = {}, teInside = {};
+    function teIsParent(row) { return row.kind === 'place' && !!teInside[row.code]; }
     function teMarkParents() {
-      const inside = {}; teRowsAll().forEach(function (r) { if (!r.del && r.cur.place) inside[r.cur.place] = 1; });
-      const trs = el('teTbl').querySelectorAll('tbody tr');
-      teRows.forEach(function (row, i) { if (trs[i]) trs[i].classList.toggle('pk', row.kind === 'place' && !!inside[row.code]); });
+      const was = teInside; teInside = {}; teRowsAll().forEach(function (r) { if (!r.del && r.cur.place) teInside[r.cur.place] = 1; });
+      const trs = el('teTbl').querySelectorAll('tbody tr[data-r]');
+      teRows.forEach(function (row, i) {
+        if (!trs[i]) return;
+        const now = teIsParent(row); trs[i].classList.toggle('pk', now);
+        if (now !== !!was[row.code] || (now && !trs[i].querySelector('.te-caret'))) teRefreshCell(i, TE_CI.name);
+      });
+      teApplyShut();
+    }
+    function teApplyShut() {
+      const trs = el('teTbl').querySelectorAll('tbody tr[data-r]');
+      teRows.forEach(function (row, i) {
+        if (!trs[i]) return;
+        let c = row.cur.place, g = 0, hide = false;
+        while (c && g++ < 12) { if (teShut[c]) { hide = true; break; } const l = teLoc(c); c = l ? l.inside : ''; }
+        trs[i].classList.toggle('cx', hide);
+        const cr = trs[i].querySelector('.te-caret'); if (cr) cr.classList.toggle('shut', !!teShut[row.code]);
+      });
+    }
+    function teToggleCaret(code) { teShut[code] = !teShut[code]; if (!teShut[code]) delete teShut[code]; teApplyShut(); teFhPos(); }
+    function teAllShut(shut) { teShut = {}; if (shut) Object.keys(teInside).forEach(function (c) { teShut[c] = 1; }); teApplyShut(); teFhPos(); el('teFoldBtn').textContent = shut ? 'Expand all' : 'Collapse all'; }
+    // upload a photo for one row: saved straight away (the table's Save changes does not carry photos)
+    let teUpRow = -1;
+    function teUploadPick(ri) { teUpRow = ri; const f = el('teFile'); f.value = ''; f.click(); }
+    function teUploadGot(file) {
+      const row = teRows[teUpRow], btn = el('teTbl').querySelector('.te-up[data-up="' + teUpRow + '"]'); if (!file || !row) return;
+      if (!getValidToken()) { askSignIn(function () { teUploadGot(file); }); return; }
+      const url = URL.createObjectURL(file), img = new Image();
+      if (btn) { btn.disabled = true; btn.textContent = 'Uploading…'; }
+      const fail = function (m) { if (btn) { btn.disabled = false; btn.textContent = 'Retry'; } el('teErr').textContent = m; el('teErr').style.display = ''; };
+      img.onerror = function () { URL.revokeObjectURL(url); fail("That file isn't a valid image."); };
+      img.onload = function () {
+        let w = img.width, h = img.height; if (w > 800) { h = Math.round(h * 800 / w); w = 800; }
+        const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(img, 0, 0, w, h); URL.revokeObjectURL(url);
+        const b64 = cv.toDataURL('image/jpeg', 0.65), saved = Object.assign({}, row, { cur: row.orig, isNew: false });
+        let call;
+        if (row.kind === 'item') {
+          const d = teItemPayload(saved, false); d.photoBase64 = b64; d.expected = { body: row.orig.body, name: row.orig.name, room: row.orig.room };
+          call = apiWrite('UPDATE_ITEM', { rowIndex: row.key, itemData: d });
+        } else {
+          const loc = teLocPayload(saved); loc.photoBase64 = b64; loc.fixture = !!row.fx; loc.icon = row.orig.icon || ''; loc.isNew = false;
+          if (loc.counted) loc.qty = Math.max(1, Number(row.orig.qty) || 1);
+          call = apiWrite('SAVE_LOCATION', { location: loc });
+        }
+        call.then(function (p) {
+          setData(p); writeCache(p);
+          const it = row.kind === 'item' ? masterData.find(function (x) { return x.rowIndex === row.key; }) : masterData.find(function (x) { return x.code === row.code; });
+          row.photo = it ? exPhoto(it) : row.photo; el('teErr').style.display = 'none';
+          teRefreshCell(teUpRow, TE_CI.photo); toast('Photo saved');
+        }).catch(function (err) { if (err && err.code === 'AUTH') clearToken(); fail((err && err.message) || 'Could not upload the photo.'); });
+      };
+      img.src = url;
     }
     function teRefreshDerived() { teRows.forEach(function (row, r) { [TE_CI.body, TE_CI.place].forEach(function (c) { teRefreshCell(r, c); }); }); teMarkParents(); }
     function teRange() { const s = teSel; return { r1: Math.min(s.ar, s.fr), r2: Math.max(s.ar, s.fr), c1: Math.min(s.ac, s.fc), c2: Math.max(s.ac, s.fc) }; }
@@ -4896,7 +5557,7 @@
       el('teCount').textContent = parts.length ? parts.join(', ') : 'No changes yet';
       el('teSave').disabled = !(n || nw || d);
       el('teUndoBtn').disabled = !teUndo.length; el('teRedoBtn').disabled = !teRedo.length;
-      teRenderTabs(); if (el('teTbl').firstChild) teMarkParents();
+      if (el('teTbl').firstChild) teMarkParents();
     }
 
     // ----- checking values -----
@@ -4913,7 +5574,8 @@
       if (f === 'room') { const m = teRoomsFor(row).filter(function (n) { return n.toLowerCase() === v.trim().toLowerCase(); })[0]; return m || null; }
       if (f === 'place') {
         const t = v.trim().toLowerCase();
-        if (t === '' || t === '(none)') return '';
+        if (t === 'directly in the room' && row.kind === 'item') return tePlaceOptsFor(row).some(function (x) { return x.code === '@room'; }) ? '@room' : null;
+        if (t === '' || t === '(none)' || t === 'directly in the room' || t === 'no place yet') return '';
         const opts = tePlaceOptsFor(row).filter(function (x) { return x.code; });
         let m = opts.filter(function (x) { return x.label.toLowerCase() === t || x.code.toLowerCase() === t; })[0];
         if (!m) { const part = opts.filter(function (x) { return x.label.toLowerCase().split(' \u203a ').pop() === t; }); if (part.length === 1) m = part[0]; }
@@ -4993,7 +5655,7 @@
       teDo(e, !redo); to.push(e); teUpdateCount();
     }
     function teFocusCell(r, c, extend) {
-      const lastR = teRows.length - 1, lastC = TE_COLS.length - 1;
+      const lastR = teRows.length - 1, lastC = TE_VIS_LAST;
       r = Math.max(0, Math.min(lastR, r)); c = Math.max(0, Math.min(lastC, c));
       teSel.fr = r; teSel.fc = c;
       if (!extend) { teSel.ar = r; teSel.ac = c; }
@@ -5066,6 +5728,15 @@
       teSet(cells);
       if (bad) toast(bad + ' cell' + (bad === 1 ? '' : 's') + ' skipped because the value isn\'t allowed there.');
     }
+    function teCopyAll() {   // the whole tab as tab-separated text, with the column names on top
+      teEndEdit(true);
+      const cols = TE_COLS.map(function (c, i) { return i; }).filter(function (i) { return !TE_HIDE[TE_COLS[i][0]]; });
+      const lines = [cols.map(function (i) { return TE_COLS[i][1]; }).join('\t')];
+      teRows.forEach(function (row) { lines.push(cols.map(function (i) { return teCopyText(row, i); }).join('\t')); });
+      const txt = lines.join('\n'), done = function () { toast('Copied ' + teRows.length + ' rows. Paste them into Sheets or Excel.'); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function () { toast('Could not copy. Select the cells and press Ctrl+C instead.'); });
+      else toast('Could not copy. Select the cells and press Ctrl+C instead.');
+    }
     function teTsv() {
       const g = teRange(), out = [];
       for (let r = g.r1; r <= g.r2; r++) { const line = []; for (let c = g.c1; c <= g.c2; c++) line.push(teCopyText(teRows[r], c)); out.push(line.join('\t')); }
@@ -5109,15 +5780,15 @@
         const probe = { cur: { room: ctx.room, body: '' }, orig: null };
         const owners = teOwnersFor(probe);
         const body = ctx.body && owners.indexOf(ctx.body) > -1 ? ctx.body : (owners[0] || '');
-        const cur = { name: '', description: '', qty: '1', body: body, room: ctx.room, place: ctx.place, remarks: '', location: '', counted: '', nostore: '1', onmap: '', contact: '', icon: '' };
+        const cur = { name: '', description: '', qty: '1', body: body, room: ctx.room, place: ctx.place || (can3dEdit(ctx.room) ? '@room' : ''), remarks: '', location: '', counted: '', nostore: '1', onmap: '', contact: '', icon: '' };
         row = { id: ++teSeq, kind: 'item', isNew: true, key: null, code: '', origCode: '', ro: false, depth: ctx.place ? (teRows.filter(function (r) { return r.code === ctx.place; })[0] || { depth: -1 }).depth + 1 : 0, orig: null, cur: cur, del: false };
       } else {
-        const cur = { name: '', description: '', qty: '', body: ctx.place ? '' : 'Communal', room: ctx.room, place: ctx.place, remarks: '', location: '', counted: '', nostore: '', onmap: '', contact: '', icon: '' };
+        const cur = { name: '', description: '', qty: '', body: ctx.place ? '' : 'Communal', room: ctx.room, place: ctx.place, remarks: '', location: '', counted: '1', nostore: '', onmap: '', contact: '', icon: '' };
         row = { id: ++teSeq, kind: 'place', isNew: true, key: null, code: teNewCode(), origCode: '', ro: false, depth: ctx.place ? (teRows.filter(function (r) { return r.code === ctx.place; })[0] || { depth: -1 }).depth + 1 : 0, orig: null, cur: cur, del: false };
       }
       teSet([], [], { adds: [row] });
       teFocusCell(teRows.length - 1, TE_CI.name, false);
-      el('teWrap').scrollTop = el('teWrap').scrollHeight;
+      { const lc = teCells[teRows.length - 1]; if (lc && lc[0]) lc[0].scrollIntoView({ block: 'center' }); }
       teBeginEdit(null);
     }
     function teDuplicateRows() {
@@ -5132,6 +5803,50 @@
       if (adds.length) { teSet([], [], { adds: adds }); teFocusCell(teRows.length - adds.length, TE_CI.name, false); }
     }
 
+    // ----- a styled, searchable list for the cells that pick from a list (browser dropdowns look different on every device) -----
+    let tePop = null;
+    function teVal(inp) { return inp._pick ? inp._pick() : inp.value; }
+    function teClosePop() { if (tePop) { tePop.remove(); tePop = null; } }
+    function tePicker(td, opts, curV, initial) {
+      teClosePop();
+      const inp = document.createElement('input'); inp.type = 'text'; inp.autocomplete = 'off';
+      const cur = opts.filter(function (o) { return o.v === curV; })[0];
+      inp.placeholder = cur ? cur.t : 'Search'; inp.setAttribute('role', 'combobox'); inp.setAttribute('aria-expanded', 'true');
+      const pop = document.createElement('div'); pop.className = 'te-pop'; pop.setAttribute('role', 'listbox'); document.body.appendChild(pop); tePop = pop;
+      let shown = opts, hi = 0;
+      const pos = function () {
+        const b = td.getBoundingClientRect(), h = Math.min(280, pop.scrollHeight), below = innerHeight - b.bottom - 8;
+        pop.style.minWidth = Math.max(220, b.width) + 'px'; pop.style.left = Math.min(b.left, innerWidth - 8 - pop.offsetWidth) + 'px';
+        if (below >= Math.min(h, 160) || below >= b.top) { pop.style.top = b.bottom + 2 + 'px'; pop.style.bottom = ''; pop.style.maxHeight = Math.min(280, below) + 'px'; }
+        else { pop.style.bottom = innerHeight - b.top + 2 + 'px'; pop.style.top = ''; pop.style.maxHeight = Math.min(280, b.top - 8) + 'px'; }
+      };
+      const draw = function () {
+        pop.innerHTML = shown.length ? shown.map(function (o, n) {
+          const parts = String(o.t).split(' \u203a '), leaf = parts.pop();
+          return '<div class="te-opt' + (n === hi ? ' on' : '') + '" role="option" data-n="' + n + '">' + (parts.length ? '<span class="path">' + esc(parts.join(' \u203a ')) + ' \u203a</span> ' : '') + '<span class="leaf">' + esc(leaf) + '</span>' + (o.v === curV ? '<span class="tick">\u2713</span>' : '') + '</div>';
+        }).join('') : '<div class="te-none">Nothing matches</div>';
+        const on = pop.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' }); pos();
+      };
+      const filter = function () {
+        const q = inp.value.trim().toLowerCase();
+        shown = q ? opts.filter(function (o) { return (o.t + ' ' + o.v).toLowerCase().indexOf(q) > -1; }) : opts;
+        const at = shown.findIndex(function (o) { return o.v === curV; }); hi = q ? 0 : Math.max(0, at); draw();
+      };
+      inp.addEventListener('input', filter);
+      inp.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (shown.length) { hi = (hi + (e.key === 'ArrowDown' ? 1 : shown.length - 1)) % shown.length; draw(); } }
+      });
+      pop.addEventListener('mousedown', function (e) { e.preventDefault(); });   // keep focus in the box so it does not close early
+      pop.addEventListener('click', function (e) {
+        const o = e.target.closest('.te-opt'); if (!o || !teEdit) return;
+        hi = Number(o.getAttribute('data-n')); const r = teEdit.r, c = teEdit.c;
+        teEndEdit(true); teFocusCell(r, c, false); el('teWrap').focus({ preventScroll: true });
+      });
+      inp._pick = function () { return shown[hi] ? shown[hi].v : '\u0000'; };   // a miss comes back as something no list holds, so it is refused
+      if (initial) { inp.value = initial; }
+      filter();
+      return inp;
+    }
     // ----- editing one cell -----
     function teBeginEdit(initial) {
       if (teEdit) return;
@@ -5146,14 +5861,11 @@
       let inp;
       const isSelect = (f === 'room' || f === 'icon' || f === 'place' || (f === 'body' && row.kind === 'item'));
       if (isSelect) {
-        inp = document.createElement('select');
         const opts = f === 'body' ? teOwnersFor(row).map(function (n) { return { v: n, t: n }; })
           : f === 'room' ? teRoomsFor(row).map(function (n) { return { v: n, t: n }; })
           : f === 'icon' ? [{ v: '', t: '(default)' }].concat(TE_ICONS.map(function (n) { return { v: n, t: n }; }))
           : tePlaceOptsFor(row).map(function (x) { return { v: x.code, t: x.label || 'Not in a labelled place' }; });
-        const curV = row.cur[f];
-        inp.innerHTML = opts.map(function (o) { return '<option value="' + esc(o.v) + '"' + (o.v === curV ? ' selected' : '') + '>' + esc(o.t) + '</option>'; }).join('');
-        if (initial) { const m = opts.filter(function (o) { return o.t && o.t.toLowerCase().indexOf(initial.toLowerCase()) === 0; })[0]; if (m) inp.value = m.v; }
+        inp = tePicker(td, opts, row.cur[f], initial);
       } else {
         inp = document.createElement('input'); inp.type = 'text'; inp.autocomplete = 'off';
         inp.value = initial != null ? initial : row.cur[f];
@@ -5180,7 +5892,7 @@
     function teEndEdit(commit) {
       if (!teEdit) return;
       const e = teEdit; teEdit = null;
-      const v = e.inp.value;
+      const v = teVal(e.inp); teClosePop();
       e.td.classList.remove('editing');
       if (e.inp.parentNode === e.td) e.td.removeChild(e.inp);
       if (commit) {
@@ -5192,8 +5904,8 @@
     }
     function teCommitAll() {   // Ctrl+Enter: put what was typed into every selected cell
       if (!teEdit) return;
-      const e = teEdit, v = e.inp.value, g = teRange(), cells = []; let bad = 0;
-      teEdit = null; e.td.classList.remove('editing'); if (e.inp.parentNode === e.td) e.td.removeChild(e.inp);
+      const e = teEdit, v = teVal(e.inp), g = teRange(), cells = []; let bad = 0;
+      teEdit = null; teClosePop(); e.td.classList.remove('editing'); if (e.inp.parentNode === e.td) e.td.removeChild(e.inp);
       for (let r = g.r1; r <= g.r2; r++) for (let c = g.c1; c <= g.c2; c++) { if (!teEditable(r, c)) continue; const n = teNorm(r, c, v); if (n === null) bad++; else cells.push({ r: r, c: c, to: n }); }
       teSet(cells); teRefreshCell(e.r, e.c);
       if (bad) toast(bad + ' cell' + (bad === 1 ? '' : 's') + ' skipped because the value isn\'t allowed there.');
@@ -5203,21 +5915,33 @@
       if (el('tableEditModal').style.display !== 'flex') return;
       teEndEdit(false);
       if ((teChangedRows().length || teDeletedRows().length || teNewRows().length) && !confirm('Discard your unsaved changes?')) return;
-      el('tableEditModal').style.display = 'none';
+      tePanel(false);
     }
-
-    // ----- saving -----
+    // the table is a view of its own in the page (not a pop-up): it takes the place of the map and the list until you go back
+    function teStick() {   // the column names stay under the search bar while the page scrolls
+      const sc = document.querySelector('.search-container'), b = sc ? sc.getBoundingClientRect() : null;
+      el('tableEditModal').style.setProperty('--te-top', (b && getComputedStyle(sc).position === 'sticky' ? Math.round(b.bottom) : 0) + 'px');
+      const w = el('teWrap'); w.classList.toggle('scrollx', w.scrollWidth > w.clientWidth + 2);
+    }
+    window.addEventListener('resize', function () { if (el('tableEditModal').style.display === 'flex') teStick(); });
+    function tePanel(on) {
+      const m = el('tableEditModal');
+      if (m.parentNode !== el('mainGrid')) { m.removeAttribute('onclick'); m.classList.add('te-inline'); el('mainGrid').appendChild(m); }
+      m.style.display = on ? 'flex' : 'none'; document.body.classList.toggle('te-on', !!on);
+      if (on) teStick(); else window.dispatchEvent(new Event('resize'));
+    }
     function teLocPayload(row) {
       const top = !row.cur.place, m = (top && row.cur.onmap === '1') ? (row.map || (locMap[row.code] && locMap[row.code].map) || null) : null;
       const loc = { code: row.code, isNew: row.isNew, name: row.cur.name.trim(), room: row.cur.room, inside: row.cur.place,
         assigned: row.cur.body, holds: top ? row.cur.nostore !== '1' : true, contact: row.cur.contact, notes: row.cur.remarks,
         mapL: m ? m[0] : '', mapT: m ? m[1] : '', mapW: m ? m[2] : '', mapH: m ? m[3] : '', counted: row.cur.counted === '1' };
       if (loc.counted) loc.qty = 1;
+      if (row.fx) loc.fixture = true;
       return loc;
     }
     function teItemPayload(row, withPlace) {
       const d = { name: row.cur.name.trim(), description: row.cur.description, qty: Number(row.cur.qty), body: row.cur.body, room: row.cur.room, location: row.cur.location, remarks: row.cur.remarks };
-      if (withPlace) d.locCode = row.cur.place;
+      if (withPlace) { d.locCode = row.cur.place === '@room' ? '' : row.cur.place; d.inRoom = row.cur.place === '@room'; }
       return d;
     }
     function saveTableEdit() {
@@ -5227,9 +5951,10 @@
       if (!ch.length && !nw.length && !dl.length) return;
       for (let i = 0; i < nw.length; i++) {
         const r = nw[i];
-        if (!r.cur.name.trim()) { bad('Give every new row a name (see ' + teTabLabel(teRoomOf(r)) + ').'); if (teRoomOf(r) !== teTab) teShowTab(teRoomOf(r)); teFocusCell(teRows.indexOf(r), TE_CI.name, false); return; }
+        if (!r.cur.name.trim()) { bad('Give every new row a name.'); teFocusCell(teRows.indexOf(r), TE_CI.name, false); return; }
         if (!r.cur.room) { bad('Choose a room for "' + r.cur.name + '".'); return; }
         if (r.kind === 'item' && !r.cur.body) { bad('Choose an owner for "' + r.cur.name + '".'); return; }
+        if (r.kind === 'item' && !r.cur.place) { bad('Choose where "' + r.cur.name + '" sits.'); return; }
       }
       const delItems = dl.filter(function (r) { return r.kind === 'item'; }), delPlaces = dl.filter(function (r) { return r.kind === 'place'; });
       if (delItems.length || delPlaces.length) {
@@ -5265,7 +5990,7 @@
         converts: convRows.map(function (r) {
           const m = r.map || null;
           return { rowIndex: r.key, expected: { body: r.orig.body, name: r.orig.name, room: r.orig.room },
-            location: { code: teNewCode(), name: r.cur.name.trim(), room: r.cur.room, inside: r.cur.place, assigned: r.cur.body, holds: true,
+            location: { code: teNewCode(), name: r.cur.name.trim(), room: r.cur.room, inside: r.cur.place === '@room' ? '' : r.cur.place, assigned: r.cur.body, holds: true,
               notes: [r.cur.remarks, r.cur.description].filter(Boolean).join(' \u00b7 ').slice(0, 300),
               mapL: m ? m[0] : '', mapT: m ? m[1] : '', mapW: m ? m[2] : '', mapH: m ? m[3] : '' } };
         }),
@@ -5280,7 +6005,7 @@
         teReq = null;
         setData(p); writeCache(p);
         teRows = []; teAll = [];
-        el('tableEditModal').style.display = 'none';
+        tePanel(false);
         el('teSave').textContent = 'Save changes';
         selected.clear(); selCont.clear(); updateSelBar();
         renderList(); refreshPlacesViews();
@@ -5300,6 +6025,7 @@
       const open = function () { return el('tableEditModal').style.display === 'flex'; };
       document.addEventListener('pointerdown', function (e) {
         const w = wrap(); if (!w || !w.contains(e.target) || !open()) return;
+        if (e.target.closest('.te-up, .te-caret')) { e.stopPropagation(); return; }
         const mv = e.target.closest('.te-mv');
         if (mv) {
           teEndEdit(true);
@@ -5370,17 +6096,26 @@
         if (teDrag === 'fill' && teFillSrc) teFillApply();
         teDrag = null; teFillSrc = null;
       });
+      document.addEventListener('click', function (e) {
+        const w = wrap(); if (!w || !w.contains(e.target) || !open()) return;
+        const up = e.target.closest('.te-up'), cr = e.target.closest('.te-caret');
+        if (up) { e.preventDefault(); teUploadPick(Number(up.getAttribute('data-up'))); }
+        else if (cr) { e.preventDefault(); teToggleCaret(cr.getAttribute('data-caret')); }
+      }, true);
+      el('teFile').addEventListener('change', function () { teUploadGot(this.files[0]); });
       document.addEventListener('dblclick', function (e) {
+        if (e.target.closest && e.target.closest('.te-up, .te-caret')) return;
         const td = e.target.closest && e.target.closest('td.tc');
         if (td && wrap() && wrap().contains(td) && !teEdit) {
           const c = Number(td.getAttribute('data-c'));
+          if (TE_COLS[c][0] === 'photo') { const u = teShow(teRows[Number(td.getAttribute('data-r'))], c); if (u) window.open(u, '_blank', 'noopener'); return; }   // a photo link opens on double-click
           if (TE_TICK[TE_COLS[c][0]]) return;   // already toggled by the click
           teSel.ar = teSel.fr = Number(td.getAttribute('data-r')); teSel.ac = teSel.fc = c; teRefreshSel(); teBeginEdit(null);
         }
       });
       document.addEventListener('keydown', function (e) {
         const w = wrap(); if (!w || !open() || document.activeElement !== w || teEdit) return;
-        const k = e.key, mod = e.ctrlKey || e.metaKey, lastR = teRows.length - 1, lastC = TE_COLS.length - 1;
+        const k = e.key, mod = e.ctrlKey || e.metaKey, lastR = teRows.length - 1, lastC = TE_VIS_LAST;
         const go = function (dr, dc) { e.preventDefault(); e.stopPropagation(); teFocusCell(mod ? (dr > 0 ? lastR : dr < 0 ? 0 : teSel.fr) : teSel.fr + dr, mod ? (dc > 0 ? lastC : dc < 0 ? 0 : teSel.fc) : teSel.fc + dc, e.shiftKey); };
         if (k === 'ArrowDown') go(1, 0); else if (k === 'ArrowUp') go(-1, 0); else if (k === 'ArrowRight') go(0, 1); else if (k === 'ArrowLeft') go(0, -1);
         else if (k === 'Tab') { e.preventDefault(); e.stopPropagation(); if (e.shiftKey) { if (teSel.fc === 0) teFocusCell(teSel.fr - 1, lastC, false); else teFocusCell(teSel.fr, teSel.fc - 1, false); } else { if (teSel.fc === lastC) teFocusCell(teSel.fr + 1, 0, false); else teFocusCell(teSel.fr, teSel.fc + 1, false); } }
@@ -5639,7 +6374,8 @@
           rootOf: rootOf,
           colourOf: function (l) { return groupCol(mapGroup(l)); }, info: function (l) { const n = wallCount(l); return [l.name, holderText(l) + ' \u00b7 ' + (n ? n + (n === 1 ? ' item' : ' items') : 'nothing inside')]; },
           onPick: function (code) { pickLoc3d(code); } }); }
-        else r3.setSelected(sel3dCodes(curLoc));
+        else paint3dSel();
+        setupMini();
       } else if (r3) { r3.destroy(); r3 = null; }
       const un = tops.filter(function (l) { return !l.map && !hasPlacedBelow(l); });
       let tray = '';
@@ -5650,7 +6386,7 @@
       if (!tops.length) tray = '<div class="act-msg">No containers yet.</div>';
       el('roomMapTray').innerHTML = tray;
       el('roomMapNote').textContent = d3 ? '' : 'This room has no 3D model yet.'; el('roomMapNote').style.display = d3 ? 'none' : '';
-      { const b3 = el('rm3dBtn'), ok3 = can3dEdit(rmRoom); b3.style.display = d3 ? '' : 'none'; b3.disabled = !ok3; b3.title = ok3 ? 'Download this room\'s file, change it, and upload it back' : 'Only the body in charge of this room (or an admin) can change its 3D model'; }
+      { const b3 = el('rm3dBtn'), ok3 = can3dEdit(rmRoom); b3.style.display = ok3 ? '' : 'none'; b3.disabled = !ok3; b3.title = 'Choose what is on the map, then download the room file to change the model'; }
     }
 
     // ---------- the panel under the map while editing ----------
@@ -5671,14 +6407,15 @@
       h += locBodyHtml(l, true);
       const canAdd = signedIn && l.canPlace && (permittedBodies.length > 0 || governedRooms.length > 0);
       h += '<div class="rm-acts hd-acts">' +
-        (canAdd ? '<button type="button" class="def" data-hdadd="1">+ New item</button><button type="button" data-hdexisting="1">Add existing items</button>' : '') +
+        (canAdd ? '<button type="button" class="def" data-hdadd="1">Add new item inside</button><button type="button" data-hdexisting="1">Add existing items inside</button>' : '') +
         (signedIn && l.canManage ? '<button type="button" data-hdedit="1">Edit</button>' : '') +
         (signedIn && l.canManage && l.inside ? '<button type="button" data-hdmove="1">Move</button>' : '') + '</div>';
       box.innerHTML = h; box.hidden = false;
     }
     let assignSel = null, assignCode = '', assignReq = null;
+    function placeOrItem(code) { return locMap[code] || masterData.find(function (i) { return i.code === code; }) || null; }   // the thing items are added into: a place, or a plain item that becomes one
     function openAssign(code) {
-      const l = locMap[code]; if (!l) return;
+      const l = placeOrItem(code); if (!l) return;
       assignCode = code; assignSel = new Set(); assignReq = newRequestId();
       el('assignSearch').value = '';
       el('assignTitle').textContent = 'Add items to ' + (l.name || 'storage');
@@ -5688,7 +6425,7 @@
     }
     function closeAssign() { el('assignModal').style.display = 'none'; assignSel = null; }
     function renderAssign() {
-      const l = locMap[assignCode]; if (!l || !assignSel) return;
+      const l = placeOrItem(assignCode); if (!l || !assignSel) return;
       const q = el('assignSearch').value.trim().toLowerCase();
       const list = masterData.filter(function (i) { return i.room === l.room && i.canEdit && i.locCode !== assignCode && (!q || (i.name + ' ' + i.body).toLowerCase().indexOf(q) > -1); })
         .sort(function (a, b) { return a.name.localeCompare(b.name, undefined, { numeric: true }); });
@@ -6169,7 +6906,6 @@
       ['mName', 'mDesc', 'mQty', 'mCategory', 'mBody', 'mRoom', 'mLocCode', 'placeBtn', 'mLoc', 'mRem'].forEach(function (id) {
         el(id).disabled = isViewOnly;
       });
-      if (roomHome) el('placeBtn').disabled = true;
       el('mInRoom').disabled = isViewOnly;
       if (isViewOnly) el('bodyHint').textContent = "";
 
