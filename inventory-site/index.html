@@ -154,7 +154,7 @@
     #roomMapSel { display: none !important; }
     /* scrolled past the model: it shrinks to a minimap in the corner. Not interactive; it only shows where the ticked things are. */
     #room3dSlot { grid-column: 1 / -1; }
-    #room3dBox.mini { position: fixed; right: 8px; top: var(--mini-t, 120px); width: min(150px, 38vw); z-index: 120; pointer-events: none; border-radius: 8px; box-shadow: 0 6px 20px rgba(20,6,30,.35); background: var(--card); }
+    #room3dBox.mini { position: fixed; right: 8px; top: var(--mini-t, 120px); width: min(150px, 38vw); z-index: 120; pointer-events: auto; cursor: pointer; border-radius: 8px; box-shadow: 0 6px 20px rgba(20,6,30,.35); background: var(--card); }
     #room3dBox.mini .r3-bar, #room3dBox.mini .rm-wall-cap, #room3dBox.mini .r3-tip { display: none !important; }
     #room3dBox.mini .r3-stage { height: calc(min(150px, 38vw) * .8); min-height: 0; border-radius: 8px; border: 2px solid var(--link); }
     @media (min-width: 900px) { #room3dBox.mini { width: 260px; } #room3dBox.mini .r3-stage { height: 190px; } }
@@ -796,6 +796,11 @@
     .te-opt .tick { margin-left: auto; padding-left: 10px; color: var(--link); }
     .te-none { padding: 10px; color: var(--ink-2); }
     .te-tbl tr.te-sep td { padding: 6px 12px; background: var(--paper); color: var(--ink-2); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-align: left; border-top: 1px solid var(--line-2); position: sticky; left: 0; }
+    .share-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .share-chips:empty { display: none; }
+    .share-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 4px 4px 10px; border-radius: 999px; background: var(--tint); color: var(--ink); font-size: 14px; font-weight: 600; }
+    .share-chip button { border: 0; background: transparent; color: var(--ink-2); font-size: 18px; line-height: 1; width: 24px; height: 24px; border-radius: 50%; cursor: pointer; }
+    .share-chip button:hover { background: var(--tint-2); color: var(--ink); }
     .te-up { float: right; margin: -2px -2px -2px 6px; padding: 0 6px; height: 20px; border: 1px solid var(--line, #d8d4de); border-radius: 5px; background: var(--card); color: var(--link); font: 600 11px/18px inherit; cursor: pointer; }
     .te-up:hover { background: var(--paper); }
     .te-up[disabled] { opacity: .5; cursor: wait; }
@@ -1523,12 +1528,9 @@
         </div>
         <div class="form-group" id="mShareWrap" style="display:none;">
           <label id="mShareLabel">Also open to</label>
-          <button type="button" class="btn-soft" id="mShareBtn" aria-expanded="false" aria-controls="mSharePanel" onclick="toggleFormShare()" style="width:100%;justify-content:space-between;text-align:left;"><span id="mShareSum">Nobody else</span><span aria-hidden="true">▾</span></button>
-          <div id="mSharePanel" hidden style="margin-top:8px;">
-            <input type="search" id="mShareSearch" placeholder="Search bodies" aria-label="Search bodies" oninput="renderFormShare()" autocomplete="off">
-            <div id="mShareBody" style="max-height:260px;overflow:auto;margin-top:6px;"></div>
-          </div>
-          <div class="hint" style="margin-top:6px;">People in the bodies you tick can also store items here. Unticking keeps items already stored.</div>
+          <select id="mShareAdd" aria-label="Add a body"></select>
+          <div id="mShareChips" class="share-chips"></div>
+          <div class="hint" style="margin-top:6px;">People in the bodies you add can also store items here. Removing one keeps items already stored.</div>
         </div>
         <div class="form-group" id="mAssignedWrap" style="display:none;">
           <label for="mAssigned">Person's name</label>
@@ -2248,9 +2250,12 @@
       });
       window.addEventListener('resize', function () { if (el('labelsModal').style.display === 'flex') renderLabels(); });
       el('locBody').addEventListener('click', locClicks);
-      el('mShareBody').addEventListener('change', function (e) {
-        const n = e.target.getAttribute && e.target.getAttribute('data-share');
-        if (n && formShare) { if (e.target.checked) formShare.add(n); else formShare.delete(n); formDirty = true; renderFormShare(); }
+      el('mShareAdd').addEventListener('change', function () {
+        const n = this.value; if (n && formShare) { formShare.add(n); formDirty = true; } renderFormShare();
+      });
+      el('mShareChips').addEventListener('click', function (e) {
+        const b = e.target.closest('[data-unshare]'); if (!b || !formShare) return;
+        formShare.delete(b.getAttribute('data-unshare')); formDirty = true; renderFormShare();
       });
       el('placesBody').addEventListener('keydown', function (e) { if (e.key === 'Enter') locClicks(e); });
       el('copyList').addEventListener('click', onCopyListClick);
@@ -2392,6 +2397,19 @@
       });
     }
 
+    // Coming back to the tab after a while quietly fetches what others changed (owners, items, places), so the list and 3D model are not stale.
+    // It never runs while something is being edited: any open form or pop-up, or the table, is left alone.
+    let lastFreshAt = Date.now(), freshBusy = false;
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState !== 'visible' || freshBusy || Date.now() - lastFreshAt < 60000) return;
+      if (isStale || !masterData.length) return;
+      if (document.querySelector('.modal-overlay') && Array.from(document.querySelectorAll('.modal-overlay')).some(function (m) { return m.style.display === 'flex'; })) return;
+      if (el('tableEditModal').style.display === 'flex' || (typeof rmEdit !== 'undefined' && rmEdit) || (typeof busyTimer !== 'undefined' && busyTimer)) return;
+      freshBusy = true;
+      apiGetResilient({ fresh: true }).then(function (p) {
+        lastFreshAt = Date.now(); setData(p); writeCache(p); renderList(); refreshPlacesViews();
+      }).catch(function () { /* quiet: the next return to the tab tries again */ }).then(function () { freshBusy = false; });
+    });
     // ---------- instant-start cache (this browser only; holds no email or permissions) ----------
     function readCache() {
       try {
@@ -3699,6 +3717,7 @@
         else if (!off && box.classList.contains('mini') && e.isIntersecting) { box.classList.remove('mini'); slot.style.height = ''; }
       }, { threshold: 0 });
       miniObs.observe(slot);
+      box.addEventListener('click', function (e) { if (box.classList.contains('mini')) { e.preventDefault(); e.stopPropagation(); window.scrollTo({ top: 0, behavior: 'instant' }); } }, true);   // tap the small map to jump back up to the big one
       window.addEventListener('scroll', function () { if (box.classList.contains('mini')) setMiniB(); }, { passive: true });
     }
     function setMiniB() {   // sits just under whatever bar is pinned at the top, at the right, clear of the names on the left
@@ -4930,23 +4949,14 @@
       const ok = !!(l && l.canShare && l.kind !== 'communal');
       formShare = ok ? new Set(l.shared || []) : null; formShareOrig = ok ? shareKey(formShare) : '';
       el('mShareWrap').style.display = ok ? '' : 'none';
-      el('mSharePanel').hidden = true; el('mShareBtn').setAttribute('aria-expanded', 'false'); el('mShareSearch').value = '';
+
       if (ok) renderFormShare();
-    }
-    function toggleFormShare() {
-      const open = el('mSharePanel').hidden;
-      el('mSharePanel').hidden = !open; el('mShareBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
-      if (open) renderFormShare();
     }
     function renderFormShare() {
       const l = fm.kind === 'place' && fm.code ? locMap[fm.code] : null; if (!l || !formShare) return;
-      el('mShareSum').textContent = formShare.size ? Array.from(formShare).sort().join(', ') : 'Nobody else';
-      if (el('mSharePanel').hidden) return;
-      const q = el('mShareSearch').value.trim().toLowerCase();
-      const names = fullBodyList.map(function (b) { return b.name; }).filter(function (n) { return n !== l.holder && (!q || n.toLowerCase().indexOf(q) > -1); }).sort();
-      el('mShareBody').innerHTML = names.length ? names.map(function (n) {
-        return '<label class="loc-row" style="gap:12px;"><input type="checkbox" data-share="' + esc(n) + '"' + (formShare.has(n) ? ' checked' : '') + ' style="width:20px;height:20px;"><span class="grow loc-name">' + esc(n) + '</span></label>';
-      }).join('') : '<div class="act-msg">No bodies match.</div>';
+      const names = fullBodyList.map(function (b) { return b.name; }).filter(function (n) { return n !== l.holder && !formShare.has(n); }).sort();
+      el('mShareAdd').innerHTML = '<option value="">' + (formShare.size ? 'Add another body' : 'Nobody else') + '</option>' + names.map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('');
+      el('mShareChips').innerHTML = Array.from(formShare).sort().map(function (n) { return '<span class="share-chip">' + esc(n) + '<button type="button" data-unshare="' + esc(n) + '" aria-label="Remove ' + esc(n) + '">\u00d7</button></span>'; }).join('');
     }
     // "Add a container" from inside a container
     function addBoxHere() {
@@ -6359,6 +6369,7 @@
       for (let pass = 0; pass < 6; pass++) { let grew = false; locations.forEach(function (l) { if (l.inside && s.has(l.inside) && !s.has(l.code)) { s.add(l.code); grew = true; } }); if (!grew) break; }
       return s;
     }
+    let r3Sig = '';
     function renderRoomMap() {   // a room is shown as its 3D model; this fills the panel around it
       if (!rmRoom) return;
       const tops = topLocsIn(rmRoom), placed = placedTops();
@@ -6369,7 +6380,9 @@
       el('room3dBox').style.display = d3 ? '' : 'none';
       if (d3) {
         const dm3 = roomDims(rmRoom) || { w: 9, d: 6 };
-        if (r3 && r3Room !== rmRoom) { r3.destroy(); r3 = null; }
+        const sig3 = placed.map(function (l) { return l.code + ':' + groupCol(mapGroup(l)) + ':' + (l.name || ''); }).join('|');   // who a thing is assigned to sets its colour; the model is built once, so rebuild it when that changes
+        if (r3 && (r3Room !== rmRoom || r3Sig !== sig3)) { r3.destroy(); r3 = null; }
+        r3Sig = sig3;
         if (!r3) { r3Room = rmRoom; r3 = Room3D.show(el('r3Host'), { room: rmRoom, shell: roomShell(rmRoom), dims: dm3, tops: placed, wallH: WALL_H, selected: sel3dCodes(curLoc), elevOf: wallElev, icon: locIcon,
           rootOf: rootOf,
           colourOf: function (l) { return groupCol(mapGroup(l)); }, info: function (l) { const n = wallCount(l); return [l.name, holderText(l) + ' \u00b7 ' + (n ? n + (n === 1 ? ' item' : ' items') : 'nothing inside')]; },
