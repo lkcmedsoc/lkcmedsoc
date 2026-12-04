@@ -1217,9 +1217,7 @@
     <button type="button" class="btn-soft" id="selMoveBtn" onclick="openMove(Array.from(selected.keys()))">Move to…</button>
     <button type="button" class="btn-soft" id="selMarkBtn" aria-haspopup="menu" aria-expanded="false" onclick="openMarkMenu(this)">Mark as…</button>
     <button type="button" class="btn-soft" id="selDupBtn" onclick="duplicateItem(Array.from(selected.keys())[0])" style="display:none;">Duplicate</button>
-    <button type="button" class="btn-soft" id="selTblBtn" onclick="openTableEdit('selected')">Table view</button>
     <button type="button" class="btn-soft danger" id="selDelBtn" onclick="deleteSelected()">Delete</button>
-    <button type="button" class="btn-primary" onclick="openCopySheet()">Copy table</button>
   </div>
 
   <div id="markMenu" role="menu" aria-label="Mark selected items as">
@@ -2288,11 +2286,19 @@
       window.addEventListener('resize', function () { if (el('labelsModal').style.display === 'flex') renderLabels(); });
       el('locBody').addEventListener('click', locClicks);
       el('mShareAdd').addEventListener('change', function () {
-        const n = this.value; if (n && formShare) { formShare.add(n); formDirty = true; } renderFormShare();
+        const n = this.value;
+        if (n && formShare && fixMulti() && !el('mAssigned').value.trim()) { el('mOwner').value = n; onOwnerChange(); formDirty = true; }   // the first body named becomes the lead one underneath
+        else if (n && formShare) { formShare.add(n); formDirty = true; }
+        renderFormShare();
       });
       el('mShareChips').addEventListener('click', function (e) {
         const b = e.target.closest('[data-unshare]'); if (!b || !formShare) return;
-        formShare.delete(b.getAttribute('data-unshare')); formDirty = true; renderFormShare();
+        const n = b.getAttribute('data-unshare');
+        if (fixMulti() && n === el('mAssigned').value.trim()) {   // the lead body goes: the next one steps up
+          const nx = Array.from(formShare).sort()[0];
+          if (nx) { formShare.delete(nx); el('mOwner').value = nx; onOwnerChange(); } else { el('mOwner').value = ''; onOwnerChange(); }
+        } else formShare.delete(n);
+        formDirty = true; renderFormShare();
       });
       el('placesBody').addEventListener('keydown', function (e) { if (e.key === 'Enter') locClicks(e); });
       el('copyList').addEventListener('click', onCopyListClick);
@@ -3870,7 +3876,6 @@
       el('selBar').querySelectorAll('.btn-soft').forEach(function (b) { b.disabled = n === 0; });
       let can = 0; selected.forEach(function (v, k) { const it = itemAt(k); if (it && it.canEdit && !isStale) can++; });
       el('selDelBtn').disabled = can === 0;
-      el('selTblBtn').disabled = can === 0;
       el('selMarkBtn').disabled = can === 0;
       const one = n === 1 ? itemAt(Array.from(selected.keys())[0]) : null;
       el('selDupBtn').style.display = (one && !isStale && (permittedBodies.length > 0 || governedRooms.length > 0)) ? '' : 'none';
@@ -4646,8 +4651,9 @@
     function locBodyHtml(l, inline) {
       const signedIn = !!(currentEmail && currentEmail !== 'anonymous');
       const canMv = signedIn && !isStale && l.canMoveOut;
-      let h = '<dl class="loc-kv"><dt>Assigned to</dt><dd>' + esc(l.inside && l.owner ? l.owner : holderText(l)) + (l.inside && !l.owner && locMap[l.inside] ? ' <span class="hint" style="display:inline;">(same as ' + esc(locMap[l.inside].name || 'where it sits') + ')</span>' : '') + '</dd>';
-      if (l.kind !== 'communal' && (l.shared.length || l.canShare)) {
+      const fxList = l.fixture && l.kind !== 'communal';
+      let h = '<dl class="loc-kv"><dt>Assigned to</dt><dd>' + esc(fxList ? [l.inside && l.owner ? l.owner : holderText(l)].concat(l.shared || []).filter(Boolean).join(', ') : (l.inside && l.owner ? l.owner : holderText(l))) + (l.inside && !l.owner && locMap[l.inside] ? ' <span class="hint" style="display:inline;">(same as ' + esc(locMap[l.inside].name || 'where it sits') + ')</span>' : '') + '</dd>';
+      if (!fxList && l.kind !== 'communal' && (l.shared.length || l.canShare)) {
         h += '<dt>' + (l.fixture ? 'Also assigned to' : 'Also open to') + '</dt><dd>' + (l.shared.length ? esc(l.shared.join(', ')) : 'Nobody else') + '</dd>';
       }
       if (l.contact) h += '<dt>Contact</dt><dd>' + esc(l.contact) + '</dd>';
@@ -4873,6 +4879,7 @@
       const ownKey = place ? 'p:' + inside + ':' + (leContainerMode() ? 'c' : '') : 'i';
       if (root.dataset.ownKey !== ownKey) { root.dataset.ownKey = ownKey; fillOwner(); }
       el('ownerWrap').style.display = '';
+      renderFormShare();
       const person = place && el('mOwner').value === '__person';
       el('mAssignedWrap').style.display = person ? '' : 'none';
       el('mContactWrap').style.display = person ? '' : 'none';
@@ -5095,11 +5102,17 @@
 
       if (ok) renderFormShare();
     }
+    // a fixture has one list of assignees, all equal; underneath the first is the "assigned" body and the rest are the shared ones
+    function fixMulti() { return !!formShare && el('mFix').checked && !fm.readOnly; }
     function renderFormShare() {
       const l = fm.kind === 'place' && fm.code ? locMap[fm.code] : null; if (!l || !formShare) return;
-      const names = fullBodyList.map(function (b) { return b.name; }).filter(function (n) { return n !== l.holder && !formShare.has(n); }).sort();
-      el('mShareAdd').innerHTML = '<option value="">' + (formShare.size ? 'Add another body' : 'Nobody else') + '</option>' + names.map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('');
-      el('mShareChips').innerHTML = Array.from(formShare).sort().map(function (n) { return '<span class="share-chip">' + esc(n) + '<button type="button" data-unshare="' + esc(n) + '" aria-label="Remove ' + esc(n) + '">\u00d7</button></span>'; }).join('');
+      const fx = fixMulti(), lead = fx ? el('mAssigned').value.trim() : '';
+      const leadBody = fx && lead && fullBodyList.some(function (b) { return b.name === lead; }) ? lead : '';
+      el('ownerWrap').style.display = fx ? 'none' : '';
+      el('mShareLabel').textContent = fx ? 'Assigned to' : 'Also open to';
+      const names = fullBodyList.map(function (b) { return b.name; }).filter(function (n) { return n !== (fx ? leadBody : l.holder) && !formShare.has(n); }).sort();
+      el('mShareAdd').innerHTML = '<option value="">' + (fx ? (formShare.size || leadBody ? 'Add another body' : 'Add a body') : (formShare.size ? 'Add another body' : 'Nobody else')) + '</option>' + names.map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('');
+      el('mShareChips').innerHTML = (leadBody ? [leadBody] : []).concat(Array.from(formShare).sort()).map(function (n) { return '<span class="share-chip">' + esc(n) + '<button type="button" data-unshare="' + esc(n) + '" aria-label="Remove ' + esc(n) + '">\u00d7</button></span>'; }).join('');
     }
     // "Add a container" from inside a container
     function addBoxHere() {
@@ -6219,6 +6232,8 @@
           teDrag = mouse ? 'cell' : null;
           teRefreshSel();
           if (again) { teBeginEdit(null); return; }
+          const fk = TE_COLS[c][0];   // a click on a pick-from-a-list cell opens its list straight away
+          if (mouse && !e.shiftKey && (fk === 'room' || fk === 'icon' || fk === 'place' || (fk === 'body' && teRows[r] && teRows[r].kind === 'item')) && teEditable(r, c)) { teDrag = null; teBeginEdit(null); e.preventDefault(); return; }
         } else if (rh) {
           const r = Number(rh.getAttribute('data-rh'));
           if (e.shiftKey) teSel.fr = r; else { teSel.ar = teSel.fr = r; }
