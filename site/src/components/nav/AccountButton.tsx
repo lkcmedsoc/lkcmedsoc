@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { KeyRound, LogOut } from 'lucide-react';
+import { KeyRound, LogIn, LogOut } from 'lucide-react';
 import { browserClient } from '@/lib/supabase';
 import { useSession } from '@/lib/useSession';
 import SignInDialog from './SignInDialog';
@@ -25,7 +25,7 @@ export default function AccountButton({ label = 'Sign in', className = '' }: { l
   if (!user) {
     return (
       <>
-        <button type="button" onClick={() => setOpen(true)} className={`press h-10 whitespace-nowrap rounded-full px-3 text-sm font-bold text-mist hover:bg-p900 hover:text-white ${className}`}>{label}</button>
+        <button type="button" onClick={() => setOpen(true)} className={`press h-10 items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-4 text-sm font-bold text-p950 transition-colors hover:bg-mist focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-pink/50 ${className}`}><LogIn aria-hidden className="h-4 w-4" />{label}</button>
         <SignInDialog open={open} onClose={() => setOpen(false)} />
       </>
     );

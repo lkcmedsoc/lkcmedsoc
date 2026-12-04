@@ -72,6 +72,9 @@
     ".lkcsi-alert.ok{border-color:rgba(29,122,77,.3);background:#f0fdf4;color:var(--ok)}",
     ".lkcsi-sep{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--muted)}",
     ".lkcsi-sep::before,.lkcsi-sep::after{content:'';flex:1;height:1px;background:var(--border)}",
+    ".lkcsi-rule{display:flex;align-items:center;gap:6px;margin:0;font-size:13px;line-height:1.3;color:var(--muted);transition:color .15s}",
+    ".lkcsi-rule svg{width:14px;height:14px;flex:none}",
+    ".lkcsi-rule.ok{color:var(--ok)}",
     ".lkcsi-hint{margin:-8px 0 0;text-align:center;font-size:12px;color:var(--muted)}",
     // InputOTP: one real input (so paste, the phone's code suggestion and password managers work) drawn over a row of boxes
     ".lkcsi-otp{position:relative;display:flex;align-items:center;justify-content:center;gap:8px}",
@@ -140,11 +143,25 @@
     return n;
   }
   // a labelled field (shadcn Label + Input); extra sits at the right of the label row (e.g. "Forgot password?")
-  function field(label, input, extra) {
-    var id = 'lkcsi-f' + (++uid);
-    (input.tagName === 'INPUT' ? input : input.querySelector('input')).id = id;
+  function field(label, input, extra, hint) {
+    var id = 'lkcsi-f' + (++uid), real = input.tagName === 'INPUT' ? input : input.querySelector('input');
+    real.id = id;
+    if (hint) { hint.id = id + '-hint'; real.setAttribute('aria-describedby', hint.id); }
     var lab = el('label', { 'class': 'lkcsi-label', 'for': id, text: label });
-    return el('div', { 'class': 'lkcsi-field' }, extra ? el('div', { 'class': 'lkcsi-lrow' }, lab, extra) : lab, input);
+    return el('div', { 'class': 'lkcsi-field' }, extra ? el('div', { 'class': 'lkcsi-lrow' }, lab, extra) : lab, input, hint);
+  }
+  // the password rule under a new password: a grey circle, then a green tick once it is met
+  var MIN_PW = 8;   // keep at or above Supabase's minimum (Authentication > Providers > Email > Minimum password length)
+  var DOT = icon('<circle cx="12" cy="12" r="9"/>'), TICK = icon('<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>');
+  function rule(input) {
+    var p = el('p', { 'class': 'lkcsi-rule' });
+    function paint() {
+      var ok = input.value.length >= MIN_PW;
+      p.classList.toggle('ok', ok);
+      p.innerHTML = (ok ? TICK : DOT) + '<span>At least ' + MIN_PW + ' characters</span>';
+    }
+    input.addEventListener('input', paint); paint();
+    return p;
   }
   // a password box with a show / hide eye
   function secret(input) {
@@ -234,13 +251,13 @@
       var labels = { signin: 'Sign in', signup: 'Create account', forgot: 'Email me a code', code: 'Confirm', newpw: 'Save password' };
       var titles = { signin: 'Sign in', signup: 'Create an account', forgot: 'Reset your password', code: 'Check your email', newpw: 'Set a new password' };
       var desc = mode === 'signin' ? 'Use your NTU email. One account works on every LKCMedSoc site.'
-        : mode === 'signup' ? 'Use your NTU email. We email you a ' + LEN + '-digit code to confirm it is yours.'
-        : mode === 'forgot' ? 'We email you ' + A + LEN + '-digit code. Type it in, then choose a new password.'
-        : mode === 'newpw' ? 'At least 8 characters. You stay signed in.'
+        : mode === 'signup' ? 'Use your NTU email. We email you a ' + LEN + '\u2011digit code to confirm it is yours.'
+        : mode === 'forgot' ? 'We email you ' + A + LEN + '\u2011digit code. Type it in, then choose a new password.'
+        : mode === 'newpw' ? 'You stay signed in afterwards.'
         : null;
       var head = el('div', { 'class': 'lkcsi-head' }, el('h2', { id: 'lkcsi-title', text: titles[mode] }));
-      if (mode === 'code') head.appendChild(el('p', null, (ctx.kind === 'recovery' ? 'If an account exists for ' : 'We sent ' + A + LEN + '-digit code to '),
-        el('b', { text: ctx.email }), (ctx.kind === 'recovery' ? ', ' + A + LEN + '-digit code is on its way.' : '.') + ' It can take a minute; check junk mail too.'));
+      if (mode === 'code') head.appendChild(el('p', null, (ctx.kind === 'recovery' ? 'If an account exists for ' : 'We sent ' + A + LEN + '\u2011digit code to '),
+        el('b', { text: ctx.email }), (ctx.kind === 'recovery' ? ', ' + A + LEN + '\u2011digit code is on its way.' : '.') + ' It can take a minute; check junk mail too.'));
       else head.appendChild(el('p', { text: desc }));
 
       var go = el('button', { type: 'submit', 'class': 'lkcsi-btn primary', text: labels[mode] });
@@ -264,7 +281,7 @@
         mode === 'signin' || mode === 'signup' || mode === 'forgot' ? field('Email', email) : null,
         mode === 'code' ? code.node : null,
         mode === 'signin' ? field('Password', secret(pw), forgotLink) : null,
-        mode === 'signup' || mode === 'newpw' ? field(mode === 'newpw' ? 'New password' : 'Password', secret(pw)) : null,
+        mode === 'signup' || mode === 'newpw' ? field(mode === 'newpw' ? 'New password' : 'Password', secret(pw), null, rule(pw)) : null,
         mode === 'signup' || mode === 'newpw' ? field('Repeat password', secret(pw2)) : null,
         go);
 
@@ -274,10 +291,11 @@
       if (mode === 'signin') {
         var gb = el('button', { type: 'button', 'class': 'lkcsi-btn outline' }); gb.innerHTML = G + '<span>Continue with Google</span>';
         gb.addEventListener('click', function () { google(o, gb); });
-        alt = [el('div', { 'class': 'lkcsi-sep', text: 'or' }), gb, el('p', { 'class': 'lkcsi-hint', text: 'For student groups, committees and houses with a registered Google account.' })];
+        alt = [el('div', { 'class': 'lkcsi-sep', text: 'or' }), gb, el('p', { 'class': 'lkcsi-hint', text: 'For registered bodies only' })];
       }
       panel.replaceChildren.apply(panel, [close_, head, form].concat(alt, [foot]).filter(Boolean));
       email.value = keep.email || ''; pw.value = keep.pw || ''; pw2.value = keep.pw2 || '';
+      pw.dispatchEvent(new Event('input'));   // the password rule shows the kept password's state
       (mode === 'code' ? code.input : mode === 'newpw' ? pw : keep.email && mode !== 'forgot' ? pw : email).focus();
       if (mode === 'code' && msg && !msg.ok) code.bad();
 
@@ -305,7 +323,7 @@
           return;
         }
         if (mode === 'newpw') {
-          if (pw.value.length < 8) return again('Use at least 8 characters');
+          if (pw.value.length < MIN_PW) return again('Use at least ' + MIN_PW + ' characters');
           if (pw.value !== pw2.value) return again('The two passwords differ');
           auth.updateUser({ password: pw.value }).then(function (r) { if (r.error) return again(say(r.error)); done(); });
           return;
@@ -316,7 +334,7 @@
         if (mode === 'signin') {
           auth.signInWithPassword({ email: e, password: pw.value }).then(function (r) { if (r.error) return again(say(r.error)); done(); });
         } else if (mode === 'signup') {
-          if (pw.value.length < 8) return again('Use at least 8 characters');
+          if (pw.value.length < MIN_PW) return again('Use at least ' + MIN_PW + ' characters');
           if (pw.value !== pw2.value) return again('The two passwords differ');
           auth.signUp({ email: e, password: pw.value, options: { emailRedirectTo: back } }).then(function (r) {
             if (r.error) return again(say(r.error));

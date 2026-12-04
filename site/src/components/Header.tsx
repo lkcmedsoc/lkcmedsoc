@@ -38,7 +38,7 @@ export default function Header({ index = [], groups = [], logoText, tagline, men
         <NavMenu groups={menu.groups} index={menu.index} items={menuItems} highlights={highlights} previewOpen={previewOpen} />
         <div className="flex items-center gap-2">
           <SiteSearch groups={menu.groups} index={menu.index} />
-          {showSignIn ? <AccountButton label={signInText || 'Sign in'} className="hidden lg:block" /> : null}
+          {showSignIn ? <AccountButton label={signInText || 'Sign in'} className="hidden lg:inline-flex" /> : null}
           <Link href={WIP} className="press hidden h-10 items-center gap-1.5 rounded-full bg-pink px-5 text-sm font-bold text-p900 no-underline hover:bg-white lg:flex">{ctaText || APPLY.label}<ArrowUpRight aria-hidden className="h-4 w-4" /></Link>
           <MobileMenu groups={menu.groups} index={menu.index} menuItems={menuItems} ctaText={ctaText} ctaUrl={ctaUrl} logoText={logoText} showSignIn={showSignIn} signInText={signInText} onOpenChange={setMenuOpen} />
         </div>
