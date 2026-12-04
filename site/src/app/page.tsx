@@ -18,7 +18,7 @@ import Counter from '@/components/blocks/Counter';
 import SafeImage from '@/components/SafeImage';
 import { plasmicData, PlasmicView } from '@/lib/plasmic-page';
 
-export const revalidate = 60;
+export const revalidate = 300;
 
 export default async function Home() {
   // A page designed in Plasmic at this path replaces the coded one below.

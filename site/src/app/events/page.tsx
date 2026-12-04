@@ -7,7 +7,7 @@ import EventsBrowser from '@/components/EventsBrowser';
 import { plasmicData, PlasmicView } from '@/lib/plasmic-page';
 
 export const metadata: Metadata = { title: 'Events' };
-export const revalidate = 60;
+export const revalidate = 300;
 
 export default async function EventsPage() {
   // A page designed in Plasmic at this path replaces the coded one below.

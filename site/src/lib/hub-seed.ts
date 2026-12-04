@@ -32,7 +32,8 @@ export async function getHubSeed(designJson: string): Promise<HubSeed | null> {
     getBodies().catch(() => undefined),
     groups || people || groupOne || bodyUse ? getLeaders().catch(() => undefined) : undefined,
     events || groupOne || bodyUse ? fetchEvents() : undefined,
-    news || groupOne || bodyUse ? listPosts({ limit: 60 }).then((r) => r.items).catch(() => undefined) : undefined,
+    // The hubs show cards only: drop the full write-up and photo list, which would otherwise be stored in every cached copy of the page.
+    news || groupOne || bodyUse ? listPosts({ limit: 60 }).then((r) => r.items.map((p) => ({ ...p, body: '', photos: [] }))).catch(() => undefined) : undefined,
     news ? getCategories().catch(() => undefined) : undefined,
     honourUse ? getHonour(pageParam(designJson, 'ay')).catch(() => undefined) : undefined,
     cupUse ? loadHouseCup(serverClient()).catch(() => undefined) : undefined,
@@ -40,6 +41,19 @@ export async function getHubSeed(designJson: string): Promise<HubSeed | null> {
   return {
     // The long write-ups are not needed by the hubs; keep the page light. A single group's page keeps its own write-up.
     bodies: bodies?.map((b) => ((groupOne && slugify(b.name) === pageParam(designJson, 'body')) || (bodyUse && [pageParam(designJson, 'committee'), pageParam(designJson, 'house')].includes(slugify(b.name))) ? b : { ...b, about: null })),
-    leaders: lead?.leaders, ay: lead?.ay, events: ev, posts, categories, honour, cups, rand: Math.random(),
+    leaders: lead?.leaders, ay: lead?.ay, events: ev, posts, categories, honour, cups, rand: groups ? dailyRand() : 0,
   };
+}
+
+/**
+ * The shuffle seed for GroupsHub's "random" order: the same all day (Singapore time), a new order the next day.
+ * It must not change on every render. Vercel only bills a cached page again when its output changes, and a fresh Math.random() made every
+ * regeneration a billed ISR write (see site/ISR-WRITES.md).
+ */
+function dailyRand(): number {
+  const day = Math.floor((Date.now() + 8 * 3600e3) / 864e5);
+  let h = (day * 2654435761) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 2246822507) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 3266489909) >>> 0;
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }

@@ -7,7 +7,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { plasmicData, PlasmicView } from '@/lib/plasmic-page';
 
 export const metadata: Metadata = { title: 'Resources' };
-export const revalidate = 60;
+export const revalidate = 300;
 
 // Intro text comes from the CMS page "students-corner"; the tiles come from src/lib/students-corner.ts.
 export default async function Resources() {

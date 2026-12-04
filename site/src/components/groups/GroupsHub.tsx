@@ -42,7 +42,7 @@ const buildHub = (bodies: Body[], leaders: Leader[]): HubData => {
   const sp = pickSpotlight(bodies, leaders);
   return { ...groupItems(bodies, leaders), spotName: sp.spot?.c.name ?? '', spotLeaders: sp.spotLeaders.map((l) => ({ name: l.name, title: l.title })) };
 };
-// A stable shuffle for "random" order: the same order for the whole visit, a different one next time.
+// A stable shuffle for "random" order: the server sends a seed that changes once a day, so the order is the same all day and new the next.
 const rankOf = (seed: number, text: string) => { let h = (seed * 1e9) | 0; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619); return h >>> 0; };
 
 export type GroupsHubProps = {

@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { categoryBySlug, getCategories } from '@/lib/posts';
 import Listing, { type ListingSP } from '@/components/gazette/Listing';
 
-export const revalidate = 60;
+export const revalidate = 300;
 type Props = { params: Promise<{ slug: string; sub: string }>; searchParams: Promise<ListingSP> };
 
 // /gazette/<category>/<sub-category>, for example /gazette/creative/humans-of-med

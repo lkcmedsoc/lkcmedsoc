@@ -13,7 +13,7 @@ export async function getCmsPage(slug: string): Promise<CmsPage | null> {
     const q = encodeURIComponent(JSON.stringify({ where: { slug }, limit: 1 }));
     const res = await fetch(`https://data.plasmic.app/api/v1/cms/databases/${ID}/tables/page/query?q=${q}`, {
       headers: { 'x-plasmic-api-cms-tokens': `${ID}:${TOKEN}` },
-      next: { revalidate: 60 },
+      next: { revalidate: 300 },
     });
     if (!res.ok) return null;
     const rows = ((await res.json()) as { rows?: { data?: Record<string, unknown> }[] }).rows ?? [];

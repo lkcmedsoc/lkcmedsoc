@@ -4,7 +4,7 @@ import EventView from '@/components/EventView';
 import type { PublicEvent } from '@/lib/events';
 import { whenText } from '@/lib/dates';
 
-export const revalidate = 60;
+export const revalidate = 300;
 type Props = { params: Promise<{ id: string }> };
 
 async function load(id: string): Promise<PublicEvent | null> {

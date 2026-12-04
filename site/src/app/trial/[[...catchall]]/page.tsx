@@ -7,7 +7,7 @@ import { getHubSeed } from '@/lib/hub-seed';
 import { HubSeedProvider } from '@/components/hubs/HubSeed';
 
 // Trial area: pages designed in Plasmic whose path starts with /trial (e.g. /trial/news). Real pages are untouched.
-export const revalidate = 60;
+export const revalidate = 300;
 type Props = { params: Promise<{ catchall?: string[] }> };
 const toPath = (parts?: string[]) => '/trial' + (parts?.length ? '/' + parts.join('/') : '');
 

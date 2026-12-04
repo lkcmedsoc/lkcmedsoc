@@ -5,8 +5,8 @@ import { sharedSession } from './sso';
 export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'https://brwdgbitxisadwbuwbdi.supabase.co';
 export const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? 'sb_publishable_iVGn5p_HufuRZYEiAP_IyA_qxizqqfM';
 
-/** For server components: no sign-in, public data only, cached for a minute. */
-export function serverClient(revalidate = 60): SupabaseClient {
+/** For server components: no sign-in, public data only, cached for five minutes. A page refreshes as often as its shortest cached read, so keep this in step with the pages' revalidate (see site/ISR-WRITES.md). */
+export function serverClient(revalidate = 300): SupabaseClient {
   return createClient(SUPABASE_URL, SUPABASE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { fetch: (input, init) => fetch(input, { ...init, next: { revalidate } }) },

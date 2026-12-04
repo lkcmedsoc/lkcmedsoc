@@ -8,7 +8,7 @@ import { renderMarkdown } from '@/lib/markdown';
 import { postDate } from '@/lib/dates';
 import Listing, { type ListingSP } from '@/components/gazette/Listing';
 
-export const revalidate = 60;
+export const revalidate = 300;
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<ListingSP> };
 
 // /gazette/impact (a category) and /gazette/<post-slug> (a post) share this one address pattern. A post slug always ends in a short id, so it can never equal a category name.

@@ -7,7 +7,7 @@ import GazetteNav from '@/components/gazette/GazetteNav';
 import { LeadStory, SideStory, StoryCard } from '@/components/gazette/Stories';
 
 export const metadata: Metadata = { title: 'Gazette', description: 'News, stories and updates from LKCMedSoc.' };
-export const revalidate = 60;
+export const revalidate = 300;
 
 export default async function GazettePage() {
   // A page designed in Plasmic at this path replaces the coded one below.
