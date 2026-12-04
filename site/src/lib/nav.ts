@@ -11,6 +11,10 @@ const tile = (label: string): NavItem => { const t = tiles.find((x) => x.label =
 // Student Groups' children are replaced with the parent committees that have groups, from the database (see app/layout.tsx).
 export const NAV: NavItem[] = menu.items as unknown as NavItem[];
 
+/** Header links: every one leads to the work-in-progress page, except Inventory. */
+export const WIP = '/work-in-progress';
+export const wip = (href: string) => (/\/\/inventory\./.test(href) ? href : WIP);
+
 export const RESOURCES = { label: 'Resources', href: '/resources' };
 export const APPLY = { label: 'Apply', href: 'https://www.ntu.edu.sg/medicine/education/bachelor-of-medicine-and-bachelor-of-surgery-%28mbbs%29', external: true };
 

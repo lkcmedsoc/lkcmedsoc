@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowUpRight, BookOpen, ChevronDown, Menu, Search, X } from 'lucide-react';
-import { RESOURCES, APPLY, QUICK, type NavItem } from '@/lib/nav';
+import { WIP, APPLY, QUICK, type NavItem } from '@/lib/nav';
 import { SITE } from '@/lib/site';
 import { useSiteMenu } from '@/lib/useSiteMenu';
 import SearchOverlay, { type SearchItem } from '@/components/SearchOverlay';
@@ -66,18 +66,18 @@ export default function MobileMenu({ groups = [], index = [], menuItems, ctaText
                         </div>
                       ) : null}
                     </>
-                  ) : <Link href={item.href} className="display flex h-16 items-center text-3xl leading-none text-white no-underline">{item.label}</Link>}
+                  ) : <Link href={WIP} className="display flex h-16 items-center text-3xl leading-none text-white no-underline">{item.label}</Link>}
                 </li>
               ))}
             </ul>
             <p className="mt-8 text-sm font-bold text-p300">Quick links for students</p>
             <ul className="mt-2 grid grid-cols-2 gap-2">
-              {QUICK.map((q) => <li key={q.label}><a href={q.href} target="_blank" rel="noopener" className="press flex min-h-14 items-center justify-between gap-2 rounded-xl bg-p900 px-3 py-2 text-sm font-bold text-white no-underline">{q.label}<ArrowUpRight aria-hidden className="h-4 w-4 shrink-0 text-pink" /></a></li>)}
+              {QUICK.map((q) => <li key={q.label}><Link href={WIP} className="press flex min-h-14 items-center justify-between gap-2 rounded-xl bg-p900 px-3 py-2 text-sm font-bold text-white no-underline">{q.label}<ArrowUpRight aria-hidden className="h-4 w-4 shrink-0 text-pink" /></Link></li>)}
             </ul>
           </nav>
           <div className="grid shrink-0 grid-cols-2 gap-3 border-t border-p900 bg-p950 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            <Link href={RESOURCES.href} className="press flex h-12 items-center justify-center gap-2 rounded-full border border-p300/60 font-bold text-white no-underline"><BookOpen aria-hidden className="h-4 w-4" />Resources</Link>
-            <a href={ctaUrl || APPLY.href} target="_blank" rel="noopener" className="press flex h-12 items-center justify-center gap-1.5 rounded-full bg-pink font-bold text-p900 no-underline">{ctaText || APPLY.label}<ArrowUpRight aria-hidden className="h-4 w-4" /></a>
+            <Link href={WIP} className="press flex h-12 items-center justify-center gap-2 rounded-full border border-p300/60 font-bold text-white no-underline"><BookOpen aria-hidden className="h-4 w-4" />Resources</Link>
+            <Link href={WIP} className="press flex h-12 items-center justify-center gap-1.5 rounded-full bg-pink font-bold text-p900 no-underline">{ctaText || APPLY.label}<ArrowUpRight aria-hidden className="h-4 w-4" /></Link>
           </div>
         </div>,
         document.body,

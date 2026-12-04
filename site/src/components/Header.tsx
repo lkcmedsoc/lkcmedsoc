@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
-import { APPLY, type Highlight, type NavItem } from '@/lib/nav';
+import { WIP, APPLY, type Highlight, type NavItem } from '@/lib/nav';
 import { SITE } from '@/lib/site';
 import { useSiteMenu } from '@/lib/useSiteMenu';
 import type { SearchItem } from '@/components/SearchOverlay';
@@ -31,7 +31,7 @@ export default function Header({ index = [], groups = [], logoText, tagline, men
   return (
     <PinnedBar pinned={pinned} hideOnScrollDown={hideOnScrollDown} keepVisible={() => menuOpen} base="w-full bg-p950 text-p50" className={className}>
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4">
-        <Link href="/" className="flex items-baseline gap-2 no-underline" aria-label={`${logoText || SITE.name} home`}>
+        <Link href={WIP} className="flex items-baseline gap-2 no-underline" aria-label={`${logoText || SITE.name} home`}>
           <span className="display text-3xl text-white">{logoText || SITE.name}</span>
           <span className="hidden text-sm text-p300 2xl:inline">{tagline ?? 'Students\u2019 Medical Society'}</span>
         </Link>
@@ -39,7 +39,7 @@ export default function Header({ index = [], groups = [], logoText, tagline, men
         <div className="flex items-center gap-2">
           <SiteSearch groups={menu.groups} index={menu.index} />
           {showSignIn ? <AccountButton label={signInText || 'Sign in'} className="hidden lg:block" /> : null}
-          <a href={ctaUrl || APPLY.href} target="_blank" rel="noopener" className="press hidden h-10 items-center gap-1.5 rounded-full bg-pink px-5 text-sm font-bold text-p900 no-underline hover:bg-white lg:flex">{ctaText || APPLY.label}<ArrowUpRight aria-hidden className="h-4 w-4" /></a>
+          <Link href={WIP} className="press hidden h-10 items-center gap-1.5 rounded-full bg-pink px-5 text-sm font-bold text-p900 no-underline hover:bg-white lg:flex">{ctaText || APPLY.label}<ArrowUpRight aria-hidden className="h-4 w-4" /></Link>
           <MobileMenu groups={menu.groups} index={menu.index} menuItems={menuItems} ctaText={ctaText} ctaUrl={ctaUrl} logoText={logoText} showSignIn={showSignIn} signInText={signInText} onOpenChange={setMenuOpen} />
         </div>
       </div>

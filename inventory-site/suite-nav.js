@@ -60,12 +60,12 @@
   function render(menu) {
     var old = document.getElementById('lkc-suite'); if (old) old.remove();
     var site = menu.site, host = location.hostname;
-    var abs = function (href) { return /^https?:/.test(href) ? href : site + href; };
+    var abs = function (href) { return /\/\/inventory\./.test(href) ? href : site + '/work-in-progress'; }; // every header link is a work-in-progress page except Inventory
     var here = function (href) { try { return new URL(abs(href)).hostname === host; } catch (e) { return false; } };
 
     var root = el('div', { id: 'lkc-suite', role: 'navigation', 'aria-label': 'LKCMedSoc sites' });
     var bar = el('div', { class: 'lkc-bar' });
-    bar.appendChild(el('a', { class: 'lkc-logo', href: site }, [document.createTextNode('LKCMedSoc')]));
+    bar.appendChild(el('a', { class: 'lkc-logo', href: site + '/work-in-progress' }, [document.createTextNode('LKCMedSoc')]));
     var groupsItem;
     menu.items.forEach(function (it) {
       var isApps = it.label === 'Resources';
@@ -104,7 +104,7 @@
           var names = Object.keys(withGroups).sort();
           if (!names.length) return;
           groupsItem.replaceChildren(el('a', { href: abs('/student-groups') }, [el('b', { text: 'All student groups' })]));
-          names.forEach(function (n) { groupsItem.appendChild(el('a', { href: site + '/student-groups/' + slug(n) }, [el('b', { text: n })])); });
+          names.forEach(function (n) { groupsItem.appendChild(el('a', { href: site + '/work-in-progress' }, [el('b', { text: n })])); });
         }).catch(function () { /* the fallback list stays */ });
     }
   }
