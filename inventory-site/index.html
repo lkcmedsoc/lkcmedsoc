@@ -852,6 +852,16 @@
     .own-pill > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .own-pill .dot { width: 11px; height: 11px; }
     .it-qty { display: flex; justify-content: center; }
+    /* temporary: bringing / not bringing switch on every item */
+    .bring { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; padding: 2px 8px 2px 3px; border: 0; border-radius: 999px; font: inherit; font-size: 11.5px; font-weight: 700; line-height: 1.2; vertical-align: middle; cursor: pointer; white-space: nowrap; background: var(--danger-bg); color: var(--danger); }
+    .bring i { position: relative; width: 24px; height: 14px; border-radius: 999px; background: currentColor; opacity: .85; flex: none; transition: background .15s; }
+    .bring i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff; transition: transform .15s; }
+    .bring.on { background: #e1f4e9; color: var(--ok); }
+    .bring.on i::after { transform: translateX(10px); }
+    .bring[disabled] { cursor: default; opacity: .8; }
+    #markMenu { position: fixed; z-index: 160; background: var(--sheet, #fff); border: 1px solid var(--line-2); border-radius: 12px; box-shadow: 0 8px 24px rgba(43,10,62,.25); padding: 6px; display: none; flex-direction: column; gap: 4px; min-width: 160px; }
+    #markMenu button { min-height: 44px; border: 0; border-radius: 8px; font: inherit; font-weight: 700; text-align: left; padding: 0 12px; cursor: pointer; }
+    #markMenu .mk-on { background: #e1f4e9; color: var(--ok); } #markMenu .mk-off { background: var(--danger-bg); color: var(--danger); }
     .flash.it-row { animation-name: flash; }
     @media (max-width: 767px) {
       .it-row { grid-template-columns: 22px minmax(0, 1fr) auto; grid-template-areas: "cb main qty"; row-gap: 0; padding: 10px 12px 10px 10px; }
@@ -1194,10 +1204,16 @@
     <span class="sel-count" id="selCount"></span>
     <button type="button" class="btn-soft" onclick="clearSelection()">Clear</button>
     <button type="button" class="btn-soft" id="selMoveBtn" onclick="openMove(Array.from(selected.keys()))">Move to…</button>
+    <button type="button" class="btn-soft" id="selMarkBtn" aria-haspopup="menu" aria-expanded="false" onclick="openMarkMenu(this)">Mark as…</button>
     <button type="button" class="btn-soft" id="selDupBtn" onclick="duplicateItem(Array.from(selected.keys())[0])" style="display:none;">Duplicate</button>
     <button type="button" class="btn-soft" id="selTblBtn" onclick="openTableEdit('selected')">Table view</button>
     <button type="button" class="btn-soft danger" id="selDelBtn" onclick="deleteSelected()">Delete</button>
     <button type="button" class="btn-primary" onclick="openCopySheet()">Copy table</button>
+  </div>
+
+  <div id="markMenu" role="menu" aria-label="Mark selected items as">
+    <button type="button" role="menuitem" class="mk-on" onclick="markSelected(true)">Bringing</button>
+    <button type="button" role="menuitem" class="mk-off" onclick="markSelected(false)">Not bringing</button>
   </div>
 
   <div id="copyModal" class="modal-overlay" onclick="closeCopySheet()">
@@ -2181,6 +2197,8 @@
       el('inventoryList').addEventListener('focusin', function (e) { if (e.target.matches && e.target.matches('[data-qin]')) e.target.select(); });
       el('inventoryList').addEventListener('click', function (e) {
         if (e.target.closest('[data-qin]')) return;
+        const bg = e.target.closest('[data-bring]');
+        if (bg) { e.stopPropagation(); if (!bg.disabled) { const r = Number(bg.getAttribute('data-bring')), it = itemAt(r); if (it) setBringing([r], !it.bringing); } return; }
         const b = e.target.closest('[data-act]');
         if (b) { stepQty(Number(b.getAttribute('data-qrow')), b.getAttribute('data-act') === 'inc' ? 1 : -1); return; }
         if (e.target.closest('[data-selall]')) { toggleSelectAll(); return; }
@@ -2205,9 +2223,11 @@
         if (gl || (gc && !e.target.closest('button,a,input,select,[data-selgrp]'))) {
           const c = gl ? gl.getAttribute('data-gsel') : gc.getAttribute('data-gdrop');
           const isPicked = selCard === c || (!!mapFilter && mapFilter.indexOf(c) > -1);   // picked here, or picked by tapping it in the 3D model
+          const wasShut = grpCollapsed.has(c);
           if (isPicked) { selCard = ''; curLoc = ''; grpCollapsed.add(c); if (mapFilter && mapFilter.indexOf(c) > -1) mapFilter = null; }   // tapping a picked card closes it
           else { selCard = c; selItem = 0; curLoc = c; grpCollapsed.delete(c); }                  // tapping any other card picks it and opens it
-          renderList(); return;
+          if (isPicked && !wasShut) { foldAnim(c, false, renderList); return; }
+          renderList(); if (wasShut && !isPicked) foldAnim(c, true); return;
         }
         const row = e.target.closest('[data-row]');
         if (row) rowActivated(Number(row.getAttribute('data-row')), e);
@@ -2418,6 +2438,7 @@
       } catch (e) { return null; }
     }
     function writeCache(p) {
+      if (p && p.slim) p = { items: masterData, allBodies: fullBodyList, officialRooms: officialRooms };
       try {
         localStorage.setItem(CACHE_KEY, JSON.stringify({
           items: (p.items || []).map(function (i) { return Object.assign({}, i, { canEdit: false }); }),
@@ -2570,6 +2591,20 @@
     // ---------- data ----------
     // Furniture and containers ticked "Count in inventory" are listed beside the ordinary items.
     // They are edited through their container form, so they carry a negative rowIndex and canEdit false.
+    // A slim reply ({slim:true, items:[...]}) carries only the records the write changed: patch them in place.
+    // Slim only when nothing moved is itself a place (the server checks this too): moving a place also changes the locations list, which a slim reply doesn't carry.
+    function slimOk(list) { return list.every(function (x) { const it = itemAt(x.rowIndex); return it && !locMap[it.code]; }); }
+    function applyWrite(p) {
+      if (!p || !p.slim) { setData(p); return; }
+      (p.items || []).forEach(function (n) {
+        const cur = masterData.find(function (x) { return x.rowIndex === n.rowIndex; });
+        if (cur) Object.assign(cur, n); else masterData.push(n);
+      });
+      (p.gone || []).forEach(function (id) {
+        const k = masterData.findIndex(function (x) { return x.rowIndex === id; });
+        if (k > -1) masterData.splice(k, 1);
+      });
+    }
     function setData(p) {
       masterData = p.items || [];
       permittedBodies = p.permittedBodies || [];
@@ -2986,6 +3021,48 @@
     }
 
     // ---------- quantity control ----------
+    // ---------- temporary: bringing / not bringing ----------
+    function bringHtml(item) {
+      const on = !!item.bringing, can = item.canEdit && !isStale;
+      return '<button type="button" class="bring' + (on ? ' on' : '') + '" data-bring="' + Number(item.rowIndex) + '" role="switch" aria-checked="' + (on ? 'true' : 'false') + '"' + (can ? '' : ' disabled') + ' aria-label="' + (on ? 'Bringing' : 'Not bringing') + ': ' + esc(item.name) + '"><i></i>' + (on ? 'Bringing' : 'Not bringing') + '</button>';
+    }
+    function paintBring(rowIndex) {
+      const it = itemAt(rowIndex); if (!it) return;
+      el('inventoryList').querySelectorAll('[data-bring="' + rowIndex + '"]').forEach(function (b) {
+        const on = !!it.bringing;
+        b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
+        b.lastChild.nodeValue = on ? 'Bringing' : 'Not bringing';
+      });
+    }
+    // rows: rowIndexes. Updates the screen first, tells the server, puts it back if the server says no.
+    function setBringing(rows, val) {
+      if (!getValidToken()) { askSignIn(function () { setBringing(rows, val); }, 'Sign in to change this.'); return; }
+      const list = [], snap = [];
+      rows.forEach(function (r) { const it = itemAt(r); if (it && it.canEdit) { list.push({ rowIndex: r, expected: { body: it.body, name: it.name, room: it.room } }); snap.push({ it: it, was: !!it.bringing }); } });
+      if (!list.length) { toast("You can't change these. They belong to another body."); return; }
+      snap.forEach(function (x) { x.it.bringing = val; paintBring(x.it.rowIndex); });
+      apiWrite('SET_BRINGING', { items: list, value: val }, newRequestId()).then(function (p) {
+        applyWrite(p); writeCache(p);
+        snap.forEach(function (x) { paintBring(x.it.rowIndex); });
+        if (rows.length > 1) toast(list.length + (list.length === 1 ? ' item' : ' items') + ' marked ' + (val ? 'bringing' : 'not bringing') + (list.length < rows.length ? ' (' + (rows.length - list.length) + ' skipped: not yours)' : ''));
+      }).catch(function (err) {
+        snap.forEach(function (x) { x.it.bringing = x.was; paintBring(x.it.rowIndex); });
+        if (err && err.code === 'AUTH') { clearToken(); toast('Your sign-in has expired. Sign in again, then retry.'); loadData(); }
+        else toast("Couldn't change it: " + ((err && err.message) || 'please try again.'));
+      });
+    }
+    function openMarkMenu(btn) {
+      const m = el('markMenu'), r = btn.getBoundingClientRect();
+      m.style.display = 'flex';
+      m.style.left = Math.max(8, Math.min(window.innerWidth - m.offsetWidth - 8, r.left)) + 'px';
+      m.style.bottom = (window.innerHeight - r.top + 8) + 'px';
+      btn.setAttribute('aria-expanded', 'true');
+    }
+    function closeMarkMenu() { el('markMenu').style.display = 'none'; const b = el('selMarkBtn'); if (b) b.setAttribute('aria-expanded', 'false'); }
+    function markSelected(val) { closeMarkMenu(); setBringing(Array.from(selected.keys()), val); }
+    document.addEventListener('click', function (e) { if (el('markMenu') && el('markMenu').style.display !== 'none' && !e.target.closest('#markMenu, #selMarkBtn')) closeMarkMenu(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMarkMenu(); });
+
     function qtyHtml(item, plain) {
       const q = esc(item.qty);
       if (plain) return '<span class="qty qty-plain" title="In stock"><b>' + q + '</b></span>';
@@ -3055,11 +3132,12 @@
             name: item.name, qty: target, body: item.body, room: item.room,
             location: item.location, remarks: item.remarks, description: item.description || '', photoBase64: null,
             expected: { body: item.body, name: item.name, room: item.room }
-          }
+          },
+          slim: true
         }, rid).then(function (p) {
-          writeCache(p);
           const busy = Object.keys(stepState).some(function (k) { return stepState[k].timer; });
-          if (!busy) { setData(p); renderList(); }
+          if (!busy) { applyWrite(p); renderList(); }
+          writeCache(p);
           toast(item.name + ": " + from + " → " + target, "Undo", function () { stepQty(rowIndex, from - Number((masterData.find(function (i) { return i.rowIndex === rowIndex; }) || item).qty)); });
         }).catch(function (err) {
           item.qty = from;
@@ -3235,7 +3313,7 @@
         const inherit = false;   // every row shows its owner
         return '<div class="it-row' + (inherit ? ' no-own' : '') + (on ? ' is-sel' : '') + '" data-row="' + Number(item.rowIndex) + '"' + (inPlace ? ' data-grp="' + esc(item.locCode) + '" data-gd="' + ind + '"' : '') + ' style="--h:' + bodyHue(item.body) + '" tabindex="0">' +
           '<span class="sel-box" data-selbox="' + Number(item.rowIndex) + '" role="checkbox" aria-checked="' + (on ? 'true' : 'false') + '" tabindex="0" aria-label="Select ' + esc(item.name) + '">' + ico('check') + '</span>' +
-          '<div class="it-main">' + thumbHtml(item) + '<div class="it-text"><div class="it-name">' + esc(item.name) + (sortCol === 'updated' && item.updated ? '<span class="it-upd" title="' + esc(new Date(item.updated).toLocaleString()) + '">' + esc(agoTxt(item.updated)) + '</span>' : '') + '</div>' +
+          '<div class="it-main">' + thumbHtml(item) + '<div class="it-text"><div class="it-name">' + esc(item.name) + (sortCol === 'updated' && item.updated ? '<span class="it-upd" title="' + esc(new Date(item.updated).toLocaleString()) + '">' + esc(agoTxt(item.updated)) + '</span>' : '') + bringHtml(item) + '</div>' +
           (item.description ? '<div class="it-desc">' + esc(item.description) + '</div>' : '') +
           ((!inherit && item.body) || item.location || item.remarks ? '<div class="it-rem">' + (!inherit && item.body ? '<span class="it-own-chip"><i class="dot-c"></i>' + esc(item.body) + '</span>' : '') + (item.location ? '<span class="rem-loc">' + esc(item.location) + '</span> ' : '') + esc(item.remarks || '') + '</div>' : '') + '</div></div>' +
           '<div class="it-qty">' + qtyHtml(item) + '</div></div>';
@@ -3331,6 +3409,31 @@
         const ra = (locMap[a] ? locMap[a].room : by[a].room) || '', rb = (locMap[b] ? locMap[b].room : by[b].room) || '';
         return cmpAZ(ra, rb) || (rank(a) - rank(b)) || cmpAZ(nameKey(a), nameKey(b));
       }).map(function (c) { return by[c]; });
+    }
+    // A short slide + fade when a card opens or closes. The list is rebuilt on every change, so this animates the
+    // old contents out before the rebuild (closing) or the new contents in after it (opening).
+    function foldEls(code) {
+      const card = el('inventoryList').querySelector('.grp-card[data-gdrop="' + String(code).replace(/"/g, '') + '"]');
+      if (!card) return [];
+      const par = card.parentElement, out = [];
+      if (par.classList.contains('pcard')) { const b = card.nextElementSibling; if (b && b.classList.contains('pc-body')) out.push(b); }
+      else for (let n = card.nextElementSibling; n; n = n.nextElementSibling) out.push(n);
+      return out;
+    }
+    function foldAnim(code, opening, done) {
+      const els = foldEls(code);
+      const still = !els.length || !els[0].animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+      if (still) { if (done) done(); return; }
+      let left = els.length;
+      els.forEach(function (n) {
+        const h = n.getBoundingClientRect().height;
+        n.style.overflow = 'hidden';
+        const a = n.animate(opening
+          ? [{ height: '0px', opacity: 0 }, { height: h + 'px', opacity: 1 }]
+          : [{ height: h + 'px', opacity: 1 }, { height: '0px', opacity: 0 }], { duration: 180, easing: 'cubic-bezier(.2,.7,.3,1)' });
+        const fin = function () { n.style.overflow = ''; if (--left === 0 && done) done(); };
+        a.onfinish = fin; a.oncancel = fin;
+      });
     }
     function grpHidden(g) { return g.real && ancestorsOf(locMap[g.code]).some(function (a) { return grpCollapsed.has(a.code); }); }
     // a shelf called "Cabinet Middle Shelf" inside "Cabinet" is shown as "Middle Shelf"
@@ -3491,7 +3594,7 @@
         chain = chain.then(function () {
           const it = masterData.find(function (i) { return i.name === k.name && i.body === k.body && i.room === k.room; });
           if (!it) return null;
-          return apiWrite('UPDATE_ITEM', { rowIndex: it.rowIndex, itemData: { name: it.name, qty: it.qty, body: it.body, room: it.room, location: it.location || '', locCode: '', remarks: it.remarks || '', description: it.description || '', inRoom: true, expected: { body: it.body, name: it.name, room: it.room } } }, newRequestId()).then(function (p) { setData(p); writeCache(p); });
+          return apiWrite('UPDATE_ITEM', { rowIndex: it.rowIndex, itemData: { name: it.name, qty: it.qty, body: it.body, room: it.room, location: it.location || '', locCode: '', remarks: it.remarks || '', description: it.description || '', inRoom: true, expected: { body: it.body, name: it.name, room: it.room } }, slim: true }, newRequestId()).then(function (p) { applyWrite(p); writeCache(p); });
         });
       });
       chain.then(function () {
@@ -3587,7 +3690,7 @@
       };
       list.addEventListener('pointerdown', function (e) {
         if (e.button > 0 || isStale) return;
-        if (e.target.closest('[data-act],[data-qin],[data-selbox],[data-selall],[data-selgrp],[data-grptog],input,button,select,a')) return;
+        if (e.target.closest('[data-bring],[data-act],[data-qin],[data-selbox],[data-selall],[data-selgrp],[data-grptog],input,button,select,a')) return;
         const row = e.target.closest('.it-row[data-row]'); if (!row) return;
         const r = Number(row.getAttribute('data-row')); const it = itemAt(r);
         if (!it || !it.canEdit) return;
@@ -3630,13 +3733,19 @@
       const before = items.map(function (it) { return { rowIndex: it.rowIndex, loc: it.locCode || '' }; });
       const destName = (locMap[dest] && locMap[dest].name) || ((masterData.find(function (i) { return i.code === dest; }) || {}).name) || 'the container';
       const payload = items.map(function (it) { return { rowIndex: it.rowIndex, expected: { body: it.body, name: it.name, room: it.room } }; });
-      spinOn();
-      apiWrite('ASSIGN_ITEMS', { code: dest, items: payload }, newRequestId()).then(function (p) {
-        spinOff();
-        setData(p); renderList(); writeCache(p); selected.clear(); updateSelBar(); refreshPlacesViews();
-        toast(items.length + (items.length === 1 ? ' item' : ' items') + ' moved to ' + destName, 'Undo', function () { undoDrop(before); });
- }).catch(function (err) {
-        spinOff();
+      // the move shows at once; the server catches up behind it (it answers with the whole inventory, which is slow). If it refuses, everything goes back.
+      const snap = items.map(function (it) { return { it: it, locCode: it.locCode, room: it.room, inRoom: it.inRoom }; });
+      const destRoom = locMap[dest] && locMap[dest].room;
+      items.forEach(function (it) { it.locCode = dest; it.inRoom = false; if (destRoom) it.room = destRoom; });
+      selected.clear(); updateSelBar(); renderList(); refreshPlacesViews();
+      const n = items.length, label = n + (n === 1 ? ' item' : ' items');
+      toast('Moving ' + label + ' to ' + destName + '\u2026');
+      apiWrite('ASSIGN_ITEMS', { code: dest, items: payload, slim: slimOk(payload) }, newRequestId()).then(function (p) {
+        applyWrite(p); renderList(); writeCache(p); refreshPlacesViews();
+        toast(label + ' moved to ' + destName, 'Undo', function () { undoDrop(before); });
+      }).catch(function (err) {
+        snap.forEach(function (x) { x.it.locCode = x.locCode; x.it.room = x.room; x.it.inRoom = x.inRoom; });
+        renderList(); refreshPlacesViews();
         if (err && err.code === 'AUTH') { clearToken(); toast('Your sign-in has expired. Sign in again, then retry.'); loadData(); }
         else toast("Couldn't move: " + ((err && err.message) || 'please try again.'));
       });
@@ -3644,16 +3753,19 @@
     function undoDrop(before) {
       const by = {};
       before.forEach(function (b) { (by[b.loc] = by[b.loc] || []).push(b); });
-      spinOn();
+      const lists = {};   // what the server expects to find, taken before the screen is changed
+      Object.keys(by).forEach(function (c) { lists[c] = by[c].map(function (b) { const it = itemAt(b.rowIndex) || {}; return { rowIndex: b.rowIndex, expected: { body: it.body, name: it.name, room: it.room } }; }); });
+      before.forEach(function (b) { const it = itemAt(b.rowIndex); if (it) { it.locCode = b.loc; it.inRoom = false; const l = locMap[b.loc]; if (l) it.room = l.room; } });
+      renderList(); refreshPlacesViews();
       let chain = Promise.resolve(), last = null;
       Object.keys(by).forEach(function (c) {
         chain = chain.then(function () {
-          const list = by[c].map(function (b) { const it = itemAt(b.rowIndex) || {}; return { rowIndex: b.rowIndex, expected: { body: it.body, name: it.name, room: it.room } }; });
-          return apiWrite('ASSIGN_ITEMS', { code: c, items: list }, newRequestId()).then(function (p) { last = p; });
+          const list = lists[c];
+          return apiWrite('ASSIGN_ITEMS', { code: c, items: list, slim: slimOk(list) }, newRequestId()).then(function (p) { last = p; applyWrite(p); });
         });
       });
-      chain.then(function () { spinOff(); if (last) { setData(last); renderList(); writeCache(last); refreshPlacesViews(); } toast('Moved back.'); })
-        .catch(function (err) { spinOff(); toast("Couldn't undo: " + ((err && err.message) || 'please try again.')); loadData(); });
+      chain.then(function () { if (last) { renderList(); writeCache(last); refreshPlacesViews(); } toast('Moved back.'); })
+        .catch(function (err) { toast("Couldn't undo: " + ((err && err.message) || 'please try again.')); loadData(); });
     }
     function rowActivated(rowIndex, ev) {
       if (selected.size) { toggleSelected(rowIndex, ev && ev.shiftKey); return; }
@@ -3742,6 +3854,7 @@
       let can = 0; selected.forEach(function (v, k) { const it = itemAt(k); if (it && it.canEdit && !isStale) can++; });
       el('selDelBtn').disabled = can === 0;
       el('selTblBtn').disabled = can === 0;
+      el('selMarkBtn').disabled = can === 0;
       const one = n === 1 ? itemAt(Array.from(selected.keys())[0]) : null;
       el('selDupBtn').style.display = (one && !isStale && (permittedBodies.length > 0 || governedRooms.length > 0)) ? '' : 'none';
     }
@@ -3983,8 +4096,8 @@
         if (n >= ok.length) return Promise.resolve();
         const it = ok[n];
         btn.textContent = 'Deleting ' + (n + 1) + '/' + ok.length + '…';
-        return apiWrite('DELETE_ITEM', { rowIndex: it.rowIndex, expected: { body: it.body, name: it.name, room: it.room } }, newRequestId())
-          .then(function (p) { last = p; n++; return step(); });
+        return apiWrite('DELETE_ITEM', { rowIndex: it.rowIndex, expected: { body: it.body, name: it.name, room: it.room }, slim: true }, newRequestId())
+          .then(function (p) { last = p; applyWrite(p); n++; return step(); });
       };
       step().then(function () {
         toast(n === 1 ? "Item deleted" : n + " items deleted");
@@ -3995,7 +4108,7 @@
         btn.textContent = 'Delete';
         selected.clear();
         selectMode = false;
-        if (last) { setData(last); writeCache(last); renderList(); } else loadData();
+        if (last) { writeCache(last); renderList(); } else loadData();
         updateSelBar();
       });
     }
@@ -4624,8 +4737,8 @@
       mvRows.forEach(function (r) { const it = itemAt(r); if (it) items.push({ rowIndex: r, expected: { body: it.body, name: it.name, room: it.room } }); });
       const n = items.length, dest = mvDest, destName = dest ? (locMap[dest] && locMap[dest].name) || 'the container' : '';
       el('moveSave').disabled = true; el('moveSave').textContent = 'Moving…';
-      apiWrite('ASSIGN_ITEMS', { code: dest, items: items }, mvReq).then(function (p) {
-        setData(p); renderList(); writeCache(p);
+      apiWrite('ASSIGN_ITEMS', { code: dest, items: items, slim: slimOk(items) }, mvReq).then(function (p) {
+        applyWrite(p); renderList(); writeCache(p);
         detSel = new Set(); selected.clear(); updateSelBar();
         closeMove(); refreshPlacesViews(); renderDetail();
         toast(n + (n === 1 ? ' item' : ' items') + (dest ? ' moved to ' + destName + (locMap[dest] && locMap[dest].room ? ' (' + locMap[dest].room + ')' : '') : ' taken out of storage'));
@@ -5524,14 +5637,14 @@
         let call;
         if (row.kind === 'item') {
           const d = teItemPayload(saved, false); d.photoBase64 = b64; d.expected = { body: row.orig.body, name: row.orig.name, room: row.orig.room };
-          call = apiWrite('UPDATE_ITEM', { rowIndex: row.key, itemData: d });
+          call = apiWrite('UPDATE_ITEM', { rowIndex: row.key, itemData: d, slim: true });
         } else {
           const loc = teLocPayload(saved); loc.photoBase64 = b64; loc.fixture = !!row.fx; loc.icon = row.orig.icon || ''; loc.isNew = false;
           if (loc.counted) loc.qty = Math.max(1, Number(row.orig.qty) || 1);
           call = apiWrite('SAVE_LOCATION', { location: loc });
         }
         call.then(function (p) {
-          setData(p); writeCache(p);
+          applyWrite(p); writeCache(p);
           const it = row.kind === 'item' ? masterData.find(function (x) { return x.rowIndex === row.key; }) : masterData.find(function (x) { return x.code === row.code; });
           row.photo = it ? exPhoto(it) : row.photo; el('teErr').style.display = 'none';
           teRefreshCell(teUpRow, TE_CI.photo); toast('Photo saved');
@@ -6013,9 +6126,10 @@
         deletes: delItems.map(function (r) { return { rowIndex: r.key, expected: { body: r.orig.body, name: r.orig.name, room: r.orig.room } }; }),
         delPlaces: delPlaces.map(function (r) { return r.code; })
       };
+      payload.slim = true;
       apiWrite('BULK_EDIT', payload, teReq).then(function (p) {
         teReq = null;
-        setData(p); writeCache(p);
+        applyWrite(p); writeCache(p);
         teRows = []; teAll = [];
         tePanel(false);
         el('teSave').textContent = 'Save changes';
@@ -6460,8 +6574,8 @@
       assignSel.forEach(function (r) { const it = itemAt(r); if (it) items.push({ rowIndex: r, expected: { body: it.body, name: it.name, room: it.room } }); });
       el('assignSave').disabled = true; el('assignSave').textContent = 'Adding…';
       const n = items.length;
-      apiWrite('ASSIGN_ITEMS', { code: assignCode, items: items }, assignReq).then(function (p) {
-        setData(p); renderList(); writeCache(p);
+      apiWrite('ASSIGN_ITEMS', { code: assignCode, items: items, slim: slimOk(items) }, assignReq).then(function (p) {
+        applyWrite(p); renderList(); writeCache(p);
         closeAssign(); refreshPlacesViews(); toast(n + (n === 1 ? ' item added' : ' items added'));
       }).catch(function (err) {
         el('assignSave').disabled = false; renderAssign();
@@ -7050,9 +7164,9 @@
         let call;
         if (rowIndex) {
           itemData.expected = currentExpected;
-          call = apiWrite('UPDATE_ITEM', { rowIndex: parseInt(rowIndex, 10), itemData: itemData });
+          call = apiWrite('UPDATE_ITEM', { rowIndex: parseInt(rowIndex, 10), itemData: itemData, slim: true });
         } else {
-          call = apiWrite('ADD_ITEM', { itemData: itemData });
+          call = apiWrite('ADD_ITEM', { itemData: itemData, slim: true });
         }
         const doneMsg = rowIndex ? "Item updated" : "Item added";
         const again = (!rowIndex && addRun) ? addRun.code : null;
@@ -7096,7 +7210,7 @@
       el('deleteBtn').disabled = true;
       el('saveBtn').disabled = true;
 
-      apiWrite('DELETE_ITEM', { rowIndex: parseInt(rowIndex, 10), expected: currentExpected })
+      apiWrite('DELETE_ITEM', { rowIndex: parseInt(rowIndex, 10), expected: currentExpected, slim: true })
         .then(function (p) { actionComplete(p, "Item deleted"); })
         .catch(function (err) { actionError(err, deleteItemConfirmed); });
     }
@@ -7105,7 +7219,7 @@
     function actionComplete(updatedPayload, msg) {
       currentRequestId = null;
       toast(updatedPayload && updatedPayload.duplicate ? "Already saved. No duplicate was created." : (msg || "Done"));
-      setData(updatedPayload);
+      applyWrite(updatedPayload);
       renderList();
       closeModal();
       resetButtons();
