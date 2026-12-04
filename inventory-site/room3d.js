@@ -104,7 +104,8 @@
         const owner = ctx.colourOf(l) || '#cfc7cf';
         let kind = 'cab';
         if (/\b(pillar|column)\b/i.test(nm)) kind = 'pillar';
-        else if (ic === 'sofa') kind = 'sofa'; else if (ic === 'fridge') kind = 'fridge'; else if (ic === 'tv') kind = 'tv';
+        else if (/hammock/i.test(nm)) kind = 'hammock';
+        else if (ic === 'sofa') kind = /l[- ]?shaped|corner sofa|chaise/i.test(nm) ? 'lsofa' : 'sofa'; else if (ic === 'fridge') kind = 'fridge'; else if (ic === 'tv') kind = 'tv';
         else if (ic === 'shelf') kind = 'shelf';
         else if (ic === 'game') kind = /pool|billiard/i.test(nm) ? 'pool' : 'foos';
         else if (/cue/i.test(nm)) kind = 'rack';
@@ -112,7 +113,7 @@
         else if (ic === 'table' || /\btable\b|\bdesk\b/i.test(nm)) kind = 'table';
         else if (!l.stack && !explicit && ic !== 'cabinet' && ic !== 'locker') kind = 'block';
         if (!explicit) {   // nothing recorded about height: a sensible one for what it is
-          const def = { pillar: [0, H], sofa: [0, 0.85], fridge: [0, 1.8], tv: [1.2, 1.9], shelf: [0, 1.5], pool: [0, 0.8], foos: [0, 0.9], rack: [0, 1.0], top: [0.87, 0.91], table: [0, 0.75], cab: [0, 0.87], block: [0, 0.6] }[kind];
+          const def = { pillar: [0, H], sofa: [0, 0.85], lsofa: [0, 0.85], hammock: [0, 0.95], fridge: [0, 1.8], tv: [1.2, 1.9], shelf: [0, 1.5], pool: [0, 0.8], foos: [0, 0.9], rack: [0, 1.0], top: [0.87, 0.91], table: [0, 0.75], cab: [0, 0.87], block: [0, 0.6] }[kind];
           y = def.slice();
         }
         const h = y[1] - y[0];
@@ -141,10 +142,50 @@
           const tp = box(r, y, mat('#fbfbfb', { roughness: 0.45 })); main(tp, '#fbfbfb');
           const bs = box([r[0] + 0.55, r[1] + 0.25, r[0] + 1.5, r[1] + 0.8], [y[1] - 0.004, y[1] + 0.004], mat('#6d7077', { metalness: 0.5, roughness: 0.4 })); bs.castShadow = false; g.add(bs);
           const tap = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.28, 8), mat('#c9ccd2', { metalness: 0.8, roughness: 0.25 })); tap.position.set(r[0] + 1.0, y[1] + 0.14, r[1] + 0.1); g.add(tap);
-        } else if (kind === 'sofa') {
-          const base = box(r, [y[0], y[0] + 0.42], mat('#5d5e66')); main(base, '#5d5e66');
-          const seat = box([r[0] + 0.03, r[1] + 0.3, r[2] - 0.03, r[3] - 0.02], [y[0] + 0.42, y[0] + 0.55], mat('#76777f')); main(seat, '#76777f');
-          const back = box([r[0], r[1], r[2], r[1] + 0.28], [y[0] + 0.42, y[1]], mat('#6a6b73')); main(back, '#6a6b73');
+        } else if (kind === 'sofa' || kind === 'lsofa') {
+          // The back sits against the nearest wall (within 0.6 m), else the north side as before; "facing east" etc. in the name overrides.
+          const fm = /facing (north|east|south|west)/i.exec(nm);
+          let bk = 'N';
+          if (fm) bk = { north: 'S', east: 'W', south: 'N', west: 'E' }[fm[1].toLowerCase()];
+          else { const dw = [['W', r[0]], ['E', W - r[2]], ['N', r[1]], ['S', D - r[3]]]; let bw = dw[2]; dw.forEach(function (c) { if (c[1] < bw[1] - 1e-9) bw = c; }); if (bw[1] <= 0.6) bk = bw[0]; else if (d > w * 1.2) bk = (r[0] + r[2]) / 2 > W / 2 ? 'W' : 'E'; }
+          const ns = bk === 'N' || bk === 'S', L = ns ? w : d, Dp = ns ? d : w;
+          function lr(a0, a1, b0, b1) {   // a runs along the back, b out from it
+            return bk === 'N' ? [r[0] + a0, r[1] + b0, r[0] + a1, r[1] + b1] : bk === 'S' ? [r[0] + a0, r[3] - b1, r[0] + a1, r[3] - b0] :
+                   bk === 'W' ? [r[0] + b0, r[1] + a0, r[0] + b1, r[1] + a1] : [r[2] - b1, r[1] + a0, r[2] - b0, r[1] + a1];
+          }
+          const leather = (/leather/i.test(nm) || (kind === 'sofa' && /black (couch|sofa)/i.test(nm))), fabric = kind === 'lsofa' || /fabric|dark/i.test(nm);
+          const pal = leather ? { fr: '#1b1b1e', arm: '#212125', cu: '#2b2b30' } : fabric ? { fr: '#2d2e33', arm: '#35363c', cu: '#3f4047' } : { fr: '#5d5e66', arm: '#686972', cu: '#76777f' };
+          const mo = leather ? { roughness: 0.32, metalness: 0.05 } : { roughness: 0.9 };
+          function part(rc, a, b, col) { const me = box(rc, [y[0] + a, y[0] + b], mat(col, mo)); main(me, col); return me; }
+          const top = Math.min(0.85, y[1] - y[0]), am = Math.min(0.15, L * 0.12), seatD = kind === 'lsofa' ? Math.min(0.95, Dp * 0.55) : Dp;
+          const chW = kind === 'lsofa' ? Math.min(0.95, L * 0.42) : 0, chMax = bk === 'N' || bk === 'E';   // the chaise is on the sitter's left
+          const c0 = chMax ? L - chW : 0, c1 = chMax ? L : chW;
+          part(lr(0, L, 0, seatD), 0.06, 0.3, pal.fr);                                     // base
+          if (chW) part(lr(c0, c1, seatD, Dp), 0.06, 0.3, pal.fr);                            // chaise base
+          part(lr(0, L, 0, 0.2), 0.3, top, pal.fr);                                         // back frame
+          if (!chW) { part(lr(0, am, 0, seatD), 0.3, 0.62, pal.arm); part(lr(L - am, L, 0, seatD), 0.3, 0.62, pal.arm); }   // arms (a chaise sofa has one, at the far end)
+          else part(lr(chMax ? 0 : L - am, chMax ? am : L, 0, seatD), 0.3, 0.62, pal.arm);
+          const s0 = (chW && !chMax) ? chW : am, s1 = (chW && chMax) ? L - chW : L - am, run = s1 - s0, n = Math.max(1, Math.round(run / 0.7)), cw = run / n;
+          for (let q = 0; q < n; q++) {
+            const u0 = s0 + q * cw + 0.006, u1 = s0 + (q + 1) * cw - 0.006;
+            part(lr(u0, u1, 0.2, seatD), 0.3, 0.45, pal.cu);                                   // seat cushion
+            part(lr(u0, u1, 0.17, 0.36), 0.45, top - 0.03, pal.cu);                            // back cushion
+          }
+          if (chW) { part(lr(c0 + 0.006, c1 - 0.006, seatD, Dp), 0.3, 0.45, pal.cu); part(lr(c0 + 0.006, c1 - 0.006, 0.2, seatD), 0.3, 0.45, pal.cu); part(lr(c0 + 0.006, c1 - 0.006, 0.17, 0.36), 0.45, top - 0.03, pal.cu); }
+        } else if (kind === 'hammock') {
+          const ax = w >= d, Lh = ax ? w : d, Sh = ax ? d : w, cc = ax ? cz : cx, c0 = ax ? r[0] : r[1];
+          function hp(u0, u1, v0, v1, a, b, col) { const rc = ax ? [c0 + u0, cc + v0, c0 + u1, cc + v1] : [cc + v0, c0 + u0, cc + v1, c0 + u1]; const me = box(rc, [a, b], mat(col, { roughness: 0.8 })); main(me, col); return me; }
+          const wc = Math.min(0.7, Sh * 0.8) / 2;
+          hp(0.02, 0.07, -Sh / 2 + 0.02, Sh / 2 - 0.02, 0, 0.04, '#e6e3dc');                     // end feet
+          hp(Lh - 0.07, Lh - 0.02, -Sh / 2 + 0.02, Sh / 2 - 0.02, 0, 0.04, '#e6e3dc');
+          hp(0.02, 0.07, -0.025, 0.025, 0, 0.95, '#e6e3dc'); hp(Lh - 0.07, Lh - 0.02, -0.025, 0.025, 0, 0.95, '#e6e3dc');   // end posts
+          hp(0.07, Lh - 0.07, -0.015, 0.015, 0.04, 0.06, '#e6e3dc');                              // base rail
+          const nseg = 10;
+          for (let q = 0; q < nseg; q++) {
+            const t = (q + 0.5) / nseg, sag = 4 * t * (1 - t), yc = 0.92 - 0.5 * sag, u0 = 0.07 + (Lh - 0.14) * q / nseg, u1 = 0.07 + (Lh - 0.14) * (q + 1) / nseg + 0.01;
+            hp(u0, u1, -wc, wc, yc - 0.025, yc + 0.02, '#d8cdb6');
+          }
+          hp(0.14, 0.5, -wc * 0.7, wc * 0.7, 0.62, 0.7, '#8c8c93');                               // pillow
         } else if (kind === 'pillar' || kind === 'block') { main(box(r, y, mat(kind === 'pillar' ? '#ece8e2' : '#e0dbd3')), kind === 'pillar' ? '#ece8e2' : '#e0dbd3'); }
         else if (kind === 'shelf') {
           const wood = /brown|wood|birch/i.test(nm), col = wood ? '#d9bf8f' : '#c9c6ca', rows = wood ? 4 : 5, t = 0.018, mt = mat(col), cols = wood ? 4 : 1;
@@ -163,9 +204,11 @@
           [[r[0] + 0.1, r[1] + 0.1], [r[2] - 0.1, r[1] + 0.1], [r[0] + 0.1, r[3] - 0.1], [r[2] - 0.1, r[3] - 0.1]].forEach(function (p) { const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 0.32, 10), mat('#b9bcc2')); lg.position.set(p[0], 0.16, p[1]); lg.castShadow = true; g.add(lg); });
           if (kind === 'foos') for (let k = 0; k < 6; k++) { const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, w + 0.5, 6), mat('#cfd2d6', { metalness: 0.8, roughness: 0.3 })); rod.rotation.z = Math.PI / 2; rod.position.set(cx, y[1] + 0.02, r[1] + 0.1 + k * (d - 0.2) / 5); g.add(rod); }
         } else if (kind === 'table') {
-          const wood = /brown|wood/i.test(nm), topC = wood ? '#9a5f33' : '#f6f4f1';
-          main(box(r, [0.72, 0.75], mat(topC)), topC);
-          [[r[0] + 0.05, r[1] + 0.05], [r[2] - 0.05, r[1] + 0.05], [r[0] + 0.05, r[3] - 0.05], [r[2] - 0.05, r[3] - 0.05]].forEach(function (p) { g.add(box([p[0] - 0.025, p[1] - 0.025, p[0] + 0.025, p[1] + 0.025], [0, 0.72], mat(wood ? '#1c1c20' : '#d8d4d0'))); });
+          const dark = /brown/i.test(nm), oak = !dark && /oak|wood/i.test(nm), topC = dark ? '#9a5f33' : oak ? '#bb8c58' : '#f6f4f1', legC = dark ? '#1c1c20' : oak ? '#a87a49' : '#d8d4d0';
+          const th = Math.max(0.3, Math.min(0.75, y[1])), tt = oak || dark ? 0.04 : 0.03, lg = oak ? 0.06 : 0.05;
+          main(box(r, [th - tt, th], mat(topC, { roughness: oak ? 0.6 : 0.5 })), topC);
+          [[r[0] + lg / 2 + 0.02, r[1] + lg / 2 + 0.02], [r[2] - lg / 2 - 0.02, r[1] + lg / 2 + 0.02], [r[0] + lg / 2 + 0.02, r[3] - lg / 2 - 0.02], [r[2] - lg / 2 - 0.02, r[3] - lg / 2 - 0.02]].forEach(function (p) { g.add(box([p[0] - lg / 2, p[1] - lg / 2, p[0] + lg / 2, p[1] + lg / 2], [0, th - tt], mat(legC))); });
+          if (oak && th < 0.6) main(box([r[0] + 0.05, r[1] + 0.05, r[2] - 0.05, r[3] - 0.05], [0.1, 0.125], mat(topC, { roughness: 0.6 })), topC);   // lower shelf of a coffee table
         } else if (kind === 'tv') { main(box(r, y, mat('#0d0d10', { roughness: 0.3 })), '#0d0d10'); }
         g.userData.loc = l; g.userData.owner = owner; scene.add(g); groups.push({ g: g, l: l, root: (ctx.rootOf ? ctx.rootOf(l) : l) || l, mains: mains, owner: owner, r: r });
       });

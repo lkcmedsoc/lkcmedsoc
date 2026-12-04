@@ -154,6 +154,15 @@
     #roomMapSel { display: none !important; }
     /* scrolled past the model: it shrinks to a minimap in the corner. Not interactive; it only shows where the ticked things are. */
     #room3dSlot { grid-column: 1 / -1; }
+    #room3dBox { position: relative; }
+    .r3-gap { position: absolute; left: 10px; top: 10px; z-index: 6; width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 2px solid #fff; background: #d97706; color: #fff; font: 800 15px/1 inherit; display: grid; place-items: center; cursor: pointer; box-shadow: 0 2px 8px rgba(20,6,30,.35); }
+    .r3-gap[hidden], .r3-gaplist[hidden] { display: none; }
+    .r3-gap::after { content: attr(data-n); position: absolute; left: 20px; top: -6px; min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--ink, #2b0a3e); color: #fff; font: 700 10px/16px inherit; text-align: center; }
+    .r3-gaplist { position: absolute; left: 10px; top: 44px; z-index: 6; width: min(300px, calc(100% - 20px)); max-height: 60%; overflow: auto; background: var(--sheet, #fff); border: 1px solid var(--line-2); border-radius: 12px; padding: 10px 12px; box-shadow: 0 8px 24px rgba(43,10,62,.3); }
+    .r3-gaplist .loc-h { margin: 0 0 6px; } .r3-gaplist .hint { margin: 0 0 8px; }
+    .r3-gaplist .chip { margin: 0 6px 6px 0; }
+    #room3dBox.mini .r3-gap, #room3dBox.mini .r3-gaplist { display: none !important; }
+    #room3dBox { position: relative; }
     #room3dBox.mini { position: fixed; right: 8px; top: var(--mini-t, 120px); width: min(150px, 38vw); z-index: 120; pointer-events: auto; cursor: pointer; border-radius: 8px; box-shadow: 0 6px 20px rgba(20,6,30,.35); background: var(--card); }
     #room3dBox.mini .r3-bar, #room3dBox.mini .rm-wall-cap, #room3dBox.mini .r3-tip { display: none !important; }
     #room3dBox.mini .r3-stage { height: calc(min(150px, 38vw) * .8); min-height: 0; border-radius: 8px; border: 2px solid var(--link); }
@@ -1188,6 +1197,8 @@
       <div id="roomMapNote" class="hint" style="margin:0 0 8px;"></div>
         <div id="room3dSlot"><div id="room3dBox" class="rm-wallbox" style="display:none;">
             <div id="r3Host" class="r3-host"></div>
+            <button type="button" id="r3Gap" class="r3-gap" hidden aria-expanded="false" aria-controls="r3GapList" onclick="toggleGap()"><span aria-hidden="true">!</span><span class="sr-only" id="r3GapLbl"></span></button>
+            <div id="r3GapList" class="r3-gaplist" hidden role="region" aria-label="Not on the 3D model yet"></div>
             <div id="r3Cap" class="rm-wall-cap" aria-live="polite"><span class="cap-mouse">Drag to turn. </span><span class="cap-touch">Two fingers: pinch to zoom, drag to turn. One finger scrolls. </span>Tap a cupboard to show only its items.</div>
         </div></div>
 
@@ -1441,6 +1452,12 @@
       </div>
       <div class="act-tools">
         <div class="hint" id="moveHint" style="margin:0 0 8px;"></div>
+        <div id="moveQtyRow" style="display:none;align-items:center;gap:10px;margin:0 0 10px;font-size:14px;">
+          <span class="grow" id="moveQtyLbl">How many?</span>
+          <button type="button" class="qbtn" aria-label="Fewer" onclick="mvStep(-1)">−</button>
+          <input type="number" id="moveQty" min="1" inputmode="numeric" style="width:64px;text-align:center;" oninput="mvQtyIn()" aria-label="How many to move">
+          <button type="button" class="qbtn" aria-label="More" onclick="mvStep(1)">+</button>
+        </div>
         <input type="search" id="moveSearch" placeholder="Search containers" aria-label="Search containers" oninput="renderMove()" autocomplete="off">
       </div>
       <div class="modal-scroll" style="flex:1;"><div id="moveBody"></div></div>
@@ -4681,7 +4698,7 @@
       openModal(null, curLoc);
     }
     // ---------- move items (one or many) to a container, or out of storage ----------
-    let mvOutOnly = false, mvRows = [], mvRoom = '', mvMixed = false, mvDest = null, mvReq = null, mvNewRoom = '';
+    let mvQty = 0, mvOutOnly = false, mvRows = [], mvRoom = '', mvMixed = false, mvDest = null, mvReq = null, mvNewRoom = '';
     let pendingMove = null;   // items waiting while the person makes a new container on the map
 
     // ---------- a small map of one room for choosing where something goes (Move, "Where is it kept?", "Sits inside") ----------
@@ -4697,31 +4714,32 @@
       el('moveHint').textContent = mvOutOnly ? 'Some of these belong to other bodies. You can take them out of storage here, but only their owners can move them elsewhere.' : 'Choosing a place in another room moves the items to that room too.';
       el('moveSearch').value = '';
       el('moveSave').disabled = true; el('moveSave').textContent = 'Move here';
+      const one = items.length === 1 && items[0].qty > 1 && !(items[0].code && locMap[items[0].code]) ? items[0] : null;
+      mvQty = one ? one.qty : 0;
+      el('moveQtyRow').style.display = one ? 'flex' : 'none';
+      if (one) { el('moveQty').max = one.qty; el('moveQty').value = one.qty; el('moveQtyLbl').textContent = 'How many of the ' + one.qty + '?'; }
       renderMove();
       el('moveModal').style.display = 'flex';
     }
+    function mvQtyIn() { const it = itemAt(mvRows[0]); if (!it) return; const v = Math.max(1, Math.min(it.qty, Math.floor(Number(el('moveQty').value) || 1))); mvQty = v; }
+    function mvStep(d) { const it = itemAt(mvRows[0]); if (!it) return; mvQty = Math.max(1, Math.min(it.qty, (mvQty || it.qty) + d)); el('moveQty').value = mvQty; }
     function closeMove() { el('moveModal').style.display = 'none'; mvRows = []; }
     function renderMove() {
       const q = el('moveSearch').value.trim().toLowerCase();
       const items = mvRows.map(itemAt).filter(Boolean);
       const allIn = function (code) { return items.length && items.every(function (i) { return (i.locCode || '') === code; }); };
       const row = function (code, label, sub, indent) {
-        const here = allIn(code);
+        const here = code.indexOf('@room:') === 0 ? (items.length && items.every(function (i) { return i.inRoom && i.room === code.slice(6); })) : allIn(code);
         return '<label class="loc-row" style="gap:12px;' + (indent ? 'padding-left:28px;' : '') + (here ? 'opacity:.5;' : '') + '"><input type="radio" name="mvDest" data-mv="' + esc(code) + '"' + (mvDest === code ? ' checked' : '') + (here ? ' disabled' : '') + ' style="width:20px;height:20px;"><div class="grow"><div class="loc-name">' + (indent ? '↳ ' : '') + esc(label) + '</div>' + (sub || here ? '<div class="loc-sub">' + esc(here ? 'already here' : sub) + '</div>' : '') + '</div></label>';
       };
       let h = '';
-      const mine = (permissions && permissions.managedRooms) || [];
-      if (!isStale && mine.length && !mvOutOnly) {
-        if (!mvNewRoom || mine.indexOf(mvNewRoom) < 0) mvNewRoom = mine.indexOf(mvRoom) > -1 ? mvRoom : mine[0];
-        h += '<div class="loc-row" style="gap:8px;flex-wrap:wrap;"><button type="button" class="loc-mini" data-mvnew="1">+ New container</button>' +
-          (mine.length > 1 ? '<span class="hint" style="margin:0;">in</span><select id="mvNewRoom" aria-label="Room for the new container" style="width:auto;min-height:34px;">' + mine.map(function (r) { return '<option value="' + esc(r) + '"' + (r === mvNewRoom ? ' selected' : '') + '>' + esc(r) + '</option>'; }).join('') + '</select>' : '<span class="hint" style="margin:0;">in ' + esc(mine[0]) + '</span>') + '</div>';
-      }
+      const mine = (permissions && permissions.managedRooms) || [];   // rooms this person governs: they may put things directly in the room
       if (mvOutOnly && (!q || 'take out of storage'.indexOf(q) > -1)) h += row('', 'Take out of storage', 'Stays in its room until its owners say where it goes', false);
       const match = function (l) { return !q || (l.name || '').toLowerCase().indexOf(q) > -1 || (l.room || '').toLowerCase().indexOf(q) > -1; };
       const rooms = mvOutOnly ? [] : uniq(locations.filter(function (l) { return l.kind !== 'none'; }).map(function (l) { return l.room; })).sort(function (a, b) { return (a === mvRoom ? -1 : b === mvRoom ? 1 : a.localeCompare(b)); });
       rooms.forEach(function (room) {
         const inRoom = locations.filter(function (l) { return l.room === room && l.kind !== 'none'; });
-        let part = '';
+        let part = (!isStale && !mvOutOnly && mine.indexOf(room) > -1 && (!q || 'directly in the room'.indexOf(q) > -1 || room.toLowerCase().indexOf(q) > -1)) ? row('@room:' + room, 'Directly in the room', 'Stands on its own, not inside anything', false) : '';
         inRoom.filter(function (l) { return !l.inside; }).sort(byName).forEach(function (t) {
           if (match(t) && t.canPlace) part += row(t.code, t.name, holderText(t), false);
           descTree(t.code).forEach(function (d) { const b = d.loc; if (b.kind !== 'none' && b.canPlace && (match(b) || match(t))) part += row(b.code, (d.depth > 1 ? '↳ '.repeat(1) : '') + b.name, 'in ' + (locMap[b.inside] ? locMap[b.inside].name : t.name), true); });
@@ -4735,13 +4753,23 @@
       if (!getValidToken()) { askSignIn(saveMove); return; }
       const items = [];
       mvRows.forEach(function (r) { const it = itemAt(r); if (it) items.push({ rowIndex: r, expected: { body: it.body, name: it.name, room: it.room } }); });
-      const n = items.length, dest = mvDest, destName = dest ? (locMap[dest] && locMap[dest].name) || 'the container' : '';
+      const n = items.length, dest = mvDest, toRoom = dest.indexOf('@room:') === 0 ? dest.slice(6) : '', destName = toRoom ? 'the room' : dest ? (locMap[dest] && locMap[dest].name) || 'the container' : '';
       el('moveSave').disabled = true; el('moveSave').textContent = 'Moving…';
-      apiWrite('ASSIGN_ITEMS', { code: dest, items: items, slim: slimOk(items) }, mvReq).then(function (p) {
+      const partQty = (!toRoom && dest && items.length === 1 && mvQty > 0 && mvQty < (itemAt(items[0].rowIndex) || { qty: 0 }).qty) ? mvQty : 0;
+      let call;
+      if (toRoom) {   // stands directly in the room: one saved change per item, all in one request
+        const rows = items.map(function (x) { const it = itemAt(x.rowIndex); return { rowIndex: x.rowIndex, expected: x.expected, itemData: { name: it.name, qty: it.qty, body: it.body, room: toRoom, location: it.location || '', locCode: '', remarks: it.remarks || '', description: it.description || '', inRoom: true } }; });
+        call = apiWrite('BULK_EDIT', { rows: rows, slim: true }, mvReq);
+      } else {
+        const one = items.length === 1 && mvQty > 0 ? itemAt(items[0].rowIndex) : null;
+        if (one && dest && mvQty < one.qty) items[0].moveQty = mvQty;
+        call = apiWrite('ASSIGN_ITEMS', { code: dest, items: items, slim: slimOk(items) }, mvReq);
+      }
+      call.then(function (p) {
         applyWrite(p); renderList(); writeCache(p);
         detSel = new Set(); selected.clear(); updateSelBar();
         closeMove(); refreshPlacesViews(); renderDetail();
-        toast(n + (n === 1 ? ' item' : ' items') + (dest ? ' moved to ' + destName + (locMap[dest] && locMap[dest].room ? ' (' + locMap[dest].room + ')' : '') : ' taken out of storage'));
+        toast((partQty ? partQty + ' of them' : n + (n === 1 ? ' item' : ' items')) + (toRoom ? ' now directly in ' + toRoom : dest ? ' moved to ' + destName + (locMap[dest] && locMap[dest].room ? ' (' + locMap[dest].room + ')' : '') : ' taken out of storage'));
       }).catch(function (err) {
         el('moveSave').disabled = false; el('moveSave').textContent = 'Move here';
         if (err && err.code === 'AUTH') { clearToken(); askSignIn(saveMove); return; }
@@ -6513,14 +6541,35 @@
         tray += un.map(function (l) { return '<button type="button" class="chip" style="cursor:pointer;" data-loc="' + esc(l.code) + '">' + esc(l.name) + '</button>'; }).join('') + '</div>';
       }
       if (!tops.length) tray = '<div class="act-msg">No containers yet.</div>';
+      // on the 3D model, whatever stands in the room without a model yet is flagged by a small "!" over the map instead of a list under it
+      const loose = masterData.filter(function (i) { return i.room === rmRoom && i.inRoom && !locMap[i.code]; });
+      const gapN = un.length + loose.length, showGap = d3 && gapN > 0 && can3dEdit(rmRoom);
+      if (d3 && un.length) tray = '';
       el('roomMapTray').innerHTML = tray;
+      { const gb = el('r3Gap'), gl = el('r3GapList');
+        gb.hidden = !showGap;
+        if (showGap) {
+          gb.setAttribute('data-n', gapN); el('r3GapLbl').textContent = gapN + (gapN === 1 ? ' thing is' : ' things are') + ' not on the 3D model yet';
+          gl.innerHTML = '<div class="loc-h">Not on the 3D model yet (' + gapN + ')</div><div class="hint">Add them with Edit map.</div><div>' +
+            un.map(function (l) { return '<button type="button" class="chip" style="cursor:pointer;" data-gloc="' + esc(l.code) + '">' + esc(l.name) + '</button>'; }).join('') +
+            loose.map(function (i) { return '<button type="button" class="chip" style="cursor:pointer;" data-grow="' + Number(i.rowIndex) + '">' + esc(i.name) + '</button>'; }).join('') + '</div>';
+        } else { gl.hidden = true; gb.setAttribute('aria-expanded', 'false'); }
+      }
       el('roomMapNote').textContent = d3 ? '' : 'This room has no 3D model yet.'; el('roomMapNote').style.display = d3 ? 'none' : '';
       { const b3 = el('rm3dBtn'), ok3 = can3dEdit(rmRoom); b3.style.display = ok3 ? '' : 'none'; b3.disabled = !ok3; b3.title = 'Choose what is on the map, then download the room file to change the model'; }
     }
 
     // ---------- the panel under the map while editing ----------
+    function toggleGap() { const gl = el('r3GapList'), open = gl.hidden; gl.hidden = !open; el('r3Gap').setAttribute('aria-expanded', open ? 'true' : 'false'); }
+    document.addEventListener('click', function (e) {
+      const gl = el('r3GapList'); if (!gl || gl.hidden) return;
+      const c = e.target.closest && e.target.closest('[data-gloc],[data-grow]');
+      if (c) { gl.hidden = true; el('r3Gap').setAttribute('aria-expanded', 'false'); if (c.hasAttribute('data-gloc')) openLoc(c.getAttribute('data-gloc')); else openModal(Number(c.getAttribute('data-grow'))); return; }
+      if (!e.target.closest('#r3Gap, #r3GapList')) { gl.hidden = true; el('r3Gap').setAttribute('aria-expanded', 'false'); }
+    });
     function renderDetail() {
       const box = el('hmDetail');
+      if (!box) return;   // the details panel no longer exists
       const l = null;
       if (!l || rmEdit || el('homeMap').hidden || el('locModal').style.display === 'flex') { box.hidden = true; box.innerHTML = ''; return; }
       const signedIn = !!(currentEmail && currentEmail !== 'anonymous') && !isStale;
@@ -6618,6 +6667,7 @@
       el('moveBody').addEventListener('change', function (e) {
         const r = e.target.closest('[data-mv]'); if (!r) return;
         mvDest = r.getAttribute('data-mv'); el('moveSave').disabled = false; renderMove();
+        if (mvQty > 0) { const ro = mvDest.indexOf('@room:') === 0; const qr = el('moveQtyRow'); qr.style.display = ro ? 'none' : 'flex'; if (ro) { const it0 = itemAt(mvRows[0]); if (it0) { mvQty = it0.qty; el('moveQty').value = it0.qty; } } }
       });
       el('hmTiles').addEventListener('click', function (e) {
         const t = e.target.closest('[data-room]');
