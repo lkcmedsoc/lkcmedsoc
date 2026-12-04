@@ -3717,7 +3717,9 @@
         else if (!off && box.classList.contains('mini') && e.isIntersecting) { box.classList.remove('mini'); slot.style.height = ''; }
       }, { threshold: 0 });
       miniObs.observe(slot);
-      box.addEventListener('click', function (e) { if (box.classList.contains('mini')) { e.preventDefault(); e.stopPropagation(); window.scrollTo({ top: 0, behavior: 'instant' }); } }, true);   // tap the small map to jump back up to the big one
+      // the corner map is only a button: anywhere on it scrolls back up to the big map; it never picks or turns the model
+      ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'touchstart', 'touchmove', 'mousedown'].forEach(function (t) { box.addEventListener(t, function (e) { if (box.classList.contains('mini')) e.stopPropagation(); }, true); });
+      box.addEventListener('click', function (e) { if (box.classList.contains('mini')) { e.preventDefault(); e.stopPropagation(); window.scrollTo({ top: 0, behavior: 'instant' }); } }, true);
       window.addEventListener('scroll', function () { if (box.classList.contains('mini')) setMiniB(); }, { passive: true });
     }
     function setMiniB() {   // sits just under whatever bar is pinned at the top, at the right, clear of the names on the left

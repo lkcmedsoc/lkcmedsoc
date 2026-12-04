@@ -135,7 +135,7 @@
             g.add(me); if (!glass) { mains.push(me); me.userData.nat = 'wood'; } edges(me);
             if (glass) { [0.25, 0.55, 0.85, 1.15].forEach(function (k) { const b = box([r[0] + 0.02, r[1] + 0.03, r[2] - 0.02, r[3] - 0.03], [y[0] + k - 0.01, y[0] + k + 0.01], mat('#d9d2c8')); b.castShadow = false; g.add(b); }); }
           } else {
-            const me2 = box(r, y, mat('#f3f1ee')); main(me2, '#f3f1ee'); edges(me2); seams(g, r, y, face, Math.max(2, Math.round((face === 'W' || face === 'E' ? d : w) / 0.6)));
+            const me2 = box(r, y, mat('#c9c6ca')); main(me2, '#c9c6ca'); edges(me2); seams(g, r, y, face, Math.max(2, Math.round((face === 'W' || face === 'E' ? d : w) / 0.6)));
           }
         } else if (kind === 'top') {
           const tp = box(r, y, mat('#fbfbfb', { roughness: 0.45 })); main(tp, '#fbfbfb');
@@ -147,7 +147,7 @@
           const back = box([r[0], r[1], r[2], r[1] + 0.28], [y[0] + 0.42, y[1]], mat('#6a6b73')); main(back, '#6a6b73');
         } else if (kind === 'pillar' || kind === 'block') { main(box(r, y, mat(kind === 'pillar' ? '#ece8e2' : '#e0dbd3')), kind === 'pillar' ? '#ece8e2' : '#e0dbd3'); }
         else if (kind === 'shelf') {
-          const wood = /brown|wood|birch/i.test(nm), col = wood ? '#d9bf8f' : '#f1efec', rows = wood ? 4 : 5, t = 0.018, mt = mat(col), cols = wood ? 4 : 1;
+          const wood = /brown|wood|birch/i.test(nm), col = wood ? '#d9bf8f' : '#c9c6ca', rows = wood ? 4 : 5, t = 0.018, mt = mat(col), cols = wood ? 4 : 1;
           [box([r[0], r[1], r[0] + t * 1.5, r[3]], y, mt), box([r[2] - t * 1.5, r[1], r[2], r[3]], y, mt), box(r, [y[1] - t * 1.5, y[1]], mt), box(r, [y[0], y[0] + t * 1.5], mt), box([r[0], r[3] - 0.01, r[2], r[3]], y, mat('#c9c1b4'))].forEach(function (f) { main(f, col); });
           for (let k = 1; k < rows; k++) { const yy = y[0] + h * k / rows; main(box(r, [yy - t / 2, yy + t / 2], mt), col); }
           for (let j = 1; j < cols; j++) { const xx = r[0] + w * j / cols; main(box([xx - t / 2, r[1], xx + t / 2, r[3]], y, mt), col); }
@@ -239,16 +239,18 @@
       bar.innerHTML = ''; bar.hidden = true; bar.style.display = 'none';   // no buttons: the camera is the aerial view, walls in front are always hidden
       // natural colours until you hover (owner colour) or tap (owner colour, stronger)
       let hoverCode = '', selSet = new Set();   // selSet: the codes lit up (a picked column lights all its shelves)
+      let pulseMeshes = [];   // the lit-up meshes: they glow in and out so a selection is easy to spot, even on a white (communal) cupboard
       function paint() {
+        pulseMeshes = [];
         groups.forEach(function (o) {
           const hot = !!o.l.code && ((!!hoverCode && o.root.code === hoverCode) || selSet.has(o.l.code)), sel = !!o.l.code && selSet.has(o.l.code);
           o.g.traverse(function (c) {
             if (!c.isMesh || !c.material) return;
             if (!c.userData.own) { c.material = c.material.clone(); c.userData.own = true; c.userData.map0 = c.material.map; c.userData.col0 = c.material.color.getHex(); }
             const isMain = o.mains.indexOf(c) > -1;
-            if (isMain && hot) { c.material.map = null; c.material.color.set(o.owner); }
+            if (isMain && hot) { c.material.map = null; const oc = new THREE.Color(o.owner); c.material.color.set(sel && (oc.r + oc.g + oc.b) / 3 > 0.92 ? 0xb0adb3 : o.owner); }   // a white (communal) pick starts a shade darker so the white pulse shows; hovering one turns it white
             else if (isMain) { c.material.map = c.userData.map0; c.material.color.setHex(c.userData.nat === 'wood' ? 0xffffff : parseInt(String(c.userData.nat).slice(1), 16)); }
-            if (c.material.emissive) { if (sel) c.material.emissive.set(o.owner); else c.material.emissive.set(0x000000); c.material.emissiveIntensity = sel ? 0.4 : 0; }
+            if (c.material.emissive) { if (sel) { c.material.emissive.set(0xffffff); pulseMeshes.push(c); } else c.material.emissive.set(0x000000); c.material.emissiveIntensity = sel ? 0.4 : 0; }
             c.material.needsUpdate = true;
           });
         });
@@ -295,6 +297,7 @@
         const hid = [];
         wallGroups.forEach(function (w) { const hide = camera.position.clone().sub(w.c).dot(w.n) > 0.05; w.g.visible = !hide; if (hide) hid.push(w); });
         groups.forEach(function (o) { o.g.visible = !hid.some(function (w) { return w.touch(o.r); }); });   // furniture against a hidden wall goes with it, so you can see in from that side
+        if (pulseMeshes.length) { const k = reduce ? 0.5 : 0.5 + 0.5 * Math.sin(performance.now() / 260); pulseMeshes.forEach(function (c) { c.material.emissiveIntensity = 0.05 + 0.85 * k; }); }
         controls.update(); renderer.render(scene, camera);
       }
       setSelected(ctx.selected); frame();
