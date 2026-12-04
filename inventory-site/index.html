@@ -3872,7 +3872,6 @@
       el('selBar').style.display = selectMode ? 'flex' : 'none';
       setMiniB(); paint3dSel();
       el('selCount').textContent = n + (n === 1 ? ' item selected' : ' items selected');
-      el('selBar').querySelector('.btn-primary').disabled = n === 0;
       el('selBar').querySelectorAll('.btn-soft').forEach(function (b) { b.disabled = n === 0; });
       let can = 0; selected.forEach(function (v, k) { const it = itemAt(k); if (it && it.canEdit && !isStale) can++; });
       el('selDelBtn').disabled = can === 0;
