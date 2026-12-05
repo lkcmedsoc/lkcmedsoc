@@ -191,7 +191,7 @@ begin
 end $$;
 
 -- Mark as Graduated (the app shows Alumni): Active students whose graduation year has passed (from 1 July of that year), and Exchange
--- students whose end date has passed. Returns how many changed. Graduated people keep any account they already have; they cannot make a new one.
+-- students whose end date has passed. Returns how many changed. Graduated people (alumni) keep their account and may still make a new one.
 create or replace function records.accounts_mark_alumni() returns integer
 language plpgsql security definer set search_path = records, public as $$
 declare n integer;

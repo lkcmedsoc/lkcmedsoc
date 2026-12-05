@@ -256,8 +256,9 @@
         : mode === 'newpw' ? 'You stay signed in afterwards.'
         : null;
       var head = el('div', { 'class': 'lkcsi-head' }, el('h2', { id: 'lkcsi-title', text: titles[mode] }));
-      if (mode === 'code') head.appendChild(el('p', null, (ctx.kind === 'recovery' ? 'If an account exists for ' : 'We sent ' + A + LEN + '\u2011digit code to '),
-        el('b', { text: ctx.email }), (ctx.kind === 'recovery' ? ', ' + A + LEN + '\u2011digit code is on its way.' : '.') + ' It can take a minute; check junk mail too.'));
+      // NTU's Outlook often files the code email under Junk, hence the reminder.
+      if (mode === 'code') head.appendChild(el('p', null, (ctx.kind === 'recovery' ? 'If an account exists for ' : 'Sent to '),
+        el('b', { text: ctx.email }), (ctx.kind === 'recovery' ? ', y' : '. Y') + "our code is on its way. If you don't receive it in a few minutes, check your junk mail."));
       else head.appendChild(el('p', { text: desc }));
 
       var go = el('button', { type: 'submit', 'class': 'lkcsi-btn primary', text: labels[mode] });
@@ -291,7 +292,7 @@
       if (mode === 'signin') {
         var gb = el('button', { type: 'button', 'class': 'lkcsi-btn outline' }); gb.innerHTML = G + '<span>Continue with Google</span>';
         gb.addEventListener('click', function () { google(o, gb); });
-        alt = [el('div', { 'class': 'lkcsi-sep', text: 'or' }), gb, el('p', { 'class': 'lkcsi-hint', text: 'For registered bodies only' })];
+        alt = [el('div', { 'class': 'lkcsi-sep', text: 'or' }), gb, el('p', { 'class': 'lkcsi-hint', text: 'For group Gmail accounts. Students and alumni: use your email above.' })];
       }
       panel.replaceChildren.apply(panel, [close_, head, form].concat(alt, [foot]).filter(Boolean));
       email.value = keep.email || ''; pw.value = keep.pw || ''; pw2.value = keep.pw2 || '';
