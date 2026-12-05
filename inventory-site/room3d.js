@@ -106,6 +106,7 @@
         if (/\b(pillar|column)\b/i.test(nm)) kind = 'pillar';
         else if (/hammock/i.test(nm)) kind = 'hammock';
         else if (/white ?board/i.test(nm)) kind = 'block';
+        else if (/ping[- ]?pong|table tennis table/i.test(nm)) kind = 'pingpong';
         else if (ic === 'sofa') kind = /l[- ]?shaped|corner sofa|chaise/i.test(nm) ? 'lsofa' : 'sofa'; else if (ic === 'fridge') kind = 'fridge'; else if (ic === 'tv') kind = 'tv';
         else if (ic === 'shelf') kind = 'shelf';
         else if (ic === 'game') kind = /pool|billiard/i.test(nm) ? 'pool' : 'foos';
@@ -114,7 +115,7 @@
         else if (ic === 'table' || /\btable\b|\bdesk\b/i.test(nm)) kind = 'table';
         else if (!l.stack && !explicit && ic !== 'cabinet' && ic !== 'locker') kind = 'block';
         if (!explicit) {   // nothing recorded about height: a sensible one for what it is
-          const def = { pillar: [0, H], sofa: [0, 0.85], lsofa: [0, 0.85], hammock: [0, 0.95], fridge: [0, 1.8], tv: [1.2, 1.9], shelf: [0, 1.5], pool: [0, 0.8], foos: [0, 0.9], rack: [0, 1.0], top: [0.87, 0.91], table: [0, 0.75], cab: [0, 0.87], block: [0, 0.6] }[kind];
+          const def = { pillar: [0, H], sofa: [0, 0.85], lsofa: [0, 0.85], hammock: [0, 0.95], fridge: [0, 1.8], tv: [1.2, 1.9], shelf: [0, 1.5], pool: [0, 0.8], foos: [0, 0.9], pingpong: [0, 0.76], rack: [0, 1.0], top: [0.87, 0.91], table: [0, 0.75], cab: [0, 0.87], block: [0, 0.6] }[kind];
           y = def.slice();
         }
         const h = y[1] - y[0];
@@ -212,6 +213,19 @@
           main(box([r[0] + 0.08, r[1] + 0.08, r[2] - 0.08, r[3] - 0.08], [y[1] - 0.042, y[1] - 0.02], mat(fieldC)), fieldC);
           [[r[0] + 0.1, r[1] + 0.1], [r[2] - 0.1, r[1] + 0.1], [r[0] + 0.1, r[3] - 0.1], [r[2] - 0.1, r[3] - 0.1]].forEach(function (p) { const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 0.32, 10), mat('#b9bcc2')); lg.position.set(p[0], 0.16, p[1]); lg.castShadow = true; g.add(lg); });
           if (kind === 'foos') for (let k = 0; k < 6; k++) { const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, w + 0.5, 6), mat('#cfd2d6', { metalness: 0.8, roughness: 0.3 })); rod.rotation.z = Math.PI / 2; rod.position.set(cx, y[1] + 0.02, r[1] + 0.1 + k * (d - 0.2) / 5); g.add(rod); }
+        } else if (kind === 'pingpong') {
+          const th = Math.min(0.78, y[1]), long = w >= d, blue = '#1c4e8c';
+          main(box(r, [th - 0.04, th], mat(blue, { roughness: 0.55 })), blue);
+          const ln = mat('#f4f4f4', { roughness: 0.6 }), e = 0.012, y0 = th + 0.001;
+          if (long) {
+            [[r[0], r[1], r[2], r[1] + 0.02], [r[0], r[3] - 0.02, r[2], r[3]], [r[0], r[1], r[0] + 0.02, r[3]], [r[2] - 0.02, r[1], r[2], r[3]], [r[0], cz - 0.005, r[2], cz + 0.005]].forEach(function (q) { g.add(box(q, [th, y0 + e], ln)); });
+            g.add(box([cx - 0.01, r[1] - 0.08, cx + 0.01, r[3] + 0.08], [th, th + 0.15], mat('#e9e9ea', { transparent: true, opacity: 0.7 })));
+            [[r[0] + 0.15, r[1] + 0.1], [r[2] - 0.15, r[1] + 0.1], [r[0] + 0.15, r[3] - 0.1], [r[2] - 0.15, r[3] - 0.1]].forEach(function (p) { g.add(box([p[0] - 0.03, p[1] - 0.03, p[0] + 0.03, p[1] + 0.03], [0, th - 0.04], mat('#2a2a2e'))); });
+          } else {
+            [[r[0], r[1], r[2], r[1] + 0.02], [r[0], r[3] - 0.02, r[2], r[3]], [r[0], r[1], r[0] + 0.02, r[3]], [r[2] - 0.02, r[1], r[2], r[3]], [cx - 0.005, r[1], cx + 0.005, r[3]]].forEach(function (q) { g.add(box(q, [th, y0 + e], ln)); });
+            g.add(box([r[0] - 0.08, cz - 0.01, r[2] + 0.08, cz + 0.01], [th, th + 0.15], mat('#e9e9ea', { transparent: true, opacity: 0.7 })));
+            [[r[0] + 0.1, r[1] + 0.15], [r[2] - 0.1, r[1] + 0.15], [r[0] + 0.1, r[3] - 0.15], [r[2] - 0.1, r[3] - 0.15]].forEach(function (p) { g.add(box([p[0] - 0.03, p[1] - 0.03, p[0] + 0.03, p[1] + 0.03], [0, th - 0.04], mat('#2a2a2e'))); });
+          }
         } else if (kind === 'table') {
           const dark = /brown/i.test(nm), oak = !dark && /oak|wood/i.test(nm), topC = dark ? '#9a5f33' : oak ? '#bb8c58' : '#f6f4f1', legC = dark ? '#1c1c20' : oak ? '#a87a49' : '#d8d4d0';
           const th = Math.max(0.3, Math.min(0.75, y[1])), tt = oak || dark ? 0.04 : 0.03, lg = oak ? 0.06 : 0.05;
@@ -222,7 +236,7 @@
         g.userData.loc = l; g.userData.owner = owner; scene.add(g); groups.push({ g: g, l: l, root: (ctx.rootOf ? ctx.rootOf(l) : l) || l, mains: mains, owner: owner, r: r });
       });
       (scn.counters || []).forEach(function (c) { const b = box([c.x0, c.z0, c.x1, c.z1], [c.y, c.y + 0.03], mat('#fbfbfb', { roughness: 0.45 })); scene.add(b); });
-      (scn.extras || []).forEach(function (x) { const g = new THREE.Group(); g.add(box([x.x0, x.z0, x.x1, x.z1], [x.y0, x.y1], mat(x.c, { roughness: 0.3 }))); g.userData.extra = x.n; scene.add(g); });
+      (scn.extras || []).forEach(function (x) { const g = new THREE.Group(); g.add(box([x.x0, x.z0, x.x1, x.z1], [x.y0, x.y1], mat(x.c, { roughness: 0.3 }))); if (!x.s) g.userData.extra = x.n; scene.add(g); });   // s: pure scenery, like a window: nothing to show when tapped
 
       // ---- floor and walls ----
       function floorPts() {
