@@ -70,3 +70,8 @@ select code, name, fixture, qty from app.things where room = 'Cynthia House Room
 -- Fix (applied): the 3D code draws a stacked cabinet that touches the east wall in wood, and Cynthia has no wooden cabinet,
 -- so the cabinet wall, TV, TV shelf and the narrow shelf bay moved 1.5 % (0.15 m) west and the partition 0.2 m west with them.
 -- Also: door moved to the east wall's south end (z 4.2-5.3); partition shortened to z 3.6-4.8 so there is a walkway to the shelves.
+
+-- Second fix (applied 2026-12-05, from the user): only ONE cabinet column each side of the TV, and one continuous shelf run from the
+-- cabinets to the window. CYN-02 and CYN-05 deleted, 03/04/06 renumbered 02/03/04; room is now 8.5 x 6 m; the partition became a
+-- free-standing pillar (map scenery, z 3.6-4.8) with a walkway to the shelves; shelf units meet end to end (x 0.1-3.68);
+-- furniture, whiteboard, glass wall (N) and camera re-placed for the narrower room. Positions are by eye.
