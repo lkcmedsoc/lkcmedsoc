@@ -2905,7 +2905,7 @@
     const BODY_COLOUR_KEY = 'lkc_body_colours_v1';
     let bodyColours = {};
     try { bodyColours = JSON.parse(localStorage.getItem(BODY_COLOUR_KEY) || '{}') || {}; } catch (e) { bodyColours = {}; }
-    const NAMED_COLOURS = { slate: '#64748b' };   // names used in Records that browsers don't know
+    const NAMED_COLOURS = { blue: '#1d4ed8', cyan: '#0e7490', teal: '#0f766e', green: '#15803d', amber: '#b45309', orange: '#c2410c', red: '#b91c1c', slate: '#475569' };   // Records' own palette (records/pages.js COLORS, site/src/lib/tones.ts): a colour saved by name must look the same here (the browser's 'orange' is yellowish #ffa500, its 'red' pure #ff0000)
     function colourToHex(c) {
       c = String(c || '').trim().toLowerCase();
       if (!c) return '';

@@ -1,0 +1,7 @@
+-- Osler House Room 3D furniture (applied 2026-12-05, from the user's photos; positions by eye). The user chose "promote": Osler's loose items
+-- that are furniture became placed entries (kind 'place', keeping name/qty/owner) instead of getting duplicates. Promoted: black sofas
+-- (qty 2 split into 'facing north' along the south wall and 'facing west' at the glass), coffee table (renamed 'black slate coffee table'),
+-- grey bed, black table (dining), white table (lost-and-found, under the whiteboard), grey chairs x4, navy blue chairs x6,
+-- red bean bags x2, stretchers x3 (teal block at the window), black round couch/chair (renamed 'black moon chair'),
+-- couch/chair (renamed 'Poang chair (cream)'), large white board (now a fixture on the south wall).
+-- The seed placeholders 'OSL Sofa' and 'OSL Coffee table' were deleted. Layout entries are in app.rooms.layout for Osler House Room.

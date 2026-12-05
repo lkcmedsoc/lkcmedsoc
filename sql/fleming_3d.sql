@@ -1,0 +1,5 @@
+-- Fleming House Room 3D (applied 2026-12-05, from the user's photos; positions by eye). The room had only fixture records and an empty room file.
+-- Built by copying WLT's cabinet-wall fixtures (names WLT -> FLM) and its shell, plus shell.wood = true so the cabinets and the shelf unit draw in wood.
+-- Room 10.5 x 6 m, door E (all glass), windows W, cabinets on the south wall. Placeholders 'FLM Sofa' and 'FLM Coffee table' deleted.
+-- Added: FLM Whiteboard (fixture), black table + 6 black chairs, dark grey fabric L-shaped sofa (facing south), massage chair, dark brown leather sofa,
+-- 2 navy Poang chairs, 2 navy footstools, red and teal bean bags, stool table. Promoted from loose items: Fridge, 'Camping Beds' -> 'Camping cots' (qty 2).
