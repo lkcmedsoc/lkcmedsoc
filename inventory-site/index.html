@@ -862,6 +862,7 @@
     .own-pill .dot { width: 11px; height: 11px; }
     .it-qty { display: flex; justify-content: center; }
     /* temporary: bringing / not bringing switch on every item */
+    .grp-bring { align-self: center; flex: none; padding-right: 10px; } .grp-bring .bring { margin-left: 0; }
     .bring { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; padding: 2px 8px 2px 3px; border: 0; border-radius: 999px; font: inherit; font-size: 11.5px; font-weight: 700; line-height: 1.2; vertical-align: middle; cursor: pointer; white-space: nowrap; background: var(--danger-bg); color: var(--danger); }
     .bring i { position: relative; width: 24px; height: 14px; border-radius: 999px; background: currentColor; opacity: .85; flex: none; transition: background .15s; }
     .bring i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff; transition: transform .15s; }
@@ -3516,7 +3517,7 @@
       const open = !grpCollapsed.has(g.code);
       const hasInside = n > 0 || !!(l && descTree(l.code).length);
       const box = (l && l.fixture) ? '<span class="sel-spacer" aria-hidden="true"></span>' : '<span class="sel-box' + (all ? ' on' : '') + '" data-selgrp="' + esc(g.code) + '" role="checkbox" aria-checked="' + (all ? 'true' : 'false') + '" tabindex="0" aria-label="Select everything in ' + esc(name) + '">' + ico('check') + '</span>' ;
-      const ownerName = l ? ((l.inside ? (l.owner || '') : (l.kind !== 'none' ? holderText(l) : '')) || (rootOf(l).kind === 'communal' ? 'Communal' : (rootOf(l).holder || ''))) : '';
+      const ownerName = l ? ((l.inside ? (l.owner || '') : (l.kind !== 'none' ? assigneesText(l) : '')) || (rootOf(l).kind === 'communal' ? 'Communal' : (rootOf(l).holder || ''))) : '';
       const typeTxt = !l ? 'No place yet' : '';
       const meta = '<span class="grp-meta">' + (typeTxt ? '<span class="grp-type">' + typeTxt + '</span>' : '') + (l && ownerName ? '<span class="grp-ownr"><i class="dot-c"></i>' + esc(ownerName) + '</span>' : '') + (n ? '<span class="grp-n">' + (l && !l.fixture ? 'holds ' + n : n + (n === 1 ? ' item' : ' items')) + '</span>' : (l && descTree(l.code).length && !nested ? '<span class="grp-n">' + descTree(l.code).length + (descTree(l.code).length === 1 ? ' fixture' : ' fixtures') + '</span>' : '')) + '</span>';
       const label = '<button type="button" class="grp-tog" data-gsel="' + esc(g.code) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' + iconTile(l) +
@@ -3532,10 +3533,12 @@
           (si && l.canManage ? '<button type="button" data-gedit="' + esc(l.code) + '">Edit</button>' : '') +
 '</div>';
       }
-      const ownTxt = !l ? '' : (!l.inside ? (l.kind !== 'none' ? holderText(l) : '') : (l.owner || ''));   // a container inside another shows its owner only when it has one of its own
+      const ow = (l && !l.fixture && l.counted) ? ownRowOf(l.code) : null;   // a thing that stands in the room on its own (a table, a sofa) is still an item: it gets the same switch
+      const bring = ow ? '<span class="grp-bring">' + bringHtml(ow) + '</span>' : '';
+      const ownTxt = !l ? '' : (!l.inside ? (l.kind !== 'none' ? assigneesText(l) : '') : (l.owner || ''));   // a container inside another shows its owner only when it has one of its own
       const cls = ((l && l.inside) ? 'sub' : 'top') + (l && l.fixture ? ' fx' : (l ? ' cn' : ' nh'));
-      return table ? '<tr class="grp-row ' + cls + '"><td class="td-sel">' + box + '</td><td colspan="4"><div class="grp-line">' + label + '</div>' + acts + '</td></tr>'
-        : '<div class="grp-card ' + cls + (picked ? ' picked' : '') + '"' + (g.real ? ' data-gdrop="' + esc(g.code) + '"' : '') + ((ownTxt || (l && rootOf(l).holder)) ? ' style="--h:' + bodyHue(ownTxt || rootOf(l).holder) + '"' : '') + '>' + box + label + acts + '</div>';
+      return table ? '<tr class="grp-row ' + cls + '"><td class="td-sel">' + box + '</td><td colspan="4"><div class="grp-line">' + label + bring + '</div>' + acts + '</td></tr>'
+        : '<div class="grp-card ' + cls + (picked ? ' picked' : '') + '"' + (g.real ? ' data-gdrop="' + esc(g.code) + '"' : '') + ((ownTxt || (l && rootOf(l).holder)) ? ' style="--h:' + bodyHue(ownTxt || rootOf(l).holder) + '"' : '') + '>' + box + label + bring + acts + '</div>';
     }
     function thingWithin(code, anc) { let c = code, g = 0; while (c && g++ < 20) { if (c === anc) return true; const l = locMap[c]; c = l ? l.inside : ''; } return false; }
     function ownRowOf(code) { return masterData.find(function (i) { return i.code === code; }) || null; }   // the thing itself, shown as a row when it is a container with nothing in it
@@ -4406,6 +4409,12 @@
     function subtreeHeightC(code) { let h = 0; descTree(code).forEach(function (d) { h = Math.max(h, d.depth); }); return h; }
     function sortKeyPath(l) { return ancestorsOf(l).concat([l]).map(function (x) { return (x.name || '').toLowerCase(); }).join('\u0001'); }
     function byName(a, b) { return (a.name || '').localeCompare(b.name || '', undefined, { numeric: true }) || a.code.localeCompare(b.code); }
+    // what to show as who a thing is assigned to: a fixture can have several assignees, all equal (the first, then the others)
+    function assigneesText(l) {
+      const h = holderText(l);
+      if (l && l.fixture && !l.inside && l.kind === 'body' && Array.isArray(l.shared) && l.shared.length) return [h].concat(l.shared).join(', ');
+      return h;
+    }
     function holderText(l) {
       if (l.kind === 'none') return (l.owner || l.holder) ? (l.owner || l.holder) + ' \u00b7 not storage' : 'Not storage';
       if (l.kind === 'communal') return 'Communal';
@@ -4746,7 +4755,7 @@
         const inRoom = locations.filter(function (l) { return l.room === room && l.kind !== 'none'; });
         let part = (!isStale && !mvOutOnly && mine.indexOf(room) > -1 && (!q || 'directly in the room'.indexOf(q) > -1 || room.toLowerCase().indexOf(q) > -1)) ? row('@room:' + room, 'Directly in the room', 'Stands on its own, not inside anything', false) : '';
         inRoom.filter(function (l) { return !l.inside; }).sort(byName).forEach(function (t) {
-          if (match(t) && t.canPlace) part += row(t.code, t.name, holderText(t), false);
+          if (match(t) && t.canPlace) part += row(t.code, t.name, assigneesText(t), false);
           descTree(t.code).forEach(function (d) { const b = d.loc; if (b.kind !== 'none' && b.canPlace && (match(b) || match(t))) part += row(b.code, (d.depth > 1 ? '↳ '.repeat(1) : '') + b.name, 'in ' + (locMap[b.inside] ? locMap[b.inside].name : t.name), true); });
         });
         if (part) h += '<div class="loc-h">' + esc(room) + (room === mvRoom && !mvMixed ? ' (current room)' : '') + '</div>' + part;
@@ -5156,6 +5165,24 @@
       el('room3dModal').style.display = 'flex';
       m3RenderMem();
     }
+    // one entry, several copies on the map: the entry (qty 3) can be drawn up to 3 times; they share its owner and where it is kept
+    function m3CopyCtl(l, t) {
+      const n = 1 + ((t && t.also) || []).length;
+      return '<div class="m3-copies" style="display:flex;align-items:center;gap:6px;margin-left:auto;font-size:12px;">' +
+        '<span>Drawn ' + n + ' of ' + Number(l.qty) + '</span>' +
+        '<button type="button" class="loc-mini" data-m3cp="-' + esc(l.code) + '"' + (n > 1 ? '' : ' disabled') + ' aria-label="Draw one fewer ' + esc(l.name) + '">\u2212</button>' +
+        '<button type="button" class="loc-mini" data-m3cp="+' + esc(l.code) + '"' + (n < l.qty ? '' : ' disabled') + ' aria-label="Draw one more ' + esc(l.name) + '">+</button></div>';
+    }
+    function m3Copy(code, dir) {
+      if (!getValidToken()) { askSignIn(function () { m3Copy(code, dir); }); return Promise.resolve(); }
+      const things = JSON.parse(JSON.stringify(m3Things())), t = things[code], l = locMap[code];
+      if (!t || !l) return Promise.resolve();
+      t.also = Array.isArray(t.also) ? t.also : [];
+      if (dir > 0) { if (1 + t.also.length >= l.qty) return Promise.resolve(); t.also.push(m3Spot(things, t.p[2], t.p[3])); }
+      else { if (!t.also.length) return Promise.resolve(); t.also.pop(); }
+      if (!t.also.length) delete t.also;
+      return m3Save(things, dir > 0 ? 'One more ' + l.name + ' is on the map. Download the room file to arrange it.' : 'One fewer ' + l.name + ' on the map').catch(m3Fail);
+    }
     function m3RenderMem() {
       if (!m3) return;
       const mem = m3Members(), un = m3Unplaced(), t = m3Things();
@@ -5167,7 +5194,8 @@
       const tops = mem.filter(function (l) { return !l.inside && !l._item && (t[l.code] || descTree(l.code).some(function (d) { return t[d.loc.code]; })); });
       const row = function (l, depth) {
         return '<div class="m3-row' + (depth ? ' m3-nest' : '') + '"' + (depth ? ' style="margin-left:' + (depth * 18) + 'px"' : '') + '>' + m3Icon(l) + '<div class="m3-t"><b>' + esc(depth ? shortName(l) : l.name) + '</b><small>' + (l.fixture ? 'Fixture' : 'Item') + (depth ? '' : ' \u00b7 ' + esc(holderText(l))) + '</small></div>' +
-          (l.inside ? '<button type="button" class="m3-rm" data-m3rm="' + esc(l.code) + '" aria-label="Take ' + esc(l.name) + ' off the map">Remove</button>' : '') + '</div>';
+          (l.inside ? '<button type="button" class="m3-rm" data-m3rm="' + esc(l.code) + '" aria-label="Take ' + esc(l.name) + ' off the map">Remove</button>' : '') +
+          (!depth && l.counted && !l.fixture && l.qty > 1 && t[l.code] ? m3CopyCtl(l, t[l.code]) : '') + '</div>';
       };
       el('m3Count').textContent = tops.length ? tops.length + (tops.length === 1 ? ' thing' : ' things') : 'nothing yet';
       el('m3Mem').innerHTML = tops.length ? tops.map(function (l) {
@@ -5192,8 +5220,9 @@
       }).join('') + (c.length > shown.length ? '<div class="hint" style="padding:6px 4px;">' + (c.length - shown.length) + ' more. Type to narrow the list.</div>' : '') : '<div class="act-msg" style="padding:14px 0;">Nothing to add' + (el('m3PickQ').value.trim() ? ' that matches.' : ' here yet.') + '</div>';
     }
     // a free spot for something just added to the map (percentages of the room); Claude can move it afterwards
-    function m3Spot(things) {
-      const W = 10, D = 12, rects = Object.keys(things).map(function (k) { return things[k] && things[k].p; }).filter(Boolean);
+    function m3Spot(things, w, d) {
+      const W = w || 10, D = d || 12, rects = [];
+      Object.keys(things).forEach(function (k) { const x = things[k]; if (x && x.p) rects.push(x.p); if (x && Array.isArray(x.also)) x.also.forEach(function (a) { rects.push(a); }); });
       const clash = function (l, t) { return rects.some(function (r) { return l < r[0] + r[2] && l + W > r[0] && t < r[1] + r[3] && t + D > r[1]; }); };
       for (let t = 2; t <= 100 - D; t += 4) for (let l = 2; l <= 100 - W; l += 4) if (!clash(l, t)) return [l, t, W, D];
       return [2, 2, W, D];
@@ -5242,6 +5271,7 @@
     }
     document.addEventListener('click', function (e) {
       if (m3 && e.target.closest && e.target.closest('[data-m3all]')) { m3AddCodes(m3Unplaced().map(function (l) { return l.code; })); return; }
+      const cp = e.target.closest && e.target.closest('[data-m3cp]'); if (cp && m3) { const v = cp.getAttribute('data-m3cp'); cp.disabled = true; m3Copy(v.slice(1), v[0] === '+' ? 1 : -1); return; }
       const rm = e.target.closest && e.target.closest('[data-m3rm]'); if (rm) { m3Remove(rm.getAttribute('data-m3rm')); return; }
       const ad = e.target.closest && e.target.closest('[data-m3add]'); if (!ad || !m3) return;
       const v = ad.getAttribute('data-m3add').split(':'); ad.disabled = true;
@@ -5253,7 +5283,7 @@
       const r = roomObj(m3.room), lay = r.layout || {}, tops = m3Members();   // only what was put on the map with Edit map
       const file = {
         _about: 'LKCMedSoc room file for ' + m3.room + '. Change "room", "shell" and "things", keep "version" as it is, and keep this a valid JSON file. Anything starting with an underscore is only for reading. RULE: "things" may only hold places listed in "_places", because only things in the inventory belong in the room. Never invent a code. If someone asks for something that is not in "_places", do not add it: tell them to add it with Edit map in the app first (+ New fixture, or Add existing things), then download a fresh room file. ("shell" is only for the building itself: windows, doors, counters and boxes nobody owns or stores things in.)',
-        _units: 'In "things": p = [left, top, width, depth] as percentages of the room (left and top from the north-west corner, x runs west to east, y north to south); elev = [height of the bottom above the floor, height of the thing], as percentages of the wall height (2.7 m); stack = a name shared by things that are stacked, with order 1 on top; layer = which drawn first. In "shell": windows and doors are { N|E|S|W: [[from, to], ...] } in metres along that wall (N and S run west to east, E and W run north to south); counters are slabs { x0, z0, x1, z1, y } and extras are plain boxes { n, x0, z0, x1, z1, y0, y1, c } in metres from the north-west corner; views are camera spots { label, pos: [x, y, z], at: [x, y, z] } in metres. An L-shaped room is the smallest rectangle around it plus "notch": { x0, x1, z0, z1, windows: { x: [[from, to]], z: [[from, to]] } }, the corner rectangle that is not part of the room (in metres); its two inner walls are drawn, and "windows" puts glass in them (x = the wall that runs west to east, z = the one that runs north to south). "room" is the size in metres and the wall the door is on (N, E, S or W).',
+        _units: 'In "things": p = [left, top, width, depth] as percentages of the room (left and top from the north-west corner, x runs west to east, y north to south); elev = [height of the bottom above the floor, height of the thing], as percentages of the wall height (2.7 m); stack = a name shared by things that are stacked, with order 1 on top; layer = which drawn first. In "shell": windows and doors are { N|E|S|W: [[from, to], ...] } in metres along that wall (N and S run west to east, E and W run north to south); counters are slabs { x0, z0, x1, z1, y } and extras are plain boxes { n, x0, z0, x1, z1, y0, y1, c } in metres from the north-west corner; views are camera spots { label, pos: [x, y, z], at: [x, y, z] } in metres. An L-shaped room is the smallest rectangle around it plus "notch": { x0, x1, z0, z1, windows: { x: [[from, to]], z: [[from, to]] } }, the corner rectangle that is not part of the room (in metres); its two inner walls are drawn, and "windows" puts glass in them (x = the wall that runs west to east, z = the one that runs north to south). "room" is the size in metres and the wall the door is on (N, E, S or W). also = optional extra copies of the same thing, as a list of [left, top, width, depth] (a thing with quantity 3 can have up to 2 here); they share its owner and where it is kept.',
         _places: tops.map(function (l) { return { code: l.code, name: l.name, icon: l.icon || '', holder: holderText(l), onTheMap: !!(lay.things && lay.things[l.code]) }; }),
         version: m3.ver,
         room: { width: Number(r.width) || null, depth: Number(r.depth) || null, door: r.door || '' },
@@ -5282,8 +5312,11 @@
         Object.keys(j.things).forEach(function (c) { if (byCode[c]) used.push(c); else unknown.push(c); });
         const bad = used.filter(function (c) { const t = j.things[c]; return !t || !Array.isArray(t.p) || t.p.length !== 4 || t.p.some(function (n) { return typeof n !== 'number' || !isFinite(n); }); });
         if (bad.length) { m3Bad('Check ' + bad[0] + ': "p" must be four numbers [left, top, width, depth].'); return; }
+        const badAlso = used.filter(function (c) { const a = j.things[c].also; return a != null && (!Array.isArray(a) || a.some(function (q) { return !Array.isArray(q) || q.length !== 4 || q.some(function (n) { return typeof n !== 'number' || !isFinite(n); }); }) || a.length + 1 > Math.max(1, byCode[c].qty || 1)); });
+        if (badAlso.length) { m3Bad('Check ' + badAlso[0] + ': "also" must be a list of [left, top, width, depth], and no longer than there are of it, minus one.'); return; }
         const rm = j.room || {}, W = Number(rm.width) || (roomDims(m3.room) || {}).w || 9, D = Number(rm.depth) || (roomDims(m3.room) || {}).d || 6;
         const pseudo = used.map(function (c) { const t = j.things[c], l = byCode[c]; return Object.assign({}, l, { map: t.p.slice(), stack: t.stack || '', stackOrder: t.order || 0, layer: t.layer || 0, elev: Array.isArray(t.elev) ? t.elev : null }); });
+        pseudo.slice().forEach(function (l) { (j.things[l.code].also || []).forEach(function (a) { pseudo.push(Object.assign({}, l, { map: a.slice() })); }); });
         const el3 = function (l) {
           if (l.elev) return l.elev;
           if (l.stack) { const mem = pseudo.filter(function (x) { return x.stack === l.stack; }).sort(function (a, b) { return (a.stackOrder || 99) - (b.stackOrder || 99); }), n = mem.length, i = mem.indexOf(l);
@@ -6538,12 +6571,13 @@
       el('room3dBox').style.display = d3 ? '' : 'none';
       if (d3) {
         const dm3 = roomDims(rmRoom) || { w: 9, d: 6 };
-        const sig3 = placed.map(function (l) { return l.code + ':' + groupCol(mapGroup(l)) + ':' + (l.name || ''); }).join('|');   // who a thing is assigned to sets its colour; the model is built once, so rebuild it when that changes
+        const copies3 = []; placed.forEach(function (l) { (Array.isArray(l.also) ? l.also : []).forEach(function (a) { copies3.push(Object.assign({}, l, { map: a })); }); });
+        const sig3 = placed.map(function (l) { return l.code + ':' + groupCol(mapGroup(l)) + ':' + (l.name || '') + ':' + JSON.stringify(l.also || ''); }).join('|');   // who a thing is assigned to sets its colour; the model is built once, so rebuild it when that changes
         if (r3 && (r3Room !== rmRoom || r3Sig !== sig3)) { r3.destroy(); r3 = null; }
         r3Sig = sig3;
-        if (!r3) { r3Room = rmRoom; r3 = Room3D.show(el('r3Host'), { room: rmRoom, shell: roomShell(rmRoom), dims: dm3, tops: placed, wallH: WALL_H, selected: sel3dCodes(curLoc), elevOf: wallElev, icon: locIcon,
+        if (!r3) { r3Room = rmRoom; r3 = Room3D.show(el('r3Host'), { room: rmRoom, shell: roomShell(rmRoom), dims: dm3, tops: placed.concat(copies3), wallH: WALL_H, selected: sel3dCodes(curLoc), elevOf: wallElev, icon: locIcon,
           rootOf: rootOf,
-          colourOf: function (l) { return groupCol(mapGroup(l)); }, info: function (l) { const n = wallCount(l); return [l.name, holderText(l) + ' \u00b7 ' + (n ? n + (n === 1 ? ' item' : ' items') : 'nothing inside')]; },
+          colourOf: function (l) { return groupCol(mapGroup(l)); }, info: function (l) { const n = wallCount(l); return [l.name, assigneesText(l) + ' \u00b7 ' + (n ? n + (n === 1 ? ' item' : ' items') : 'nothing inside')]; },
           onPick: function (code) { pickLoc3d(code); } }); }
         else paint3dSel();
         setupMini();
@@ -6557,16 +6591,16 @@
       if (!tops.length) tray = '<div class="act-msg">No containers yet.</div>';
       // on the 3D model, whatever stands in the room without a model yet is flagged by a small "!" over the map instead of a list under it
       const loose = masterData.filter(function (i) { return i.room === rmRoom && i.inRoom && !locMap[i.code]; });
-      const gapN = un.length + loose.length, showGap = d3 && gapN > 0 && can3dEdit(rmRoom);
+      const gapN = un.length + loose.length, showGap = d3 && gapN > 0;   // everyone sees what is still missing from the model; only editors are told how to add it
       if (d3 && un.length) tray = '';
       el('roomMapTray').innerHTML = tray;
       { const gb = el('r3Gap'), gl = el('r3GapList');
         gb.hidden = !showGap;
         if (showGap) {
           gb.setAttribute('data-n', gapN); el('r3GapLbl').textContent = gapN + (gapN === 1 ? ' thing is' : ' things are') + ' not on the 3D model yet';
-          gl.innerHTML = '<div class="loc-h">Not on the 3D model yet (' + gapN + ')</div><div class="hint">Add them with Edit map.</div><div>' +
-            un.map(function (l) { return '<button type="button" class="chip" style="cursor:pointer;" data-gloc="' + esc(l.code) + '">' + esc(l.name) + '</button>'; }).join('') +
-            loose.map(function (i) { return '<button type="button" class="chip" style="cursor:pointer;" data-grow="' + Number(i.rowIndex) + '">' + esc(i.name) + '</button>'; }).join('') + '</div>';
+          gl.innerHTML = '<div class="loc-h">Not on the 3D model yet (' + gapN + ')</div>' + (can3dEdit(rmRoom) ? '<div class="hint">Add them with Edit map.</div>' : '') + '<div>' +
+            un.map(function (l) { return '<button type="button" class="chip" style="cursor:pointer;" data-gloc="' + esc(l.code) + '">' + esc(l.name) + (l.counted && l.qty > 1 ? ' \u00d7' + Number(l.qty) : '') + '</button>'; }).join('') +
+            loose.map(function (i) { return '<button type="button" class="chip" style="cursor:pointer;" data-grow="' + Number(i.rowIndex) + '">' + esc(i.name) + (i.qty > 1 ? ' \u00d7' + Number(i.qty) : '') + '</button>'; }).join('') + '</div>';
         } else { gl.hidden = true; gb.setAttribute('aria-expanded', 'false'); }
       }
       el('roomMapNote').textContent = d3 ? '' : 'This room has no 3D model yet.'; el('roomMapNote').style.display = d3 ? 'none' : '';

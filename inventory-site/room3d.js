@@ -105,6 +105,7 @@
         let kind = 'cab';
         if (/\b(pillar|column)\b/i.test(nm)) kind = 'pillar';
         else if (/hammock/i.test(nm)) kind = 'hammock';
+        else if (/white ?board/i.test(nm)) kind = 'block';
         else if (ic === 'sofa') kind = /l[- ]?shaped|corner sofa|chaise/i.test(nm) ? 'lsofa' : 'sofa'; else if (ic === 'fridge') kind = 'fridge'; else if (ic === 'tv') kind = 'tv';
         else if (ic === 'shelf') kind = 'shelf';
         else if (ic === 'game') kind = /pool|billiard/i.test(nm) ? 'pool' : 'foos';
@@ -186,12 +187,20 @@
             hp(u0, u1, -wc, wc, yc - 0.025, yc + 0.02, '#d8cdb6');
           }
           hp(0.14, 0.5, -wc * 0.7, wc * 0.7, 0.62, 0.7, '#8c8c93');                               // pillow
-        } else if (kind === 'pillar' || kind === 'block') { main(box(r, y, mat(kind === 'pillar' ? '#ece8e2' : '#e0dbd3')), kind === 'pillar' ? '#ece8e2' : '#e0dbd3'); }
+        } else if (kind === 'pillar' || kind === 'block') { { const bc = kind === 'pillar' ? '#ece8e2' : /white ?board/i.test(nm) ? '#c4d6d0' : '#e0dbd3'; main(box(r, y, mat(bc)), bc); } }
         else if (kind === 'shelf') {
-          const wood = /brown|wood|birch/i.test(nm), col = wood ? '#d9bf8f' : '#c9c6ca', rows = wood ? 4 : 5, t = 0.018, mt = mat(col), cols = wood ? 4 : 1;
-          [box([r[0], r[1], r[0] + t * 1.5, r[3]], y, mt), box([r[2] - t * 1.5, r[1], r[2], r[3]], y, mt), box(r, [y[1] - t * 1.5, y[1]], mt), box(r, [y[0], y[0] + t * 1.5], mt), box([r[0], r[3] - 0.01, r[2], r[3]], y, mat('#c9c1b4'))].forEach(function (f) { main(f, col); });
+          const wood = /brown|wood|birch/i.test(nm), col = wood ? '#d9bf8f' : '#e6e4e0', rows = wood ? 4 : (h > 1.8 ? 6 : 5), t = 0.018, mt = mat(col), cols = wood ? 4 : (Math.max(w, d) > 0.9 ? 3 : 1);   // a wide white unit is three columns of compartments, like the house shelves
+          // the back panel sits against the nearest wall; the front stays open so the compartments show
+          const dws = [['W', r[0]], ['E', W - r[2]], ['N', r[1]], ['S', D - r[3]]]; let bs = dws[2]; dws.forEach(function (c) { if (c[1] < bs[1] - 1e-9) bs = c; });
+          const ns = bs[0] === 'N' || bs[0] === 'S', bk = bs[0], tk = t * 1.5;
+          const backR = bk === 'N' ? [r[0], r[1], r[2], r[1] + 0.012] : bk === 'S' ? [r[0], r[3] - 0.012, r[2], r[3]] : bk === 'W' ? [r[0], r[1], r[0] + 0.012, r[3]] : [r[2] - 0.012, r[1], r[2], r[3]];
+          const ends = ns ? [[r[0], r[1], r[0] + tk, r[3]], [r[2] - tk, r[1], r[2], r[3]]] : [[r[0], r[1], r[2], r[1] + tk], [r[0], r[3] - tk, r[2], r[3]]];
+          [ends[0], ends[1]].map(function (e) { return box(e, y, mt); }).concat([box(r, [y[1] - tk, y[1]], mt), box(r, [y[0], y[0] + tk], mt), box(backR, y, mat('#cfcbc4'))]).forEach(function (f) { main(f, col); });
           for (let k = 1; k < rows; k++) { const yy = y[0] + h * k / rows; main(box(r, [yy - t / 2, yy + t / 2], mt), col); }
-          for (let j = 1; j < cols; j++) { const xx = r[0] + w * j / cols; main(box([xx - t / 2, r[1], xx + t / 2, r[3]], y, mt), col); }
+          for (let j2 = 1; j2 < cols; j2++) {
+            if (ns) { const xx = r[0] + w * j2 / cols; main(box([xx - t / 2, r[1], xx + t / 2, r[3]], y, mt), col); }
+            else { const zz = r[1] + d * j2 / cols; main(box([r[0], zz - t / 2, r[2], zz + t / 2], y, mt), col); }
+          }
         } else if (kind === 'fridge') {
           main(box(r, y, mat('#26262a', { metalness: 0.4, roughness: 0.45 })), '#26262a');
         } else if (kind === 'rack') {
