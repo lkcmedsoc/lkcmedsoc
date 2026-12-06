@@ -345,12 +345,12 @@
       clearTimeout(timer);
       timer = setTimeout(async function () {
         if (q.value.trim().length < 2) { results.replaceChildren(); return; }
-        var rows = await run(async function () { return must(await sb.rpc('search_students', { q: q.value })); });
+        var rows = await run(async function () { return must(await sb.rpc('search_students', { q: q.value, p_ay: rs.ay })); });
         if (!rows) return;
         results.replaceChildren(h('div', { class: 'pick' }, rows.length ? rows.map(function (s) {
           return h('button', { onclick: function () {
             picked = s; chosen.textContent = 'Selected: ' + s.full_name + ' (' + s.matric + ')'; results.replaceChildren(); q.value = '';
-          } }, s.full_name + ' · ' + s.matric + (s.house ? ' · ' + s.house : '') + (s.status === 'Absent' ? ' · Absent' : ''));
+          } }, s.full_name + ' · ' + s.matric + (s.house ? ' · ' + s.house : '') + (s.status === 'Absent' ? ' · Absent' : '') + (s.status === 'Graduated' ? ' · Alumni' : ''));
         }) : h('div', { class: 'muted', style: 'padding:8px' }, 'No match.')));
       }, 250);
     });

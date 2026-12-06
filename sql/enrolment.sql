@@ -183,7 +183,11 @@ returns boolean language sql stable security definer set search_path to 'records
                  where trim(x) <> '' and lower(trim(x)) = lower(trim(e)))
 $function$;
 
-create or replace function records.search_students(q text)
+-- Adding someone to a roster: only people on that year's student list (i.e. in school that year).
+-- Absent, dropped-out or not-yet-joined students are never on the list, so they are not found.
+-- Alumni (Graduated) are found only for years they were in school. p_ay null: old behaviour (current students).
+drop function if exists records.search_students(text);
+create or replace function records.search_students(q text, p_ay text default null)
 returns table(matric text, full_name text, preferred_name text, house text, status text)
 language plpgsql stable security definer set search_path to 'records', 'public' as $function$
 declare k text := replace(replace(trim(coalesce(q, '')), '%', ''), '_', '');
@@ -195,10 +199,13 @@ begin
   return query
     select s.matric, s.full_name, s.preferred_name, s.house, s.status
     from students s
-    where s.status in ('Active', 'Absent')
-      and (s.full_name ilike '%' || k || '%'
+    where (s.full_name ilike '%' || k || '%'
            or coalesce(s.preferred_name, '') ilike '%' || k || '%'
            or s.matric ilike k || '%')
+      and (
+        (p_ay is null and s.status in ('Active', 'Absent'))
+        or (p_ay is not null and exists (select 1 from enrolment e where e.ay = p_ay and e.matric = s.matric))
+      )
     order by s.full_name
     limit 12;
 end $function$;
