@@ -12,7 +12,7 @@ language sql
 stable security definer
 set search_path to 'records', 'public'
 as $function$
-  select exists (select 1 from students  where lower(email) = lower(trim(e)) and status in ('Active', 'LOA', 'Graduated'))
+  select exists (select 1 from students  where lower(email) = lower(trim(e)) and status in ('Active', 'Absent', 'Graduated'))
       or exists (select 1 from signin_allowlist a
                  where a.entry = lower(trim(e)) or a.entry = '@' || split_part(lower(trim(e)), '@', 2))
       or exists (select 1 from admins     where lower(email) = lower(trim(e)))

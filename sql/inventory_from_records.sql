@@ -29,7 +29,7 @@ begin
          coalesce((select string_agg(distinct lower(s.email), ', ')
                    from records.participation p
                    join records.students s on s.matric = p.matric
-                   where p.body_id = b.id and records.ay_open(p.ay) and s.status in ('Active', 'LOA')
+                   where p.body_id = b.id and records.ay_open(p.ay) and s.status in ('Active', 'Absent')
                      and not exists (select 1 from records.body_managers m where m.body_id = b.id and lower(m.email) = lower(s.email))), ''),
          'Edit Own Inventory, Edit Assigned Rooms, Edit Child CCAs',
          'Edit Own Inventory, Edit Assigned Rooms, Edit Child CCAs',

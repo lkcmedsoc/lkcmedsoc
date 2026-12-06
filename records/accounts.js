@@ -1,21 +1,33 @@
 // LKCMedSoc Records: the People tab (ExCo only). A table of everyone approved to sign up; click a person to manage their record
-// (name, house, graduation year, status, type, end date, notes, email) and their account (send a reset code, change email, delete).
+// (name, house, graduation year, status, type, end date, notes, email), their years on the student lists, and their account (send a reset code, change email, delete).
 // Also adds students by hand (exchange students) and marks graduates as alumni. The database functions (sql/accounts_admin.sql) check
 // that the caller is ExCo on every call, so hiding the tab is only a courtesy.
 (function () {
   'use strict';
-  var FILTERS = [['all', 'Everyone'], ['in', 'Signed up'], ['out', 'Not signed up yet'], ['odd', 'Not on the list'], ['loa', 'LOA'], ['special', 'Exchange / retainee'], ['alumni', 'Alumni']];
-  var STATUSES = [['Active', 'Active'], ['LOA', 'Leave of absence'], ['Graduated', 'Alumni'], ['Dropped Out', 'Dropped out']];
+  var FILTERS = [['all', 'Everyone'], ['in', 'Signed up'], ['out', 'Not signed up yet'], ['odd', 'Not on the list'], ['absent', 'Absent'], ['special', 'Exchange / retainee'], ['alumni', 'Alumni']];
+  var STATUSES = [['Active', 'Active'], ['Absent', 'Absent (off the lists)'], ['Graduated', 'Alumni']];
   var KINDS = [['Regular', 'Regular'], ['Retainee', 'Retainee'], ['Exchange', 'Exchange']];
   var SHOW = 300;
-  var st = { q: '', f: 'all' };
+  var CATS = [['all', 'All'], ['student', 'Student NTU emails'], ['role', 'Role-based NTU emails'], ['group', 'Student group external emails'], ['lkc', 'LKCMedSoc external emails'], ['other', 'Other']];
+  var st = { q: '', f: 'all', c: 'all' };
+  // Which kind of email this is: a student on the roster; an NTU address that is not a student's (a role or staff mailbox);
+  // an @lkcmedsoc.com address; an outside address that manages a body (a CCA's own Gmail); anything else.
+  function category(r) {
+    if (r.matric) return 'student';
+    var d = String(r.email || '').split('@')[1] || '';
+    if (/(^|\.)lkcmedsoc\.com$/.test(d)) return 'lkc';
+    if (/(^|\.)ntu\.edu\.sg$/.test(d)) return 'role';
+    if ((r.roles || []).indexOf('manager') >= 0) return 'group';
+    return 'other';
+  }
+  var catLabel = function (c) { var m = CATS.filter(function (x) { return x[0] === c; })[0]; return m ? m[1] : ''; };
 
-  function view(kit) {
+  function view(kit, into) {
     var h = kit.h, sb = kit.sb, must = kit.must, run = kit.run, toast = kit.toast;
     var rows = [];
     var holder = h('div');
     var panel = null, onKey = null;
-    kit.show(h('div', null, h('h2', null, 'People'), holder));
+    if (into) into.replaceChildren(holder); else kit.show(h('div', null, h('h2', null, 'People'), holder));
     load();
 
     // ---------- helpers ----------
@@ -33,10 +45,11 @@
 
     // ---------- table ----------
     function match(r) {
+      if (st.c !== 'all' && category(r) !== st.c) return false;
       if (st.f === 'in' && !r.signed_up) return false;
       if (st.f === 'out' && (r.signed_up || r.alumni || !r.approved)) return false;
       if (st.f === 'odd' && !(r.signed_up && !r.approved)) return false;
-      if (st.f === 'loa' && r.status !== 'LOA') return false;
+      if (st.f === 'absent' && r.status !== 'Absent') return false;
       if (st.f === 'special' && !(r.kind && r.kind !== 'Regular')) return false;
       if (st.f === 'alumni' && !(r.alumni || r.alumni_due)) return false;
       var q = st.q.trim().toLowerCase();
@@ -44,10 +57,10 @@
     }
     function statusCell(r) {
       return h('span', null,
-        r.alumni ? h('span', { class: 'pill' }, 'Alumni') : r.alumni_due ? h('span', { class: 'pill bad', title: 'Graduation year or end date has passed' }, 'Alumni due')
-          : r.status === 'LOA' ? h('span', { class: 'pill' }, 'LOA') : (r.status || ''),
+        r.alumni ? h('span', { class: 'pill' }, 'Alumni') : r.alumni_due ? h('span', { class: 'pill bad', title: 'Graduated before the oldest open year, or exchange ended' }, 'Alumni due')
+          : r.status === 'Absent' ? h('span', { class: 'pill', title: 'Not on the student lists since this year' }, 'Absent' + (r.absent_from ? ' from ' + r.absent_from : '')) : (r.status || ''),
         r.kind && r.kind !== 'Regular' ? [' ', h('span', { class: 'pill' }, r.kind)] : null,
-        (r.roles || []).filter(function (x) { return x === 'admin' || x === 'manager'; }).map(function (x) { return [' ', h('span', { class: 'pill' }, x)]; }));
+        (r.roles || []).filter(function (x) { return x === 'admin' || x === 'manager'; }).map(function (x) { return [' ', h('span', { class: 'pill' }, x === 'manager' ? 'access' : x)]; }));
     }
     function accountCell(r) {
       if (!r.signed_up) return h('span', { class: 'muted' }, r.alumni ? '' : 'Not yet');
@@ -60,14 +73,19 @@
       var signedUp = approved.filter(function (r) { return r.signed_up; }).length;
       var odd = rows.filter(function (r) { return r.signed_up && !r.approved; }).length;
       var due = rows.filter(function (r) { return r.alumni_due; });
-      var next = rows.filter(function (r) { return r.status === 'Active' && r.kind !== 'Exchange' && r.grad_year && !r.alumni_due; }).map(function (r) { return r.grad_year; }).sort()[0];
       var search = h('input', { class: 'grow', placeholder: 'Search name, email or matric', value: st.q, oninput: function () { st.q = search.value; drawTable(); } });
+      var catSel = h('select', { 'aria-label': 'Email type', onchange: function () { st.c = catSel.value; drawTable(); } }, CATS.map(function (c) {
+        var n = c[0] === 'all' ? rows.length : rows.filter(function (r) { return category(r) === c[0]; }).length;
+        return h('option', { value: c[0], selected: c[0] === st.c }, (c[0] === 'all' ? 'All emails' : c[1]) + ' (' + n + ')');
+      }));
+      var fSel = h('select', { 'aria-label': 'Show', onchange: function () { st.f = fSel.value; drawTable(); } }, FILTERS.map(function (f) { return h('option', { value: f[0], selected: f[0] === st.f }, f[1]); }));
       var tableHolder = h('div');
       function drawTable() {
         var l = rows.filter(match), s = l.slice(0, SHOW);
         tableHolder.replaceChildren(h('div', null,
+          h('p', { class: 'muted pp-count' }, l.length + (l.length === 1 ? ' person' : ' people')),
           l.length ? tbl(s) : h('p', { class: 'muted' }, 'Nobody matches.'),
-          l.length > SHOW ? h('p', { class: 'muted' }, 'Showing the first ' + SHOW + ' of ' + l.length + '. Search to narrow it down.') : null));
+          l.length > SHOW ? h('p', { class: 'muted' }, 'Showing the first ' + SHOW + '. Search to narrow it down.') : null));
       }
       function tbl(list) {
         return h('div', { class: 'scroll' }, h('table', { class: 'pp-table' },
@@ -79,22 +97,18 @@
           }))));
       }
       holder.replaceChildren(
-        h('p', { class: 'muted' }, 'Everyone approved to sign up, and whether they have an account. Click a person to manage their record and account. ExCo only.'),
-        h('p', null, h('strong', null, signedUp), ' of ', approved.length, ' approved people have signed up',
-          odd ? [' · ', h('span', { class: 'pill bad' }, odd + ' account' + (odd === 1 ? '' : 's') + ' not on the list')] : null),
-        h('div', { class: 'row' },
-          due.length ? h('button', { class: 'btn', onclick: function () { markAlumni(due.length); } }, 'Mark ' + due.length + ' as alumni')
-            : h('span', { class: 'muted' }, next ? 'No one is due to become alumni yet. Next graduating year: ' + next + ' (from 1 July).' : 'No one is due to become alumni.'),
-          h('button', { class: 'ghost', onclick: function () { openAdd(); } }, 'Add a student')),
-        h('div', { class: 'subtabs' }, FILTERS.map(function (f) {
-          return h('button', { class: f[0] === st.f ? 'on' : '', onclick: function () { st.f = f[0]; draw(); } }, f[1]);
-        })),
-        h('div', { class: 'row' }, search),
+        h('div', { class: 'pp-top' },
+          h('p', { class: 'pp-summary' }, h('strong', null, signedUp), ' of ', approved.length, ' people have signed up',
+            odd ? [' · ', h('span', { class: 'pill bad' }, odd + ' not on the list')] : null),
+          h('div', { class: 'row' },
+            due.length ? h('button', { class: 'btn', title: 'Students whose graduation year is before the oldest open year, and exchange students whose end date has passed', onclick: function () { markAlumni(due.length); } }, 'Mark ' + due.length + ' as alumni') : null,
+            h('button', { class: 'ghost', onclick: function () { openAdd(); } }, 'Add a student'))),
+        h('div', { class: 'pp-toolbar' }, search, catSel, fSel),
         tableHolder);
       drawTable();
     }
     async function markAlumni(n) {
-      if (!confirm('Mark ' + n + ' as alumni?\n\nStudents whose graduation year has passed, and exchange students whose end date has passed. They keep any account they already have, but cannot create a new one.')) return;
+      if (!confirm('Mark ' + n + ' as alumni?\n\nStudents whose graduation year is before the oldest open year, and exchange students whose end date has passed. They keep any account they already have, but cannot create a new one.')) return;
       var c = await run(async function () { return must(await sb.rpc('accounts_mark_alumni')); });
       if (c !== undefined) { toast(c + ' marked as alumni'); load(); }
     }
@@ -120,19 +134,21 @@
     }
 
     function openPanel(r) {
-      var body = shell(who(r), r.email);
+      var body = shell(who(r), r.email + ' · ' + catLabel(category(r)));
       if (r.matric) body.appendChild(recordSection(r));
       body.appendChild(accountSection(r));
+      body.appendChild(accessSection(r));
       if (r.matric) {
-        var extra = h('div', null, h('p', { class: 'muted' }, 'Loading positions…'));
+        var extra = h('div', null, h('p', { class: 'muted' }, 'Loading years and positions…'));
         body.appendChild(extra);
         sb.rpc('student_get', { p_matric: r.matric }).then(function (x) {
           if (x.error || !panel) { extra.replaceChildren(h('p', { class: 'muted' }, 'Could not load positions.')); return; }
           var d = x.data;
           extra.replaceChildren(
+            yearsSection(d.years),
             h('h4', null, 'Positions held'),
-            d.positions.length ? h('ul', { class: 'pp-list' }, d.positions.map(function (p) { return h('li', null, h('strong', null, p.ay), ' · ', p.body, ' · ', p.title || '', ' · ', p.points + ' pts'); }))
-              : h('p', { class: 'muted' }, 'None recorded.'),
+            h('div', { class: 'row' }, h('span', null, d.positions.length ? d.positions.length + (d.positions.length === 1 ? ' position, ' : ' positions, ') + d.positions.reduce(function (a, p) { return a + (p.points || 0); }, 0) + ' points' : 'None recorded.'),
+              d.positions.length && kit.openCard ? h('button', { class: 'ghost', onclick: function () { var m = r.matric; closePanel(); kit.openCard(m); } }, 'Open report card') : null),
             h('h4', null, 'Recent changes'),
             d.changes.length ? h('ul', { class: 'pp-list' }, d.changes.map(function (c) {
               var keys = Object.keys((c.change && (c.change.after || c.change.added)) || {});
@@ -140,6 +156,23 @@
             })) : h('p', { class: 'muted' }, 'No changes made here yet.'));
         });
       }
+    }
+
+    // The student's year-by-year timeline from the student lists (records.student_years).
+    function yearsSection(y) {
+      if (!y) return h('p', { class: 'muted' }, 'Not on any student list we have.');
+      var label = function (e) {
+        var lv = e.level ? 'Year ' + e.level + (e.guessed ? ' (worked out; that list has no years)' : '') : '';
+        if (e.state === 'repeat') return lv + ', again';
+        if (e.state === 'away') return 'LOA';
+        if (e.state === 'unknown') return 'Not known: no list for their year';
+        return lv;
+      };
+      var end = y.status === 'Graduated' ? 'Graduated after ' + y.last_listed
+        : y.status === 'Absent' ? 'Not on the lists from ' + (y.absent_from || 'the next year') + ' on' : 'On the newest list';
+      return h('div', null, h('h4', null, 'Years on the student lists'),
+        h('ul', { class: 'pp-list' }, y.years.map(function (e) { return h('li', null, h('strong', null, e.ay), ' · ', label(e)); })),
+        h('p', { class: 'muted' }, end + '.' + (y.absent_note ? ' ' + y.absent_note + '.' : '')));
     }
 
     function recordSection(r) {
@@ -167,10 +200,11 @@
       sb.rpc('student_get', { p_matric: r.matric }).then(function (x) { if (!x.error && !s.notes.dataset.touched) s.notes.value = (x.data.student.notes || ''); });
       return h('section', { class: 'pp-sec' }, h('h4', null, 'Record'),
         h('p', { class: 'muted' }, 'Matric ' + r.matric),
+        h('p', { class: 'muted' }, 'Status and graduation year come from the yearly student lists, so a change here lasts only until the next yearly update.'),
         h('div', { class: 'pp-grid' },
           field('Preferred name', s.pref), field('House', s.house),
           field('Status', s.status), field('Type', s.kind),
-          field('Graduation year', s.year), field('Ends (exchange) or returns (LOA)', s.until)),
+          field('Graduation year', s.year), field('Ends on (exchange)', s.until)),
         field('Email' + (r.signed_up ? ' (has an account: change it under Account)' : ''), s.email),
         field('Notes', s.notes), h('div', { class: 'row' }, save));
     }
@@ -189,6 +223,24 @@
       return h('section', { class: 'pp-sec' }, h('h4', null, 'Account'),
         h('p', null, !r.approved ? h('span', { class: 'pill bad' }, 'Not on the list') : r.confirmed ? h('span', { class: 'pill ok' }, 'Signed up') : h('span', { class: 'pill' }, 'Not confirmed'),
           ' ', h('span', { class: 'muted' }, 'Created ' + date(r.signed_up_at) + (r.last_sign_in ? ' · last in ' + date(r.last_sign_in) : ' · never signed in'))), cell);
+    }
+    // Which bodies this person can work on, with which boxes, and who gave it (the trail). Top leaders have everything automatically.
+    var PERM_NAMES = { page: 'Page', team: 'Team', contact: 'Contact email', events: 'Events', spend: 'Spending', appoint: 'Give access' };
+    function accessSection(r) {
+      var box = h('section', { class: 'pp-sec' }, h('h4', null, 'Access to bodies'), h('p', { class: 'muted' }, 'Loading…'));
+      sb.rpc('accounts_access', { p_email: r.email }).then(function (x) {
+        if (x.error || !panel) { box.replaceChildren(h('h4', null, 'Access to bodies'), h('p', { class: 'muted' }, 'Could not load.')); return; }
+        var d = x.data, any = d.access.length || d.leads.length;
+        box.replaceChildren(h('h4', null, 'Access to bodies'),
+          d.leads.length ? h('ul', { class: 'pp-list' }, d.leads.map(function (l) { return h('li', null, h('strong', null, l.title || 'Leader'), ' of ', l.body, ' (', l.ay, ')', h('span', { class: 'acct-sub' }, 'Everything, automatically')); })) : null,
+          d.access.length ? h('ul', { class: 'pp-list' }, d.access.map(function (a) {
+            var ticks = Object.keys(PERM_NAMES).filter(function (k) { return a.perms[k]; }).map(function (k) { return PERM_NAMES[k]; });
+            return h('li', null, h('strong', null, a.body), h('span', { class: 'acct-sub' }, ticks.length ? ticks.join(', ') : 'Nothing ticked'),
+              h('span', { class: 'acct-sub' }, a.added_by ? 'Given by ' + a.added_by + (a.added_at ? ' on ' + date(a.added_at) : '') : (a.source === 'manual' ? 'Added by an admin' : '')));
+          })) : null,
+          any ? null : h('p', { class: 'muted' }, 'None.'));
+      });
+      return box;
     }
     async function sendReset(r) {
       if (!confirm('Email ' + r.email + ' a password reset code?\n\nThey type it into the sign-in box under Forgot password > "I already have a code".')) return;

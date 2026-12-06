@@ -345,7 +345,7 @@
     var hasSocials = Array.isArray(r.socials);
     var links = hasSocials ? linksField(kit, r, join) : null;
     var about = editor(kit, r.id, r.about_md);
-    var view = r.level === 'CCA/Project' && r.parent_committee ? SITE + '/student-groups/' + slug(r.parent_committee, true) + '/' + slug(r.name) : null;
+    var view = (r.level === 'CCA/Project' || r.level === 'Student group') && r.parent_committee ? SITE + '/student-groups/' + slug(r.parent_committee, true) + '/' + slug(r.name) : null;
     var save = h('button', { class: 'btn', type: 'button', onclick: async function () {
       save.disabled = true;
       var ok = await kit.run(async function () {

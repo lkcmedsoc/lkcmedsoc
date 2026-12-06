@@ -26,7 +26,7 @@
   var $toast = document.getElementById('toast');
   var me = null;          // whoami() result
   var tab = 'record';
-  var adminTab = 'directory';
+  var adminTab = 'people';   // the section open in the ExCo view
   var toastTimer;
 
   // ---------- helpers ----------
@@ -106,7 +106,6 @@
       }))));
   }
   function field(label, input) { return h('div', null, h('label', null, label), input); }
-  function chunks(a, n) { var o = []; for (var i = 0; i < a.length; i += n) o.push(a.slice(i, i + n)); return o; }
   function ayFromText(s) {
     var m = String(s || '').match(/(\d{2})\s*[\/\-]\s*(\d{2,4})/);
     return m ? 'AY' + m[1] + '/' + m[2].slice(-2) : '';
@@ -147,10 +146,11 @@
     $who.replaceChildren(h('span', null, me.name || me.email), (!window.LKCSignIn || LKCSignIn.hasPassword() ? h('button', { class: 'who-btn', onclick: newPasswordView }, 'Password') : null), h('button', { class: 'who-btn', onclick: async function () { await sb.auth.signOut(); me = null; loginView(); } }, 'Sign out'));
     var tabs = [['record', 'My record']];
     if (me.can_manage || me.is_admin) tabs.push(['manage', 'Manage body']);
-    if (me.is_admin) tabs.push(['admin', 'Admin']);
-    var canAccounts = false;   // ExCo (and admins): the People table, student records and accounts. The database checks this again on every call.
-    try { canAccounts = (await sb.rpc('accounts_ok')).data === true; } catch (e) { /* sql/accounts_admin.sql not run yet */ }
-    if (canAccounts) tabs.push(['accounts', 'People']);
+    // ExCo view: one place for ExCo (and admins): the people table, the ExCo team, and (admins only) the yearly set-up. The database checks this again on every call.
+    var canExco = !!me.is_admin;
+    try { canExco = canExco || (await sb.rpc('accounts_ok')).data === true; } catch (e) { /* sql/accounts_admin.sql not run yet */ }
+    me.is_exco = canExco;
+    if (canExco) tabs.push(['exco', 'ExCo view']);
     if (!tabs.some(function (t) { return t[0] === tab; })) tab = 'record';
     $tabs.hidden = false;
     $tabs.replaceChildren.apply($tabs, tabs.map(function (t) {
@@ -162,8 +162,7 @@
         roster: rosterInto, pageEditor: function (slot, body) { window.GroupPages.edit(kit, body, slot); } };
       window.ManageBody.view(kit);
     }
-    else if (tab === 'accounts') window.Accounts.view({ h: h, sb: sb, must: must, run: run, toast: toast, show: show, me: me });
-    else adminView();
+    else excoView();
   }
 
 
@@ -300,7 +299,7 @@
       rs.ay = (open || years[0] || {}).ay;
     }
     var year = years.filter(function (y) { return y.ay === rs.ay; })[0];
-    var editable = !!year && (year.is_open || me.is_admin);
+    var editable = !!year && (year.is_open || me.is_admin || me.is_exco);
     var aySel = h('select', { onchange: function () { rs.ay = aySel.value; rosterInto(holder, body); } },
       years.map(function (y) { return h('option', { value: y.ay, selected: y.ay === rs.ay }, y.ay + (y.is_open ? '' : ' (closed)')); }));
     var inner = h('div', null, h('p', { class: 'muted' }, 'Loading roster…'));
@@ -351,7 +350,7 @@
         results.replaceChildren(h('div', { class: 'pick' }, rows.length ? rows.map(function (s) {
           return h('button', { onclick: function () {
             picked = s; chosen.textContent = 'Selected: ' + s.full_name + ' (' + s.matric + ')'; results.replaceChildren(); q.value = '';
-          } }, s.full_name + ' · ' + s.matric + (s.house ? ' · ' + s.house : '') + (s.status === 'LOA' ? ' · LOA' : ''));
+          } }, s.full_name + ' · ' + s.matric + (s.house ? ' · ' + s.house : '') + (s.status === 'Absent' ? ' · Absent' : ''));
         }) : h('div', { class: 'muted', style: 'padding:8px' }, 'No match.')));
       }, 250);
     });
@@ -399,17 +398,52 @@
       h('div', { class: 'card' }, bulk, h('div', { class: 'row' }, field('Position for all', bulkRole)), h('div', { class: 'row' }, bulkBtn), report));
   }
 
-  // ---------- admin ----------
-  var ADMIN_TABS = [['directory', 'Directory'], ['card', 'Report card'], ['years', 'Years'], ['positions', 'Positions'],
-    ['admins', 'Admins'], ['signin', 'Sign-in list'], ['sync', 'Annual sync'], ['groups', 'Email groups'], ['import', 'Import old data']];
-  function adminView() {
+  // ---------- ExCo view ----------
+  // Who does what here:
+  //   People         accounts and status: one row per person, with sign-in, status and access in the side panel.
+  //   Report card    one student's positions and points over the years (alumni included).
+  //   Year directory everyone in every body for one year, grouped by kind of body.
+  //   ExCo team      the ExCo roster; being on it in the newest open year is what makes someone ExCo.
+  //   Years          open and finish years; admins also run the yearly student-list update here.
+  // Admin tools: Access (admins, sign-in list), Positions (points and titles), Email groups.
+  var EXCO_TABS = [['people', 'People', false], ['card', 'Report card', false], ['directory', 'Year directory', true],
+    ['team', 'ExCo team', false], ['years', 'Years', false],
+    ['access', 'Access', true], ['positions', 'Positions', true], ['groups', 'Email groups', true]];
+  var MAIN_TABS = ['people', 'card', 'directory', 'team', 'years'];
+  var cardMatric = '';   // the student the report card opens on
+  function excoView() {
+    var tabs = EXCO_TABS.filter(function (t) { return !t[2] || me.is_admin; });
+    if (!tabs.some(function (t) { return t[0] === adminTab; })) adminTab = 'people';
+    var main = tabs.filter(function (t) { return MAIN_TABS.indexOf(t[0]) >= 0; });
+    var tools = tabs.filter(function (t) { return main.indexOf(t) < 0; });
+    var onTool = tools.some(function (t) { return t[0] === adminTab; });
     var holder = h('div');
-    var bar = h('div', { class: 'subtabs' }, ADMIN_TABS.map(function (t) {
-      return h('button', { class: t[0] === adminTab ? 'on' : '', onclick: function () { adminTab = t[0]; adminView(); } }, t[1]);
-    }));
-    show(h('div', null, h('h2', null, 'Admin'), bar, holder));
-    ({ directory: adminDirectory, card: adminCard, years: adminYears, positions: adminPositions,
-       admins: adminAdmins, signin: adminSignin, sync: adminSync, groups: adminGroups, import: adminImport })[adminTab](holder);
+    var bar = h('div', { class: 'subtabs' }, main.map(function (t) {
+      return h('button', { class: t[0] === adminTab ? 'on' : '', onclick: function () { adminTab = t[0]; excoView(); } }, t[1]);
+    }), tools.length ? h('select', { class: 'tools' + (onTool ? ' on' : ''), 'aria-label': 'Admin tools', onchange: function (e) { if (e.target.value) { adminTab = e.target.value; excoView(); } } },
+      h('option', { value: '' }, 'Admin tools'), tools.map(function (t) { return h('option', { value: t[0], selected: t[0] === adminTab }, t[1]); })) : null);
+    show(h('div', null, h('h2', null, 'ExCo view'), bar, holder));
+    ({ people: excoPeople, team: excoTeam, access: adminAccess, directory: adminDirectory, card: adminCard, years: adminYears, positions: adminPositions,
+       groups: adminGroups })[adminTab](holder);
+  }
+  function openCard(m) { cardMatric = m; adminTab = 'card'; excoView(); }
+  function excoPeople(el) { window.Accounts.view({ h: h, sb: sb, must: must, run: run, toast: toast, me: me, openCard: openCard }, el); }
+  // Access in one place: the records admins, then who may make an account. (ExCo powers come from the ExCo team.)
+  function adminAccess(el) {
+    var b = h('div'), c = h('div');
+    el.replaceChildren(
+      h('p', { class: 'muted' }, 'Everyone on the ExCo team in the newest open year counts as ExCo: they see this ExCo view and can approve and edit across the site. At handover, enter the new ExCo under ExCo team in the new year; the outgoing ExCo lose access then.'),
+      h('h3', null, 'Records admins'),
+      h('p', { class: 'muted' }, 'Admins can do everything here, including the admin tools and the yearly update.'), b,
+      h('h3', null, 'Who can make an account'), c);
+    adminAdmins(b); adminSignin(c);
+  }
+  // The executive committee's own team: the same editor the other bodies use under Manage body.
+  async function excoTeam(el) {
+    var bodies = await run(async function () { return must(await sb.from('bodies').select('id,name,level,status').eq('level', 'ExCo')); });
+    var body = (bodies || []).filter(function (b) { return b.level === 'ExCo'; })[0];
+    if (!body) { el.replaceChildren(h('p', { class: 'muted' }, 'The ExCo body was not found.')); return; }
+    rosterInto(el, body);
   }
   async function yearSelect(onchange, preferOpen) {
     var years = must(await sb.from('academic_years').select('*').order('ay', { ascending: false }));
@@ -418,62 +452,155 @@
     return { sel: sel, years: years };
   }
 
+  // Year directory: everyone in every body for one year, grouped House > Year > ExCo > Committee > Student groups,
+  // one collapsible section per body.
+  var DIR_KINDS = [['House', 'Houses'], ['Year', 'Years'], ['ExCo', 'ExCo'], ['Committee', 'Committees'], ['CCA/Project', 'Student groups']];
   async function adminDirectory(el) {
     var ys = await run(function () { return yearSelect(load, true); });
     if (!ys) return;
     if (!ys.years.length) { el.replaceChildren(h('p', { class: 'muted' }, 'No academic years yet. Add one under Years.')); return; }
-    var out = h('div'), filter = h('input', { placeholder: 'Filter…', class: 'grow', oninput: draw }), rows = [];
-    el.replaceChildren(h('div', { class: 'row' }, ys.sel, filter, h('button', { class: 'ghost', onclick: function () {
-      download('participation-' + ys.sel.value.replace('/', '-') + '.csv', rows, ['ay', 'body', 'level', 'matric', 'full_name', 'house', 'role_tier', 'final_title', 'points']);
-    } }, 'Export CSV')), out);
+    var out = h('div'), rows = [], open = {};
+    var filter = h('input', { type: 'search', placeholder: 'Filter by name, matric or position', class: 'grow', oninput: draw });
+    var bodySel = h('select', { 'aria-label': 'Body', onchange: draw });
+    var sortSel = h('select', { 'aria-label': 'Sort', onchange: draw },
+      h('option', { value: 'points' }, 'Sort: position'), h('option', { value: 'name' }, 'Sort: name'), h('option', { value: 'house' }, 'Sort: house'));
+    var kindOf = function (r) { var k = DIR_KINDS.filter(function (x) { return x[0] === r.level; })[0]; return k ? k[0] : 'Other'; };
+    var kindLabel = function (k) { var m = DIR_KINDS.filter(function (x) { return x[0] === k; })[0]; return m ? m[1] : 'Other'; };
+    var kinds = DIR_KINDS.map(function (k) { return k[0]; }).concat(['Other']);
+    function setAll(v) { out.querySelectorAll('details.dir-body').forEach(function (d) { d.open = v; open[d.dataset.body] = v; }); }
+    el.replaceChildren(
+      h('div', { class: 'row' }, ys.sel, bodySel, sortSel),
+      h('div', { class: 'row' }, filter,
+        h('button', { class: 'ghost', onclick: function () { setAll(true); } }, 'Expand all'),
+        h('button', { class: 'ghost', onclick: function () { setAll(false); } }, 'Collapse all'),
+        h('button', { class: 'ghost', onclick: function () {
+          download('year-directory-' + ys.sel.value.replace('/', '-') + '.csv', shownRows(), ['ay', 'level', 'parent_committee', 'body', 'matric', 'full_name', 'house', 'role_tier', 'final_title', 'points']);
+        } }, 'Export CSV')), out);
+    // Bodies in display order: by kind, then student groups under their committee, then name.
+    function bodyList() {
+      var seen = {}, list = [];
+      rows.forEach(function (r) { if (!seen[r.body_id]) { seen[r.body_id] = 1; list.push({ id: r.body_id, name: r.body, kind: kindOf(r), parent: r.parent_committee || '' }); } });
+      return list.sort(function (x, y) {
+        return kinds.indexOf(x.kind) - kinds.indexOf(y.kind) || x.parent.localeCompare(y.parent) || x.name.localeCompare(y.name, undefined, { numeric: true });
+      });
+    }
+    function fillBodies() {
+      var keep = bodySel.value;
+      var bl = bodyList();
+      bodySel.replaceChildren(h('option', { value: '' }, 'All bodies'),
+        kinds.filter(function (k) { return bl.some(function (b) { return b.kind === k; }); }).map(function (k) {
+          return [h('option', { value: 'kind:' + k }, 'All ' + kindLabel(k).toLowerCase()),
+            h('optgroup', { label: kindLabel(k) }, bl.filter(function (b) { return b.kind === k; }).map(function (b) { return h('option', { value: 'body:' + b.id }, b.name); }))];
+        }));
+      bodySel.value = keep;
+      if (bodySel.value !== keep) bodySel.value = '';
+    }
+    function shownRows() {
+      var f = filter.value.trim().toLowerCase(), b = bodySel.value;
+      return rows.filter(function (r) {
+        if (b.indexOf('kind:') === 0 && kindOf(r) !== b.slice(5)) return false;
+        if (b.indexOf('body:') === 0 && String(r.body_id) !== b.slice(5)) return false;
+        return !f || [r.full_name, r.preferred_name, r.matric, r.final_title, r.house].join(' ').toLowerCase().indexOf(f) >= 0;
+      });
+    }
+    function sorted(list) {
+      var by = sortSel.value, name = function (x, y) { return (x.full_name || '').localeCompare(y.full_name || ''); };
+      return list.slice().sort(by === 'name' ? name : by === 'house' ? function (x, y) { return (x.house || '~').localeCompare(y.house || '~') || name(x, y); }
+        : function (x, y) { return (y.is_top ? 1 : 0) - (x.is_top ? 1 : 0) || (y.points || 0) - (x.points || 0) || name(x, y); });
+    }
     function draw() {
-      var f = filter.value.toLowerCase();
-      var shown = rows.filter(function (r) { return !f || (r.full_name + ' ' + r.matric + ' ' + r.body + ' ' + r.final_title).toLowerCase().indexOf(f) >= 0; });
-      out.replaceChildren(h('p', { class: 'muted' }, shown.length + ' rows'), table(['Name', 'Matric', 'Body', 'Position', 'Points'],
-        shown.slice(0, 500).map(function (r) { return [r.full_name, r.matric, r.body, r.final_title, r.points]; }), [4]),
-        shown.length > 500 ? h('p', { class: 'muted' }, 'Showing the first 500. Use the filter or export.') : null);
+      var shown = shownRows(), narrowed = !!(filter.value.trim() || bodySel.value.indexOf('body:') === 0);
+      var byBody = {}; shown.forEach(function (r) { (byBody[r.body_id] = byBody[r.body_id] || []).push(r); });
+      var bl = bodyList().filter(function (b) { return byBody[b.id]; });
+      var people = {}; shown.forEach(function (r) { people[r.matric] = 1; });
+      out.replaceChildren(
+        h('p', { class: 'muted' }, Object.keys(people).length + ' people in ' + bl.length + (bl.length === 1 ? ' body' : ' bodies') + ' (' + shown.length + ' positions)'),
+        !bl.length ? h('p', { class: 'muted' }, rows.length ? 'Nothing matches.' : 'Nobody is entered for ' + ys.sel.value + ' yet.') : null,
+        kinds.filter(function (k) { return bl.some(function (b) { return b.kind === k; }); }).map(function (k) {
+          var mine = bl.filter(function (b) { return b.kind === k; }), lastParent = null;
+          return h('section', { class: 'dir-kind' }, h('h3', null, kindLabel(k), h('span', { class: 'pill' }, mine.length)),
+            mine.map(function (b) {
+              var head = k === 'CCA/Project' && b.parent !== lastParent ? h('p', { class: 'dir-parent' }, b.parent || 'No committee') : null;
+              lastParent = b.parent;
+              var list = sorted(byBody[b.id]);
+              var d = h('details', { class: 'dir-body', 'data-body': b.id, ontoggle: function () { open[b.id] = d.open; } },
+                h('summary', null, h('span', { class: 'dir-name' }, b.name), h('span', { class: 'pill' }, list.length)),
+                table(['Name', 'Matric', 'House', 'Position', 'Points'], list.map(function (r) {
+                  return [r.preferred_name && r.preferred_name !== r.full_name ? h('span', null, r.full_name, h('span', { class: 'acct-sub' }, r.preferred_name)) : r.full_name,
+                    h('a', { href: '#', onclick: function (e) { e.preventDefault(); openCard(r.matric); } }, r.matric), r.house || '', r.final_title, r.points];
+                }), [4]));
+              d.open = narrowed || !!open[b.id];
+              return [head, d];
+            }));
+        }));
     }
     async function load() {
       out.replaceChildren(h('p', { class: 'muted' }, 'Loading…'));
-      rows = await run(function () { return fetchAll(function () { return sb.from('roster_view').select('*').eq('ay', ys.sel.value).order('body').order('points', { ascending: false }).order('full_name'); }); }) || [];
+      rows = await run(function () { return fetchAll(function () { return sb.from('roster_view').select('*').eq('ay', ys.sel.value).order('id'); }); }) || [];
+      fillBodies();
       draw();
     }
     load();
   }
 
+  // Report card: find a student by name or matric (alumni too), then list every position they held.
   function adminCard(el) {
-    var m = h('input', { placeholder: 'Matric number, e.g. U2650990A', class: 'grow' });
-    var out = h('div');
-    el.replaceChildren(h('div', { class: 'row' }, m, h('button', { class: 'btn', onclick: async function () {
-      var rows = await run(async function () { return must(await sb.rpc('admin_report_card', { m: m.value })); });
-      if (!rows) return;
-      if (!rows.length) { out.replaceChildren(h('p', { class: 'muted' }, 'No student with that matric.')); return; }
-      var total = rows.reduce(function (a, r) { return a + (r.points || 0); }, 0);
-      out.replaceChildren(h('h3', null, rows[0].full_name), h('p', { class: 'muted' }, 'Total points: ' + total),
-        rows[0].ay ? table(['Year', 'Level', 'Body', 'Position', 'Points'], rows.map(function (r) { return [r.ay, r.level, r.body, r.title, r.points]; }), [4])
-                   : h('p', { class: 'muted' }, 'No positions recorded.'));
-    } }, 'Look up')), out);
+    var q = h('input', { type: 'search', placeholder: 'Name or matric number', class: 'grow', autocomplete: 'off' });
+    var hits = h('div'), out = h('div'), timer = null, asked = 0;
+    async function find() {
+      var v = q.value.trim(), n = ++asked;
+      if (v.length < 2) { hits.replaceChildren(); return; }
+      var rows = await run(async function () { return must(await sb.rpc('report_card_search', { q: v })); });
+      if (n !== asked || !rows) return;
+      hits.replaceChildren(rows.length ? h('div', { class: 'pick' }, rows.map(function (s) {
+        return h('button', { onclick: function () { hits.replaceChildren(); q.value = s.full_name; card(s.matric); } },
+          h('strong', null, s.full_name), s.preferred_name && s.preferred_name !== s.full_name ? ' (' + s.preferred_name + ')' : '',
+          h('span', { class: 'acct-sub' }, s.matric + ' · ' + (s.status === 'Graduated' ? 'Class of ' + s.grad_year : s.status + (s.grad_year ? ' · class of ' + s.grad_year : ''))));
+      })) : h('p', { class: 'muted' }, 'No student matches "' + v + '".'));
+    }
+    async function card(m) {
+      out.replaceChildren(h('p', { class: 'muted' }, 'Loading…'));
+      var rows = await run(async function () { return must(await sb.rpc('admin_report_card', { m: m })); });
+      if (!rows) { out.replaceChildren(); return; }
+      if (!rows.length) { out.replaceChildren(h('p', { class: 'muted' }, 'No student with matric ' + m + '.')); return; }
+      var held = rows.filter(function (r) { return r.ay; });
+      var total = held.reduce(function (a, r) { return a + (r.points || 0); }, 0);
+      out.replaceChildren(h('div', { class: 'card' }, h('h3', null, rows[0].full_name), h('p', { class: 'muted' }, m.toUpperCase() + ' · ' + held.length + (held.length === 1 ? ' position' : ' positions') + ' · ' + total + ' points'),
+        held.length ? table(['Year', 'Level', 'Body', 'Position', 'Points'], held.map(function (r) { return [r.ay, r.level === 'CCA/Project' ? 'Student group' : r.level, r.body, r.title, r.points]; }), [4])
+                    : h('p', { class: 'muted' }, 'No positions recorded.')));
+    }
+    q.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(find, 250); });
+    q.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter') return;
+      clearTimeout(timer);
+      if (/^[A-Za-z]\d{6,8}[A-Za-z]$/.test(q.value.trim())) { hits.replaceChildren(); card(q.value.trim()); } else find();
+    });
+    el.replaceChildren(h('p', { class: 'muted' }, 'Every position a student has held and the points for each, including alumni.'), h('div', { class: 'row' }, q), hits, out);
+    if (cardMatric) { q.value = cardMatric; card(cardMatric); cardMatric = ''; } else q.focus();
   }
 
   async function adminYears(el) {
     var years = await run(async function () { return must(await sb.from('academic_years').select('*').order('ay', { ascending: false })); });
     if (!years) return;
-    var ay = h('input', { placeholder: 'AY26/27' });
+    var ay = h('input', { placeholder: 'AY27/28' }), sync = h('div');
     el.replaceChildren(
-      h('p', { class: 'muted' }, 'Leaders can only edit open years. Admins can always edit.'),
+      h('p', { class: 'muted' }, 'Leaders can edit rosters in open years; ExCo and admins can edit any year. Two years can be open together: add the next year as soon as a group elects, so incoming teams can be entered, and finish the old year at your own handover. People who lead a body in an open year can edit it, so finishing a year also ends the old leaders\' access.'),
       table(['Year', 'Status', ''], years.map(function (y) {
-        return [y.ay, h('span', { class: 'pill ' + (y.is_open ? 'ok' : '') }, y.is_open ? 'Open' : 'Closed'),
-          h('button', { class: 'ghost', onclick: async function () {
+        return [y.ay, h('span', { class: 'pill ' + (y.is_open ? 'ok' : '') }, y.is_open ? 'Open' : 'Finished'),
+          h('button', { class: y.is_open ? 'danger' : 'ghost', onclick: async function () {
+            if (y.is_open && !confirm('Finish ' + y.ay + '?\n\nLeaders who only lead in ' + y.ay + ' can no longer edit it, and their access to their bodies ends unless they also lead in another open year. ExCo and admins can still edit it.')) return;
             await run(async function () { must(await sb.from('academic_years').update({ is_open: !y.is_open }).eq('ay', y.ay)); });
             adminYears(el);
-          } }, y.is_open ? 'Close' : 'Open')];
+          } }, y.is_open ? 'Finish year' : 'Reopen')];
       })),
-      h('h3', null, 'Add a year'),
+      h('h3', null, 'Add the next year'),
       h('div', { class: 'row' }, ay, h('button', { class: 'btn', onclick: async function () {
         var v = ayFromText(ay.value) || ay.value.trim().toUpperCase();
-        await run(async function () { must(await sb.from('academic_years').insert({ ay: v, is_open: true })); }, 'Added');
+        await run(async function () { must(await sb.from('academic_years').insert({ ay: v, is_open: true })); }, 'Added and opened');
         adminYears(el);
-      } }, 'Add (opens it)')));
+      } }, 'Add (opens it)')),
+      me.is_admin ? h('div', null, h('h3', null, 'Yearly student-list update'), sync) : null);
+    if (me.is_admin) adminSync(sync);
   }
 
   async function adminPositions(el) {
@@ -559,14 +686,14 @@
         });
       }
       var by = parseInt(baseYear.value, 10);
-      if (!confirm('Update the student roster for ' + L.ayLabel(by) + ' with ' + all.length + ' students? A backup of the current roster is saved first.')) return;
+      if (!confirm('Save the ' + L.ayLabel(by) + ' student lists (' + all.length + ' students) and work out everyone\'s status and class year again? A backup of the current roster is saved first.')) return;
       go.disabled = true;
       var r = await run(async function () { return must(await sb.rpc('annual_sync', { rows: all, base_year: by })); });
       go.disabled = false;
-      if (r) { out.hidden = false; out.textContent = 'Done.\nVerified: ' + r.verified + '\nMarked graduated: ' + r.graduated + '\nMarked LOA: ' + r.loa + '\nNew students added: ' + r.added; }
+      if (r) { out.hidden = false; out.textContent = 'Done: ' + r.year + ' saved.\nOn the lists: ' + r.listed + '\nNew students added: ' + r.added + '\nNow active again: ' + r.now_active + '\nNow graduated: ' + r.now_graduated + '\nNow absent (not on the lists): ' + r.now_absent; }
     } }, 'Run sync');
     el.replaceChildren(
-      h('p', { class: 'muted' }, 'Upload the school list for each cohort (M1 to M5). All five are needed. Columns: Full Name, Preferred Name, Gender, Matric No., House, NTU Email.'),
+      h('p', { class: 'muted' }, 'Upload the school list for each cohort (M1 to M5). All five are needed. Columns: Full Name, Preferred Name, Gender, Matric No., House, NTU Email. Each student\'s status and class year are then worked out from every year\'s lists: anyone missing is marked Absent from this year, and anyone who comes back has the missing years shown as LOA.'),
       field('Academic year starts in (e.g. 2026 for AY26/27)', baseYear), cohortRows, h('div', { class: 'row' }, go), out);
   }
 
@@ -595,92 +722,6 @@
           table(['Name', 'Matric', 'Body', 'Role'], d.missing.map(function (m) { return [m.name, m.matric, m.body, m.role]; }))) : null);
     }
     load();
-  }
-
-  // ---------- import old data ----------
-  function adminImport(el) {
-    var files = {};
-    var steps = [['positions', 'Positions sheet (Role Tier, Governance Level, Points, templates)'],
-      ['bodies', 'Bodies sheet (includes Student Leader Emails as managers)'],
-      ['students', 'Master Roster sheet'], ['log', 'Participation Log sheet']];
-    var out = h('pre', { class: 'out', hidden: true });
-    function say(t) { out.hidden = false; out.textContent += t + '\n'; out.scrollTop = out.scrollHeight; }
-    var go = h('button', { class: 'btn', onclick: async function () {
-      go.disabled = true; out.textContent = '';
-      try {
-        if (files.positions.files[0]) await impPositions(await csvFrom(files.positions));
-        if (files.bodies.files[0]) await impBodies(await csvFrom(files.bodies));
-        if (files.students.files[0]) await impStudents(await csvFrom(files.students));
-        if (files.log.files[0]) await impLog(await csvFrom(files.log));
-        say('All done.');
-      } catch (e) { say('Stopped: ' + friendly(e)); }
-      go.disabled = false;
-    } }, 'Run import');
-
-    async function impPositions(rows) {
-      var recs = rows.map(function (r) {
-        return { level: L.pick(r, ['Governance Level']), role_tier: L.pick(r, ['Role Tier (For Points)', 'Role Tier']), points: parseInt(L.pick(r, ['Points']), 10) || 0,
-                 std_template: L.pick(r, ['Standard Template']) || '{Body} - {Role}', van_template: L.pick(r, ['Vanity Template']) || '{Body} - {Role} ({Vanity})' };
-      }).filter(function (r) { return r.level && r.role_tier; });
-      must(await sb.from('positions').upsert(recs, { onConflict: 'level,role_tier' }));
-      say('Positions: ' + recs.length);
-    }
-    async function impBodies(rows) {
-      var recs = rows.map(function (r) {
-        return { name: L.pick(r, ['Name']), level: L.pick(r, ['Governance Level']), status: L.pick(r, ['Status']).toLowerCase() === 'inactive' ? 'Inactive' : 'Active',
-                 parent_committee: L.pick(r, ['Parent Committee']) || null, contact_email: L.pick(r, ['Contact Email']) || null, _leaders: L.splitEmails(L.pick(r, ['Student Leader Emails'])) };
-      }).filter(function (r) { return r.name && r.level; });
-      var clean = recs.map(function (r) { var c = Object.assign({}, r); delete c._leaders; return c; });
-      var saved = must(await sb.from('bodies').upsert(clean, { onConflict: 'name' }).select('id,name'));
-      var idByName = {}; saved.forEach(function (b) { idByName[b.name] = b.id; });
-      var links = [];
-      recs.forEach(function (r) { r._leaders.forEach(function (e) { links.push({ body_id: idByName[r.name], email: e, source: 'manual' }); }); });
-      if (links.length) for (var c of chunks(links, 500)) must(await sb.from('body_managers').upsert(c, { onConflict: 'body_id,email' }));
-      say('Bodies: ' + recs.length + ', manager links: ' + links.length);
-    }
-    async function impStudents(rows) {
-      var recs = [], seen = {};
-      rows.forEach(function (r) {
-        var m = L.pick(r, ['Matric No.']).toUpperCase();
-        if (!m || seen[m]) return; seen[m] = 1;
-        recs.push({ matric: m, full_name: L.pick(r, ['Name', 'Full Name']), preferred_name: L.pick(r, ['Preferred Name']) || null, gender: L.pick(r, ['Gender']) || null,
-                    house: L.pick(r, ['House']) || null, email: (L.pick(r, ['NTU Email']) || '').toLowerCase() || null,
-                    grad_year: parseInt(L.pick(r, ['Expected Grad Year']), 10) || null, status: L.normStatus(L.pick(r, ['Status'])), notes: L.pick(r, ['System Notes']) || null });
-      });
-      var n = 0;
-      for (var c of chunks(recs.filter(function (r) { return r.full_name; }), 500)) { must(await sb.from('students').upsert(c, { onConflict: 'matric' })); n += c.length; say('Students: ' + n + ' / ' + recs.length); }
-    }
-    async function impLog(rows) {
-      var bodies = must(await sb.from('bodies').select('id,name'));
-      var idByName = {}; bodies.forEach(function (b) { idByName[b.name.trim().toLowerCase()] = b.id; });
-      var years = {}; must(await sb.from('academic_years').select('ay')).forEach(function (y) { years[y.ay] = 1; });
-      var recs = [], bad = [], seen = {};
-      rows.forEach(function (r, i) {
-        var ay = ayFromText(L.pick(r, ['Academic Year'])), m = L.pick(r, ['Matric No.']).toUpperCase();
-        var bid = idByName[L.pick(r, ['Body']).trim().toLowerCase()], role = L.pick(r, ['Role Tier']);
-        if (!ay || !m || !bid || !role) { bad.push('Row ' + (i + 2) + ': ' + (!ay ? 'year' : !m ? 'matric' : !bid ? 'body "' + L.pick(r, ['Body']) + '"' : 'role') + ' not recognised'); return; }
-        var key = [ay, bid, m, role].join('|'); if (seen[key]) return; seen[key] = 1;
-        recs.push({ ay: ay, matric: m, body_id: bid, role_tier: role, custom_text: L.pick(r, ['Custom Text']) || null });
-      });
-      var newYears = Object.keys(recs.reduce(function (a, r) { if (!years[r.ay]) a[r.ay] = 1; return a; }, {}));
-      if (newYears.length) { must(await sb.from('academic_years').insert(newYears.map(function (y) { return { ay: y, is_open: false }; }))); say('Added years: ' + newYears.join(', ')); }
-      var done = 0;
-      for (var c of chunks(recs, 200)) {
-        var r = await sb.from('participation').upsert(c, { onConflict: 'ay,body_id,matric,role_tier' });
-        if (!r.error) done += c.length;
-        else for (var one of c) {
-          var r2 = await sb.from('participation').upsert(one, { onConflict: 'ay,body_id,matric,role_tier' });
-          if (r2.error) bad.push(one.ay + ' ' + one.matric + ' ' + one.role_tier + ': ' + friendly(r2.error)); else done++;
-        }
-        say('Participation: ' + done + ' / ' + recs.length);
-      }
-      if (bad.length) say('\nCould not import ' + bad.length + ' rows:\n' + bad.slice(0, 200).join('\n') + (bad.length > 200 ? '\n…' : ''));
-    }
-
-    el.replaceChildren(
-      h('p', { class: 'muted' }, 'One-off move from the old Sheet. In the Sheet use File > Download > CSV for each tab. Files are read in your browser and sent straight to your database. Do them in this order; any you leave empty are skipped. Safe to re-run.'),
-      steps.map(function (s) { files[s[0]] = h('input', { type: 'file', accept: '.csv,.tsv,.txt' }); return h('div', { class: 'card' }, h('label', null, s[1]), files[s[0]]); }),
-      h('div', { class: 'row' }, go), out);
   }
 
   sb.auth.onAuthStateChange(function (ev) {

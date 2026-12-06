@@ -35,8 +35,16 @@ language sql stable security definer set search_path = records, public as $$
   select activities.is_exco()
 $$;
 
+-- The first year of the oldest OPEN academic year (AY26/27 -> 2026), or null if none is open. Students whose graduation year is this or earlier
+-- have graduated before that year began, so they are due to become alumni. This follows "Finish year" in ExCo view > Years: no calendar date.
+create or replace function records.open_base_year() returns integer
+language sql stable security definer set search_path = records, public as $$
+  select min(2000 + substring(ay from 3 for 2)::int) from academic_years where is_open
+$$;
+
 -- Everyone approved to sign up (roster, admins, body managers, single emails on the sign-in list) joined to their account, if they made one,
 -- plus any account whose email is not in those lists (shown as "not on the list", the ones to check or delete).
+-- Superseded by sql/enrolment.sql (status and class year now come from the per-year student lists). Run that file after this one.
 create or replace function records.accounts_list() returns jsonb
 language plpgsql stable security definer set search_path = records, public as $$
 declare r jsonb;
@@ -68,7 +76,7 @@ begin
       'last_sign_in', last_sign_in_at, 'signed_up_at', created_at,
       'alumni', status = 'Graduated',
       'alumni_due', status = 'Active' and (
-          (coalesce(kind, 'Regular') <> 'Exchange' and grad_year is not null and make_date(grad_year, 7, 1) <= current_date)
+          (coalesce(kind, 'Regular') <> 'Exchange' and grad_year is not null and grad_year <= coalesce(open_base_year(), 0))
           or (kind = 'Exchange' and until is not null and until < current_date))
     ) order by (uid is null), coalesce(preferred_name, full_name, e)), '[]'::jsonb) into r
   from joined;
@@ -76,6 +84,7 @@ begin
 end $$;
 
 -- One student: the record, positions held, and the latest changes made here.
+-- Superseded by sql/enrolment.sql (status and class year now come from the per-year student lists). Run that file after this one.
 create or replace function records.student_get(p_matric text) returns jsonb
 language plpgsql stable security definer set search_path = records, public as $$
 declare s students;
@@ -94,6 +103,7 @@ end $$;
 -- Change fields of one student. Only the keys present in p are touched:
 -- preferred_name, house, grad_year, status (Active, LOA, Graduated, Dropped Out), kind (Regular, Retainee, Exchange), until, notes, email.
 -- The email of someone who already has an account is changed with accounts_change_email, not here.
+-- Superseded by sql/enrolment.sql (status and class year now come from the per-year student lists). Run that file after this one.
 create or replace function records.student_update(p_matric text, p jsonb) returns void
 language plpgsql security definer set search_path = records, public as $$
 declare s students; ne text; before_v jsonb;
@@ -190,8 +200,9 @@ begin
   delete from auth.sessions where user_id = p_user;
 end $$;
 
--- Mark as Graduated (the app shows Alumni): Active students whose graduation year has passed (from 1 July of that year), and Exchange
+-- Mark as Graduated (the app shows Alumni): Active students whose graduation year is the first year of the oldest open academic year or earlier (see open_base_year), and Exchange
 -- students whose end date has passed. Returns how many changed. Graduated people (alumni) keep their account and may still make a new one.
+-- Superseded by sql/enrolment.sql (status and class year now come from the per-year student lists). Run that file after this one.
 create or replace function records.accounts_mark_alumni() returns integer
 language plpgsql security definer set search_path = records, public as $$
 declare n integer;
@@ -200,13 +211,14 @@ begin
   update students set status = 'Graduated', updated_at = now(),
          notes = concat_ws(' · ', nullif(notes, ''), case when kind = 'Exchange' then 'Exchange ended' else 'Graduation year reached' end)
    where status = 'Active' and (
-         (kind <> 'Exchange' and grad_year is not null and make_date(grad_year, 7, 1) <= current_date)
+         (kind <> 'Exchange' and grad_year is not null and grad_year <= coalesce(open_base_year(), 0))
       or (kind = 'Exchange' and until is not null and until < current_date));
   get diagnostics n = row_count;
   return n;
 end $$;
 
 -- The yearly roster update, as before, with two fixes: the backup names its columns, and Exchange students are never marked LOA or Graduated by it.
+-- Superseded by sql/enrolment.sql (status and class year now come from the per-year student lists). Run that file after this one.
 create or replace function records.annual_sync(rows jsonb, base_year integer) returns jsonb
 language plpgsql security definer set search_path = records, public as $$
 declare
@@ -273,6 +285,7 @@ begin
 end $$;
 
 -- ---------- who may call what ----------
+revoke execute on function records.open_base_year() from public, anon;
 revoke execute on function records.accounts_ok() from public, anon;
 revoke execute on function records.accounts_list() from public, anon;
 revoke execute on function records.student_get(text) from public, anon;
@@ -281,6 +294,7 @@ revoke execute on function records.student_add(jsonb) from public, anon;
 revoke execute on function records.accounts_delete(uuid) from public, anon;
 revoke execute on function records.accounts_change_email(uuid, text, boolean) from public, anon;
 revoke execute on function records.accounts_mark_alumni() from public, anon;
+grant execute on function records.open_base_year() to authenticated;
 grant execute on function records.accounts_ok() to authenticated;
 grant execute on function records.accounts_list() to authenticated;
 grant execute on function records.student_get(text) to authenticated;

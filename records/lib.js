@@ -57,9 +57,9 @@
 
   function normStatus(s) {
     const v = String(s || '').trim().toLowerCase();
-    if (v === 'loa') return 'LOA';
+    if (v === 'absent' || v === 'loa') return 'Absent';
     if (v === 'graduated') return 'Graduated';
-    if (v === 'dropped out') return 'Dropped Out';
+    if (v === 'dropped out') return 'Absent';
     return 'Active';
   }
 

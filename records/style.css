@@ -229,5 +229,29 @@ label.check { display: flex; gap: 8px; align-items: center; font-size: 15px; col
 .pp-list li { margin: 4px 0; }
 @media (max-width: 480px) { .pp-grid { grid-template-columns: 1fr; } }
 
+/* ExCo view: tidier toolbars */
+.subtabs select.tools { border-radius: 999px; padding: 6px 12px; font-size: 14px; background: var(--p100); color: var(--p700); border: 1px solid var(--line); cursor: pointer; }
+.subtabs select.tools.on { background: var(--p500); color: #fff; border-color: var(--p500); }
+.pp-top { display: flex; justify-content: space-between; align-items: center; gap: 10px 16px; flex-wrap: wrap; margin-bottom: 4px; }
+.pp-summary { margin: 8px 0; }
+.pp-toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 4px; }
+.pp-toolbar input { flex: 1 1 240px; }
+.pp-toolbar select { flex: 0 1 auto; min-width: 150px; }
+.pp-count { margin: 8px 0 4px; }
+
 /* The website's own header is shown above the page (in a frame, by suite-nav.js) and has the menu, sign-in, password and sign-out: this app's own strip is then redundant (as in policy-site). It stays when the website header cannot load or cannot see the shared sign-in. */
 html.lkc-embedded:not(.lkc-embed-nosession) > body > header.top { display: none; }
+
+/* Year directory: one section per kind of body, one collapsible block per body */
+.dir-kind { margin: 18px 0 8px; }
+.dir-kind > h3 { display: flex; align-items: center; gap: 8px; }
+.dir-parent { margin: 12px 0 4px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+details.dir-body { border: 1px solid var(--line); border-radius: 10px; margin: 0 0 6px; background: #fff; }
+details.dir-body > summary { display: flex; align-items: center; gap: 8px; padding: 8px 12px; cursor: pointer; list-style: none; }
+details.dir-body > summary::-webkit-details-marker { display: none; }
+details.dir-body > summary::before { content: '▸'; color: var(--muted); transition: transform .15s; }
+details.dir-body[open] > summary::before { transform: rotate(90deg); }
+details.dir-body > summary:hover { background: var(--p50); border-radius: 10px; }
+.dir-name { font-weight: 600; flex: 1; }
+details.dir-body > :not(summary) { margin: 0 12px 10px; }
+.pick .acct-sub { display: block; }
