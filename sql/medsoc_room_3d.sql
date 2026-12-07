@@ -40,3 +40,17 @@ where name='MedSoc Room';
 update app.rooms set layout_ver = layout_ver + 1,
  layout = jsonb_set(layout, '{shell,cabinets}', '{"L-RTNHS":{"doors":2,"vent":true,"face":"S"},"L-35SW7":{"doors":2,"vent":true,"face":"S"},"L-NDY6Z":{"doors":2,"vent":true,"face":"S"},"L-SXQWA":{"doors":2,"vent":true,"face":"S"}}'::jsonb, true)
 where name='MedSoc Room';
+
+-- One combined top over the north cabinets (already applied).
+insert into app.things (kind, code, name, room, icon, fixture)
+select 'place','L-MRTOP','MedSoc Room Cabinet Top','MedSoc Room','box',true
+where not exists (select 1 from app.things where code='L-MRTOP');
+update app.rooms set layout_ver = layout_ver + 1,
+ layout = jsonb_set(jsonb_set(layout, '{things}', (layout->'things') || '{"L-MRTOP":{"p":[0,0,100,7.6],"elev":[28,2.5],"layer":17}}'::jsonb),
+   '{shell,cabinets,L-MRTOP}', '{"doors":1,"face":"S"}'::jsonb, true)
+where name='MedSoc Room';
+
+-- Make the top L-shaped: extra rectangle down the west wall (already applied; needs the room3d.js "more" option).
+update app.rooms set layout_ver = layout_ver + 1,
+ layout = jsonb_set(layout, '{shell,cabinets,L-MRTOP}', '{"doors":1,"face":"S","more":[[0,7.6,9,17.1]]}'::jsonb)
+where name = 'MedSoc Room';
