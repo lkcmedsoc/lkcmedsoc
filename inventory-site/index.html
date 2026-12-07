@@ -431,6 +431,11 @@
     #photoUploadGroup:has(#photoPreviewContainer[style*="block"]) #mPhoto::file-selector-button { margin: 0; }
     #photoPreview { max-width: 100%; max-height: 240px; border-radius: 10px; border: 1px solid var(--line); object-fit: contain; }
     .modal input:disabled, .modal select:disabled, .modal textarea:disabled { background: transparent; border-color: transparent; color: var(--ink); padding-left: 0; opacity: 1; -webkit-text-fill-color: var(--ink); resize: none; background-image: none; }
+    /* read-only (you can look but not change): the value sits right under its label instead of in a full-height box, so label and value read as a pair */
+    .modal input:disabled, .modal select:disabled, .modal textarea:disabled { min-height: 0; border-width: 0; padding-top: 2px; padding-bottom: 2px; }
+    .modal textarea:disabled { padding-bottom: 0; }
+    .modal #mOwner:disabled { min-height: 34px; padding: 6px 12px 6px 12px; }
+    .modal .form-group label + input:disabled, .modal .form-group label + select:disabled { margin-top: -1px; }
     .access-section { margin-bottom: 14px; }
     .access-section h4 { margin: 0 0 4px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
     .access-level { display: inline-flex; font-size: 16px; font-weight: 700; background: var(--tint); color: var(--link); border-radius: 999px; padding: 5px 14px; margin-bottom: 12px; }
@@ -4044,7 +4049,7 @@
         return ((x.room || '') + '\u0002' + sortKeyPath(x)).localeCompare((y.room || '') + '\u0002' + sortKeyPath(y), undefined, { numeric: true });
       }).forEach(function (code) {
         const l = locMap[code];
-        rows.push({ item: null, bold: true, cells: [l.name, '', '1', [l.room, top(l).name].filter(Boolean).join(', '), below(l, false), ''] });
+        // no heading row for the container itself: it may be a fixture, and the copy is of items only
         (byLoc[code] || []).forEach(function (p) { emit(p[0], p[1]); });
         delete byLoc[code];
       });
@@ -5972,9 +5977,10 @@
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function () { toast('Could not copy. Select the cells and press Ctrl+C instead.'); });
       else toast('Could not copy. Select the cells and press Ctrl+C instead.');
     }
-    function teTsv() {
+    function teTsv(itemsOnly) {   // itemsOnly (copy, not cut): a range over several rows leaves out fixtures and empty containers
       const g = teRange(), out = [];
-      for (let r = g.r1; r <= g.r2; r++) { const line = []; for (let c = g.c1; c <= g.c2; c++) if (!TE_HIDE[TE_COLS[c][0]]) line.push(teCopyText(teRows[r], c)); out.push(line.join('\t')); }
+      for (let r = g.r1; r <= g.r2; r++) {
+        if (itemsOnly && g.r1 !== g.r2 && !teIsThing(teRows[r])) continue; const line = []; for (let c = g.c1; c <= g.c2; c++) if (!TE_HIDE[TE_COLS[c][0]]) line.push(teCopyText(teRows[r], c)); out.push(line.join('\t')); }
       return out.join('\n');
     }
     // Tab-separated text as Sheets / Excel give it: a "quoted" cell may hold tabs, line breaks and doubled quotes
@@ -6401,7 +6407,7 @@
         else if (!mod && !e.altKey && k.length === 1) { e.preventDefault(); e.stopPropagation(); teBeginEdit(k); }
       }, true);
       const focused = function () { const w = wrap(); return w && open() && document.activeElement === w && !teEdit; };
-      document.addEventListener('copy', function (e) { if (focused()) { e.clipboardData.setData('text/plain', teTsv()); e.preventDefault(); } });
+      document.addEventListener('copy', function (e) { if (focused()) { e.clipboardData.setData('text/plain', teTsv(true)); e.preventDefault(); } });
       document.addEventListener('cut', function (e) { if (focused()) { e.clipboardData.setData('text/plain', teTsv()); e.preventDefault(); teClear(); } });
       document.addEventListener('paste', function (e) { if (focused()) { e.preventDefault(); tePaste((e.clipboardData || window.clipboardData).getData('text')); } });
     })();
