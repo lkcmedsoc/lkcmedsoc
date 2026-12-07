@@ -155,7 +155,7 @@
           } else {
             const me2 = box(r, y, mat('#c9c6ca')); main(me2, '#c9c6ca'); edges(me2); { const cfg = (scn.cabinets || {})[l.code] || {}, fc = cfg.face || face, len = (fc === 'W' || fc === 'E' ? d : w), nd = cfg.doors || Math.max(len < 0.7 ? 1 : 2, Math.round(len / 0.6));   // cfg.face: the wall it stands against, when a corner makes it ambiguous
               seams(g, r, y, fc, nd); if (cfg.vent) slots(g, r, y, fc, nd);
-              (cfg.more || []).forEach(function (q) { const b = box([q[0] * W / 100, q[1] * D / 100, (q[0] + q[2]) * W / 100, (q[1] + q[3]) * D / 100], y, mat('#c9c6ca')); g.add(b); edges(b); }); }   // cfg.more: extra rectangles [x%, y%, w%, d%] in the same piece, so one fixture can be L-shaped
+              (cfg.more || []).forEach(function (q) { const b = box([q[0] * W / 100, q[1] * D / 100, (q[0] + q[2]) * W / 100, (q[1] + q[3]) * D / 100], y, mat('#c9c6ca')); main(b, '#c9c6ca'); edges(b); }); }   // cfg.more: extra rectangles [x%, y%, w%, d%] in the same piece, so one fixture can be L-shaped
           }
         } else if (kind === 'top') {
           const tp = box(r, y, mat('#fbfbfb', { roughness: 0.45 })); main(tp, '#fbfbfb');
