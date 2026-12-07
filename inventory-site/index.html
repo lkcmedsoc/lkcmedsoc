@@ -3058,6 +3058,7 @@
     }
     function paintBring(rowIndex) {
       const it = itemAt(rowIndex); if (!it) return;
+      if (window.teBringResync) teBringResync(rowIndex);
       el('inventoryList').querySelectorAll('[data-bring="' + rowIndex + '"]').forEach(function (b) {
         const on = !!it.bringing;
         b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
@@ -3901,7 +3902,7 @@
       { k: 'exact', label: 'Exactly where', on: false, get: function (it) { return it.location || ''; } },
       { k: 'remarks', label: 'Remarks', on: false, get: function (it) { return it.remarks || ''; } },
       { k: 'photo', label: 'Photo link', on: true, get: function (it) { return exPhoto(it); } },
-      { k: 'bring', label: 'Bringing? (as ticked in the table this visit)', on: false, get: function (it) { return TE_BRING[it.code ? 'p' + it.code : 'i' + it.rowIndex] ? 'Yes' : ''; } },
+      { k: 'bring', label: 'Bringing?', on: false, get: function (it) { return it.bringing ? 'Yes' : ''; } },
       { k: 'keep', label: 'Keep? (blank, to fill in)', on: false, get: function () { return ''; } }
     ];
     // the place an item is in, as a path: Cupboard > Shelf
@@ -5401,9 +5402,7 @@
     function teIndexCols() { Object.keys(TE_CI).forEach(function (k) { delete TE_CI[k]; }); TE_COLS.forEach(function (c, i) { TE_CI[c[0]] = i; }); }
     teIndexCols();
     const TE_TICK = { counted: 1, nostore: 1, onmap: 1, bring: 1 };   // the tick-box columns
-    // "Bringing?" is a planning tick for this visit only: it is never saved to the inventory and is forgotten when the page is reloaded
-    const TE_BRING = {};
-    function teBringKey(row) { return row.isNew ? null : row.kind === 'item' ? 'i' + row.key : 'p' + row.code; }
+    // "Bringing?" is the same temporary bringing / not bringing switch as in the list: it saves straight away and is not part of Save changes
     let teWidths = null;   // column widths in pixels, kept while the page is open
     const TE_ITEM_COLS = ['name', 'description', 'qty', 'body', 'room', 'place', 'remarks', 'location'];
     const TE_ICONS = ['cabinet', 'locker', 'table', 'fridge', 'sofa', 'shelf', 'sink', 'game', 'bean', 'bed', 'bag', 'tv', 'chair', 'box'];
@@ -5460,7 +5459,7 @@
       return !fullBodyList.some(function (b) { return b.name.toLowerCase() === t; });
     }
     function teEditable(r, c) {
-      const row = teRows[r]; if (row && !row.del && TE_COLS[c][0] === 'bring') return true;   // anyone can mark what they plan to bring
+      const row = teRows[r]; if (row && TE_COLS[c][0] === 'bring') return !row.del && !row.ro && !row.isNew && row.bringKey != null;
       if (!row || row.del || row.ro) return false;
       const f = TE_COLS[c][0];
       if (row.kind === 'item') {
@@ -5481,7 +5480,7 @@
     }
     function teShow(row, c) {
       const f = TE_COLS[c][0], v = row.cur[f];
-      if (f === 'bring') return v === '1' ? '\u2611' : '\u2610';
+      if (f === 'bring') return (row.bringKey == null || row.isNew) ? '' : v === '1' ? '\u2611' : '\u2610';
       if (f === 'photo') return row.photo || '';
       if (f === 'type') return row.kind === 'place' && row.fx ? 'Fixture' : 'Item';
       if (row.kind === 'item' && TE_TICK[f]) return f === 'counted' ? '\u2611' : f === 'nostore' ? (v === '' ? '\u2611' : '\u2610') : ((v === '1' && row.cur.nostore === '' && !row.cur.place) ? '\u2611' : '\u2610');
@@ -5503,15 +5502,15 @@
     // ----- opening -----
     function teRowFromItem(i) {
       const code = String(i.locCode || '').toUpperCase();
-      const o = { name: i.name, description: i.description || '', qty: String(i.qty), body: i.body, room: i.room, place: locMap[code] ? code : (i.inRoom ? '@room' : ''), remarks: i.remarks || '', location: i.location || '', counted: '', nostore: '1', onmap: '', contact: '', icon: '', bring: TE_BRING['i' + i.rowIndex] ? '1' : '' };
-      return { id: ++teSeq, kind: 'item', isNew: false, key: i.rowIndex, code: '', origCode: o.place, ro: !i.canEdit || isStale, photo: exPhoto(i), inRoom: !!i.inRoom, depth: 0, orig: o, cur: Object.assign({}, o), del: false };
+      const o = { name: i.name, description: i.description || '', qty: String(i.qty), body: i.body, room: i.room, place: locMap[code] ? code : (i.inRoom ? '@room' : ''), remarks: i.remarks || '', location: i.location || '', counted: '', nostore: '1', onmap: '', contact: '', icon: '', bring: i.bringing ? '1' : '' };
+      return { id: ++teSeq, kind: 'item', isNew: false, key: i.rowIndex, bringKey: i.rowIndex, code: '', origCode: o.place, ro: !i.canEdit || isStale, photo: exPhoto(i), inRoom: !!i.inRoom, depth: 0, orig: o, cur: Object.assign({}, o), del: false };
     }
     function teRowFromPlace(l) {
-      const top = !l.inside;
+      const top = !l.inside, own = (!l.fixture && l.counted) ? ownRowOf(l.code) : null;   // a counted thing standing on its own has the same switch as an item
       const o = { name: l.name, description: '', qty: String(l.counted ? l.qty : ''), body: top ? (l.kind === 'none' ? (l.owner || '') : holderText(l)) : (l.owner || ''), room: l.room, place: l.inside || '', remarks: l.notes || '', location: '',
-        counted: l.counted ? '1' : '', nostore: (top && l.kind === 'none') ? '1' : '', onmap: (top && l.map) ? '1' : '', contact: l.contact || '', icon: top ? (l.icon || '') : '', bring: TE_BRING['p' + l.code] ? '1' : '' };
+        counted: l.counted ? '1' : '', nostore: (top && l.kind === 'none') ? '1' : '', onmap: (top && l.map) ? '1' : '', contact: l.contact || '', icon: top ? (l.icon || '') : '', bring: (own && own.bringing) ? '1' : '' };
       if (l.kind === 'person' && (top || l.owner)) o.body = top ? (l.holder || '') : l.owner;
-      return { id: ++teSeq, kind: 'place', isNew: false, key: l.code, code: l.code, origCode: '', ro: !l.canManage || isStale, fx: !!l.fixture, photo: (function () { const it = masterData.find(function (x) { return x.code === l.code; }); return it ? exPhoto(it) : ''; })(), depth: 0, orig: o, cur: Object.assign({}, o), del: false };
+      return { id: ++teSeq, kind: 'place', isNew: false, key: l.code, bringKey: own ? own.rowIndex : null, code: l.code, origCode: '', ro: !l.canManage || isStale, fx: !!l.fixture, photo: (function () { const it = masterData.find(function (x) { return x.code === l.code; }); return it ? exPhoto(it) : ''; })(), depth: 0, orig: o, cur: Object.assign({}, o), del: false };
     }
     // One sheet for everything, with a tab per room. Every row lives in teAll; teRows is just the rows of the tab on show,
     // so all the cell, selection and undo code keeps working on a short list. Edits stay in the rows when you change tab.
@@ -5799,7 +5798,7 @@
     // Pasted or typed text for a cell, as the table shows it (a place is typed as its name, a tick as TRUE or FALSE)
     function teCopyText(row, c) {
       const f = TE_COLS[c][0];
-      if (f === 'bring') return row.cur.bring === '1' ? 'TRUE' : 'FALSE';
+      if (f === 'bring') return (row.bringKey == null || row.isNew) ? '' : row.cur.bring === '1' ? 'TRUE' : 'FALSE';
       if (TE_TICK[f]) {
         if (row.kind === 'item') return (f === 'counted' || (f === 'nostore' && row.cur.nostore === '') || (f === 'onmap' && row.cur.onmap === '1' && row.cur.nostore === '' && !row.cur.place)) ? 'TRUE' : 'FALSE';
         return (f === 'counted' || !row.cur.place) ? ((f === 'nostore' ? row.cur[f] !== '1' : row.cur[f] === '1') ? 'TRUE' : 'FALSE') : '';
@@ -5809,7 +5808,28 @@
 
     // ----- making changes (each call is one undo step) -----
     // cells = [{r, c, to}]; rowsDel = [{r, to}]
+    // Bringing? cells go straight to the same switch as the list (saved at once, not part of Save changes, no undo)
+    function teBringCells(bc) {
+      const on = [], off = [];
+      bc.forEach(function (x) { const row = teRows[x.r]; if (!row || !teEditable(x.r, x.c) || row.cur.bring === x.to) return; (x.to === '1' ? on : off).push(row.bringKey); });
+      if (on.length) setBringing(on, true);
+      if (off.length) setBringing(off, false);
+    }
+    function teBringResync(rowIndex) {   // the list's switch and this column always agree
+      if (typeof teAll === 'undefined') return;
+      const it = itemAt(rowIndex); if (!it) return;
+      teRowsAll().forEach(function (row) {
+        if (row.bringKey !== rowIndex) return;
+        row.cur.bring = row.orig.bring = it.bringing ? '1' : '';
+        const r = teRows.indexOf(row); if (r > -1 && TE_CI.bring != null) teRefreshCell(r, TE_CI.bring);
+      });
+    }
     function teSet(cells, rowsDel, extra) {
+      const bc = cells.filter(function (x) { return TE_COLS[x.c][0] === 'bring'; });
+      if (bc.length) {
+        cells = cells.filter(function (x) { return TE_COLS[x.c][0] !== 'bring'; }); teBringCells(bc);
+        if (!cells.length && !(rowsDel && rowsDel.length) && !(extra && extra.adds && extra.adds.length)) return true;
+      }
       const e = { cells: [], rows: [], adds: (extra && extra.adds) || [] };
       cells = cells.filter(function (x) { return teEditable(x.r, x.c); });
       let blockedHold = 0;   // a place with things inside can't become "not storage"
@@ -5852,10 +5872,7 @@
     }
     function teDo(e, back) {
       if (e.adds && e.adds.length && !back) e.adds.forEach(teAppendRow);
-      e.cells.forEach(function (x) {
-        const row = teRows[x.r], f = TE_COLS[x.c][0]; row.cur[f] = back ? x.from : x.to;
-        if (f === 'bring') { const k = teBringKey(row); if (k) { if (row.cur.bring === '1') TE_BRING[k] = 1; else delete TE_BRING[k]; } }
-      });
+      e.cells.forEach(function (x) { teRows[x.r].cur[TE_COLS[x.c][0]] = back ? x.from : x.to; });
       e.rows.forEach(function (x) { teRows[x.r].del = back ? x.from : x.to; });
       if (e.adds && e.adds.length && back) e.adds.slice().reverse().forEach(teRemoveLastRow);
       teRows.forEach(function (row, r) { TE_COLS.forEach(function (c, ci) { teRefreshCell(r, ci); }); });
