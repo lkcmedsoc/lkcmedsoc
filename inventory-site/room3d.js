@@ -91,6 +91,16 @@
         }
       }
 
+      function slots(g, r, y, face, n) {   // vent slots on each door: 5 dark horizontal slits (shell.cabinets[code] = { doors, vent })
+        const along = (face === 'W' || face === 'E') ? r[3] - r[1] : r[2] - r[0], sm = mat('#3b3740'), dw = along / n, hh = y[1] - y[0];
+        for (let i = 0; i < n; i++) for (let k = 0; k < 5; k++) {
+          const a = i * dw + dw * 0.14, b = (i + 1) * dw - dw * 0.14, z = y[0] + hh * (0.14 + k * 0.14);
+          const rr = face === 'N' ? [r[0] + a, r[1] - 0.006, r[0] + b, r[1] + 0.006] : face === 'S' ? [r[0] + a, r[3] - 0.006, r[0] + b, r[3] + 0.006] :
+                     face === 'W' ? [r[0] - 0.006, r[1] + a, r[0] + 0.006, r[1] + b] : [r[2] - 0.006, r[1] + a, r[2] + 0.006, r[1] + b];
+          const sl = box(rr, [z, z + 0.014], sm); sl.castShadow = false; g.add(sl);
+        }
+      }
+
       const nt = scn.notch || null;   // { x0, x1, z0, z1 } metres: a corner of the rectangle that is not part of the room (an L-shaped room)
       // ---- what the map holds ----
       const groups = [];
@@ -143,7 +153,8 @@
             g.add(me); if (!glass) { mains.push(me); me.userData.nat = 'wood'; } edges(me);
             if (glass) { [0.25, 0.55, 0.85, 1.15].forEach(function (k) { const b = box([r[0] + 0.02, r[1] + 0.03, r[2] - 0.02, r[3] - 0.03], [y[0] + k - 0.01, y[0] + k + 0.01], mat('#d9d2c8')); b.castShadow = false; g.add(b); }); }
           } else {
-            const me2 = box(r, y, mat('#c9c6ca')); main(me2, '#c9c6ca'); edges(me2); seams(g, r, y, face, Math.max(2, Math.round((face === 'W' || face === 'E' ? d : w) / 0.6)));
+            const me2 = box(r, y, mat('#c9c6ca')); main(me2, '#c9c6ca'); edges(me2); { const cfg = (scn.cabinets || {})[l.code] || {}, fc = cfg.face || face, len = (fc === 'W' || fc === 'E' ? d : w), nd = cfg.doors || Math.max(len < 0.7 ? 1 : 2, Math.round(len / 0.6));   // cfg.face: the wall it stands against, when a corner makes it ambiguous
+              seams(g, r, y, fc, nd); if (cfg.vent) slots(g, r, y, fc, nd); }
           }
         } else if (kind === 'top') {
           const tp = box(r, y, mat('#fbfbfb', { roughness: 0.45 })); main(tp, '#fbfbfb');
