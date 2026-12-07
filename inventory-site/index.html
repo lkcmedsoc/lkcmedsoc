@@ -814,7 +814,7 @@
     .te-up:hover { background: var(--paper); }
     .te-up[disabled] { opacity: .5; cursor: wait; }
     .te-tbl tr.nw td.tc { background: rgba(60, 180, 110, 0.10); }
-    .te-tbl td.f-counted, .te-tbl td.f-nostore, .te-tbl td.f-onmap { text-align: center; font-size: 17px; }
+    .te-tbl td.f-counted, .te-tbl td.f-nostore, .te-tbl td.f-onmap, .te-tbl td.f-bring { text-align: center; font-size: 17px; }
     .te-mv { cursor: grab; opacity: 0.45; margin-right: 6px; font-size: 12px; letter-spacing: -2px; touch-action: none; }
     .te-mv:hover { opacity: 1; }
     .te-tbl th.dropL { box-shadow: inset 3px 0 0 var(--link); } .te-tbl th.dropR { box-shadow: inset -3px 0 0 var(--link); }
@@ -829,7 +829,7 @@
     #tableEditModal.te-inline .modal-foot { position: sticky; bottom: 0; z-index: 5; background: var(--paper, var(--sheet)); border-top: 1px solid var(--line-2); padding: 10px 0; }
     #tableEditModal.te-inline .te-wrap { overflow: visible; height: auto; min-height: 0; border-radius: 10px; }   /* the page scrolls, not the table */
     #tableEditModal.te-inline .te-wrap.scrollx { overflow-x: auto; overflow-y: hidden; }
-    #tableEditModal.te-inline .te-tbl th { top: var(--te-top, 0px); }
+    #tableEditModal.te-inline .te-tbl th { top: calc(var(--lkc-top, 0px) + var(--te-top, 0px)); transition: top .25s ease; }
     .te-tbl tr.te-room td { background: var(--tint, var(--paper)); color: var(--ink); font-size: 13px; letter-spacing: 0; }
     .te-wrap { overflow: auto; border: 1px solid var(--line-2); border-radius: 10px; height: calc(92vh - 300px); height: calc(92dvh - 300px); min-height: 220px; outline: none; background: var(--card); }
     .te-wrap:focus-visible { box-shadow: 0 0 0 3px var(--tint-2); }
@@ -3901,6 +3901,7 @@
       { k: 'exact', label: 'Exactly where', on: false, get: function (it) { return it.location || ''; } },
       { k: 'remarks', label: 'Remarks', on: false, get: function (it) { return it.remarks || ''; } },
       { k: 'photo', label: 'Photo link', on: true, get: function (it) { return exPhoto(it); } },
+      { k: 'bring', label: 'Bringing? (as ticked in the table this visit)', on: false, get: function (it) { return TE_BRING[it.code ? 'p' + it.code : 'i' + it.rowIndex] ? 'Yes' : ''; } },
       { k: 'keep', label: 'Keep? (blank, to fill in)', on: false, get: function () { return ''; } }
     ];
     // the place an item is in, as a path: Cupboard > Shelf
@@ -5385,7 +5386,7 @@
       return 'Only ' + (rb.length ? rb.join(' and ') + ' (in charge of ' + room + ')' : 'admins') + (top ? ' or the holder of ' + (top.name || 'the place it sits in') : '') + (rb.length ? ' and admins' : '') + ' can change this.';
     }
     const TE_COLS = [
-      ['name', 'Name', 14], ['type', 'Type', 6], ['description', 'Description / brand', 11], ['qty', 'Qty', 5], ['body', 'Owner / assigned to', 11],
+      ['name', 'Name', 14], ['bring', 'Bringing?', 6], ['type', 'Type', 6], ['description', 'Description / brand', 11], ['qty', 'Qty', 5], ['body', 'Owner / assigned to', 11],
       ['room', 'Room', 8], ['place', 'Sits in', 16], ['remarks', 'Remarks / notes', 10], ['photo', 'Photo link', 12], ['location', 'Old extra detail', 8],
       ['contact', 'Their email', 9], ['counted', 'Is an inventory item', 8], ['nostore', 'Holds items', 6], ['onmap', 'Shown on map', 6],
     ];
@@ -5399,7 +5400,10 @@
     const TE_CI = {};
     function teIndexCols() { Object.keys(TE_CI).forEach(function (k) { delete TE_CI[k]; }); TE_COLS.forEach(function (c, i) { TE_CI[c[0]] = i; }); }
     teIndexCols();
-    const TE_TICK = { counted: 1, nostore: 1, onmap: 1 };   // the tick-box columns
+    const TE_TICK = { counted: 1, nostore: 1, onmap: 1, bring: 1 };   // the tick-box columns
+    // "Bringing?" is a planning tick for this visit only: it is never saved to the inventory and is forgotten when the page is reloaded
+    const TE_BRING = {};
+    function teBringKey(row) { return row.isNew ? null : row.kind === 'item' ? 'i' + row.key : 'p' + row.code; }
     let teWidths = null;   // column widths in pixels, kept while the page is open
     const TE_ITEM_COLS = ['name', 'description', 'qty', 'body', 'room', 'place', 'remarks', 'location'];
     const TE_ICONS = ['cabinet', 'locker', 'table', 'fridge', 'sofa', 'shelf', 'sink', 'game', 'bean', 'bed', 'bag', 'tv', 'chair', 'box'];
@@ -5456,7 +5460,8 @@
       return !fullBodyList.some(function (b) { return b.name.toLowerCase() === t; });
     }
     function teEditable(r, c) {
-      const row = teRows[r]; if (!row || row.del || row.ro) return false;
+      const row = teRows[r]; if (row && !row.del && TE_COLS[c][0] === 'bring') return true;   // anyone can mark what they plan to bring
+      if (!row || row.del || row.ro) return false;
       const f = TE_COLS[c][0];
       if (row.kind === 'item') {
         if (f === 'qty' && !row.isNew && row.cur.nostore === '') return false;   // a place counts as one thing
@@ -5476,6 +5481,7 @@
     }
     function teShow(row, c) {
       const f = TE_COLS[c][0], v = row.cur[f];
+      if (f === 'bring') return v === '1' ? '\u2611' : '\u2610';
       if (f === 'photo') return row.photo || '';
       if (f === 'type') return row.kind === 'place' && row.fx ? 'Fixture' : 'Item';
       if (row.kind === 'item' && TE_TICK[f]) return f === 'counted' ? '\u2611' : f === 'nostore' ? (v === '' ? '\u2611' : '\u2610') : ((v === '1' && row.cur.nostore === '' && !row.cur.place) ? '\u2611' : '\u2610');
@@ -5489,7 +5495,7 @@
       return v;
     }
     function teFields() { return TE_COLS.map(function (c) { return c[0]; }); }
-    function teDiffers(row) { return !!row.orig && teFields().some(function (f) { return row.cur[f] !== row.orig[f]; }); }
+    function teDiffers(row) { return !!row.orig && teFields().some(function (f) { return f !== 'bring' && row.cur[f] !== row.orig[f]; }); }
     function teChangedRows() { return teRowsAll().filter(function (r) { return !r.del && !r.ro && !r.isNew && teDiffers(r); }); }
     function teNewRows() { return teRowsAll().filter(function (r) { return !r.del && r.isNew; }); }
     function teDeletedRows() { return teRowsAll().filter(function (r) { return r.del && !r.isNew; }); }
@@ -5497,13 +5503,13 @@
     // ----- opening -----
     function teRowFromItem(i) {
       const code = String(i.locCode || '').toUpperCase();
-      const o = { name: i.name, description: i.description || '', qty: String(i.qty), body: i.body, room: i.room, place: locMap[code] ? code : (i.inRoom ? '@room' : ''), remarks: i.remarks || '', location: i.location || '', counted: '', nostore: '1', onmap: '', contact: '', icon: '' };
+      const o = { name: i.name, description: i.description || '', qty: String(i.qty), body: i.body, room: i.room, place: locMap[code] ? code : (i.inRoom ? '@room' : ''), remarks: i.remarks || '', location: i.location || '', counted: '', nostore: '1', onmap: '', contact: '', icon: '', bring: TE_BRING['i' + i.rowIndex] ? '1' : '' };
       return { id: ++teSeq, kind: 'item', isNew: false, key: i.rowIndex, code: '', origCode: o.place, ro: !i.canEdit || isStale, photo: exPhoto(i), inRoom: !!i.inRoom, depth: 0, orig: o, cur: Object.assign({}, o), del: false };
     }
     function teRowFromPlace(l) {
       const top = !l.inside;
       const o = { name: l.name, description: '', qty: String(l.counted ? l.qty : ''), body: top ? (l.kind === 'none' ? (l.owner || '') : holderText(l)) : (l.owner || ''), room: l.room, place: l.inside || '', remarks: l.notes || '', location: '',
-        counted: l.counted ? '1' : '', nostore: (top && l.kind === 'none') ? '1' : '', onmap: (top && l.map) ? '1' : '', contact: l.contact || '', icon: top ? (l.icon || '') : '' };
+        counted: l.counted ? '1' : '', nostore: (top && l.kind === 'none') ? '1' : '', onmap: (top && l.map) ? '1' : '', contact: l.contact || '', icon: top ? (l.icon || '') : '', bring: TE_BRING['p' + l.code] ? '1' : '' };
       if (l.kind === 'person' && (top || l.owner)) o.body = top ? (l.holder || '') : l.owner;
       return { id: ++teSeq, kind: 'place', isNew: false, key: l.code, code: l.code, origCode: '', ro: !l.canManage || isStale, fx: !!l.fixture, photo: (function () { const it = masterData.find(function (x) { return x.code === l.code; }); return it ? exPhoto(it) : ''; })(), depth: 0, orig: o, cur: Object.assign({}, o), del: false };
     }
@@ -5667,7 +5673,7 @@
       td.textContent = txt; td.title = txt;
       if (f === 'name' && row.kind === 'place' && teIsParent(row)) td.insertAdjacentHTML('afterbegin', '<span class="te-caret' + (teShut[row.code] ? ' shut' : '') + '" data-caret="' + row.code + '" title="Show or hide what is inside"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></span>');
       if (f === 'photo' && !row.isNew && !row.ro && !row.del) td.insertAdjacentHTML('afterbegin', '<button type="button" class="te-up" data-up="' + r + '" title="' + (txt ? 'Replace the photo' : 'Upload a photo') + ' (saves straight away)">' + (txt ? 'Replace' : 'Upload') + '</button>');
-      td.classList.toggle('chg', !row.isNew && !!row.orig && row.cur[f] !== row.orig[f]);
+      td.classList.toggle('chg', f !== 'bring' && !row.isNew && !!row.orig && row.cur[f] !== row.orig[f]);
       td.classList.toggle('ro', !teEditableStatic(row, c));
       td.parentNode.classList.toggle('del', row.del);
       td.parentNode.classList.toggle('top', row.kind === 'place' ? !row.cur.place : row.cur.place === '@room');   // bold = top level; "No place yet" items are not bold
@@ -5793,6 +5799,7 @@
     // Pasted or typed text for a cell, as the table shows it (a place is typed as its name, a tick as TRUE or FALSE)
     function teCopyText(row, c) {
       const f = TE_COLS[c][0];
+      if (f === 'bring') return row.cur.bring === '1' ? 'TRUE' : 'FALSE';
       if (TE_TICK[f]) {
         if (row.kind === 'item') return (f === 'counted' || (f === 'nostore' && row.cur.nostore === '') || (f === 'onmap' && row.cur.onmap === '1' && row.cur.nostore === '' && !row.cur.place)) ? 'TRUE' : 'FALSE';
         return (f === 'counted' || !row.cur.place) ? ((f === 'nostore' ? row.cur[f] !== '1' : row.cur[f] === '1') ? 'TRUE' : 'FALSE') : '';
@@ -5845,7 +5852,10 @@
     }
     function teDo(e, back) {
       if (e.adds && e.adds.length && !back) e.adds.forEach(teAppendRow);
-      e.cells.forEach(function (x) { teRows[x.r].cur[TE_COLS[x.c][0]] = back ? x.from : x.to; });
+      e.cells.forEach(function (x) {
+        const row = teRows[x.r], f = TE_COLS[x.c][0]; row.cur[f] = back ? x.from : x.to;
+        if (f === 'bring') { const k = teBringKey(row); if (k) { if (row.cur.bring === '1') TE_BRING[k] = 1; else delete TE_BRING[k]; } }
+      });
       e.rows.forEach(function (x) { teRows[x.r].del = back ? x.from : x.to; });
       if (e.adds && e.adds.length && back) e.adds.slice().reverse().forEach(teRemoveLastRow);
       teRows.forEach(function (row, r) { TE_COLS.forEach(function (c, ci) { teRefreshCell(r, ci); }); });
@@ -6124,7 +6134,7 @@
     // the table is a view of its own in the page (not a pop-up): it takes the place of the map and the list until you go back
     function teStick() {   // the column names stay under the search bar while the page scrolls
       const sc = document.querySelector('.search-container'), b = sc ? sc.getBoundingClientRect() : null;
-      el('tableEditModal').style.setProperty('--te-top', (b && getComputedStyle(sc).position === 'sticky' ? Math.round(b.bottom) : 0) + 'px');
+      el('tableEditModal').style.setProperty('--te-top', (b && getComputedStyle(sc).position === 'sticky' ? Math.round(sc.offsetHeight) : 0) + 'px');   // just the search bar's height; the site header's share (--lkc-top) is added in CSS, so the names follow it as it slips away
       const w = el('teWrap'); w.classList.toggle('scrollx', w.scrollWidth > w.clientWidth + 2);
     }
     window.addEventListener('resize', function () { if (el('tableEditModal').style.display === 'flex') teStick(); });
@@ -6248,9 +6258,18 @@
         const rz = e.target.closest('.te-rz');
         if (rz) {
           teEndEdit(true);
-          const ci = Number(rz.getAttribute('data-rz')), x0 = e.clientX, w0 = teWidths[ci];
+          const ci = Number(rz.getAttribute('data-rz')), x0 = e.clientX;
+          // like a spreadsheet that fits the page: the width you take comes from the next visible column (the one before, for the last), so the table never grows past the page or leaves a gap
+          const vis = TE_COLS.map(function (c, i) { return i; }).filter(function (i) { return !TE_HIDE[TE_COLS[i][0]]; }), at = vis.indexOf(ci);
+          const nb = at < 0 ? -1 : (at + 1 < vis.length ? vis[at + 1] : at > 0 ? vis[at - 1] : -1);
+          const w0 = teWidths[ci], n0 = nb < 0 ? 0 : teWidths[nb];
           rz.classList.add('drag');
-          const mv = function (ev) { teWidths[ci] = Math.max(40, Math.min(900, Math.round(w0 + ev.clientX - x0))); teApplyWidths(); };
+          const mv = function (ev) {
+            let d = Math.round(ev.clientX - x0);
+            if (nb < 0) { teWidths[ci] = Math.max(40, w0 + d); }
+            else { d = Math.max(40 - w0, Math.min(n0 - 40, d)); teWidths[ci] = w0 + d; teWidths[nb] = n0 - d; }
+            teApplyWidths();
+          };
           const up = function () { rz.classList.remove('drag'); document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); };
           document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up);
           e.preventDefault(); e.stopPropagation(); return;
