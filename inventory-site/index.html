@@ -3892,17 +3892,17 @@
 
     // ---------- export or print what is shown ----------
     let shownItems = [];   // what the list is showing right now (set by renderList)
-    const EX_COLS = [
-      { k: 'item', label: 'Item', on: true, get: function (it) { return it.name || ''; } },
-      { k: 'details', label: 'Details', on: true, get: function (it) { return it.description || ''; } },
-      { k: 'qty', label: 'Quantity', on: true, get: function (it) { return String(it.qty); } },
-      { k: 'owner', label: 'Owner', on: true, get: function (it) { return it.body || ''; } },
-      { k: 'room', label: 'Room', on: true, get: function (it) { return it.room || ''; } },
-      { k: 'place', label: 'Where it is', on: true, get: function (it) { return exPlace(it); } },
-      { k: 'exact', label: 'Exactly where', on: false, get: function (it) { return it.location || ''; } },
-      { k: 'remarks', label: 'Remarks', on: false, get: function (it) { return it.remarks || ''; } },
-      { k: 'photo', label: 'Photo link', on: true, get: function (it) { return exPhoto(it); } },
+    const EX_COLS = [   // the same names and order as the table, so a copy from either pastes into the other
+      { k: 'item', label: 'Name', on: true, get: function (it) { return it.name || ''; } },
       { k: 'bring', label: 'Bringing?', on: false, get: function (it) { return it.bringing ? 'Yes' : ''; } },
+      { k: 'details', label: 'Description / brand', on: true, get: function (it) { return it.description || ''; } },
+      { k: 'qty', label: 'Qty', on: true, get: function (it) { return String(it.qty); } },
+      { k: 'owner', label: 'Owner / assigned to', on: true, get: function (it) { return it.body || ''; } },
+      { k: 'room', label: 'Room', on: true, get: function (it) { return it.room || ''; } },
+      { k: 'place', label: 'Sits in', on: true, get: function (it) { return exPlace(it); } },
+      { k: 'remarks', label: 'Remarks / notes', on: false, get: function (it) { return it.remarks || ''; } },
+      { k: 'photo', label: 'Photo link', on: true, get: function (it) { return exPhoto(it); } },
+      { k: 'exact', label: 'Old extra detail', on: false, get: function (it) { return it.location || ''; } },
       { k: 'keep', label: 'Keep? (blank, to fill in)', on: false, get: function () { return ''; } }
     ];
     // the place an item is in, as a path: Cupboard > Shelf
@@ -3950,7 +3950,9 @@
       const cols = exCols(), items = exItems();
       if (!cols.length) { toast('Tick at least one column.'); return null; }
       if (!items.length) { toast('Nothing to export.'); return null; }
-      return { head: cols.map(function (c) { return c.label; }), rows: items.map(function (it) { return cols.map(function (c) { return c.get(it); }); }) };
+      // a cell that starts with = + - @ would be run as a formula by Excel / Sheets: a leading apostrophe keeps it as text
+      const safe = function (v) { v = String(v == null ? '' : v); return /^[=+\-@\t\r]/.test(v) ? "'" + v : v; };
+      return { head: cols.map(function (c) { return c.label; }), rows: items.map(function (it) { return cols.map(function (c) { return safe(c.get(it)); }); }) };
     }
     function exportCsv() {
       const t = exTable(); if (!t) return;
@@ -5798,7 +5800,7 @@
     // Pasted or typed text for a cell, as the table shows it (a place is typed as its name, a tick as TRUE or FALSE)
     function teCopyText(row, c) {
       const f = TE_COLS[c][0];
-      if (f === 'bring') return (row.bringKey == null || row.isNew) ? '' : row.cur.bring === '1' ? 'TRUE' : 'FALSE';
+      if (f === 'bring') return (row.bringKey == null || row.isNew) ? '' : row.cur.bring === '1' ? 'Yes' : '';   // Yes or blank, like the export
       if (TE_TICK[f]) {
         if (row.kind === 'item') return (f === 'counted' || (f === 'nostore' && row.cur.nostore === '') || (f === 'onmap' && row.cur.onmap === '1' && row.cur.nostore === '' && !row.cur.place)) ? 'TRUE' : 'FALSE';
         return (f === 'counted' || !row.cur.place) ? ((f === 'nostore' ? row.cur[f] !== '1' : row.cur[f] === '1') ? 'TRUE' : 'FALSE') : '';
@@ -5959,33 +5961,57 @@
       teSet(cells);
       if (bad) toast(bad + ' cell' + (bad === 1 ? '' : 's') + ' skipped because the value isn\'t allowed there.');
     }
+    function teIsThing(row) { return row.kind === 'item' || (row.kind === 'place' && !row.fx && row.cur.counted === '1'); }
     function teCopyAll() {   // the whole tab as tab-separated text, with the column names on top
       teEndEdit(true);
       const cols = TE_COLS.map(function (c, i) { return i; }).filter(function (i) { return !TE_HIDE[TE_COLS[i][0]]; });
       const lines = [cols.map(function (i) { return TE_COLS[i][1]; }).join('\t')];
-      teRows.forEach(function (row) { lines.push(cols.map(function (i) { return teCopyText(row, i); }).join('\t')); });
-      const txt = lines.join('\n'), done = function () { toast('Copied ' + teRows.length + ' rows. Paste them into Sheets or Excel.'); };
+      const items = teRows.filter(function (row) { return !row.del && teIsThing(row); });   // things only, as in Export: not fixtures or empty containers
+      items.forEach(function (row) { lines.push(cols.map(function (i) { return teCopyText(row, i); }).join('\t')); });
+      const txt = lines.join('\n'), done = function () { toast('Copied ' + items.length + (items.length === 1 ? ' item' : ' items') + '. Paste them into Sheets or Excel.'); };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function () { toast('Could not copy. Select the cells and press Ctrl+C instead.'); });
       else toast('Could not copy. Select the cells and press Ctrl+C instead.');
     }
     function teTsv() {
       const g = teRange(), out = [];
-      for (let r = g.r1; r <= g.r2; r++) { const line = []; for (let c = g.c1; c <= g.c2; c++) line.push(teCopyText(teRows[r], c)); out.push(line.join('\t')); }
+      for (let r = g.r1; r <= g.r2; r++) { const line = []; for (let c = g.c1; c <= g.c2; c++) if (!TE_HIDE[TE_COLS[c][0]]) line.push(teCopyText(teRows[r], c)); out.push(line.join('\t')); }
       return out.join('\n');
     }
+    // Tab-separated text as Sheets / Excel give it: a "quoted" cell may hold tabs, line breaks and doubled quotes
+    function teParseTsv(txt) {
+      const rows = []; let row = [], cell = '', q = false;
+      txt = txt.replace(/\r\n?/g, '\n');
+      for (let i = 0; i < txt.length; i++) {
+        const ch = txt[i];
+        if (q) { if (ch === '"') { if (txt[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+        else if (ch === '"' && cell === '') q = true;
+        else if (ch === '\t') { row.push(cell); cell = ''; }
+        else if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+        else cell += ch;
+      }
+      if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+      return rows;
+    }
     function tePaste(txt) {
-      let lines = txt.replace(/\r/g, '').replace(/\n$/, '').split('\n').map(function (l) { return l.split('\t').map(function (v) { return v.length > 1 && v[0] === '"' && v[v.length - 1] === '"' ? v.slice(1, -1).replace(/""/g, '"') : v; }); });
-      const g = teRange(), cells = []; let bad = 0;
+      let lines = teParseTsv(txt);
+      const vis = TE_COLS.map(function (c, i) { return i; }).filter(function (i) { return !TE_HIDE[TE_COLS[i][0]]; });   // pasted columns go into the columns you can see
+      const g = teRange(), cells = []; let bad = 0, head = false;
+      // a copy that starts with the column names (as Copy table gives) doesn't overwrite the first row with them
+      const names = vis.map(function (i) { return TE_COLS[i][1].toLowerCase(); });
+      if (lines.length > 1 && lines[0].filter(function (v) { return names.indexOf(v.trim().toLowerCase()) > -1; }).length >= 2) { lines = lines.slice(1); head = true; }
       const single = lines.length === 1 && lines[0].length === 1;
       const put = function (r, c, v) { if (!teEditable(r, c)) return; const n = teNorm(r, c, v); if (n === null) bad++; else cells.push({ r: r, c: c, to: n }); };
       if (single && (g.r1 !== g.r2 || g.c1 !== g.c2)) {
-        for (let r = g.r1; r <= g.r2; r++) for (let c = g.c1; c <= g.c2; c++) put(r, c, lines[0][0]);
+        for (let r = g.r1; r <= g.r2; r++) for (let c = g.c1; c <= g.c2; c++) if (!TE_HIDE[TE_COLS[c][0]]) put(r, c, lines[0][0]);
       } else {
-        lines.forEach(function (cs, dr) { cs.forEach(function (v, dc) { const r = g.r1 + dr, c = g.c1 + dc; if (r < teRows.length && c < TE_COLS.length) put(r, c, v); }); });
-        teSel.ar = g.r1; teSel.ac = g.c1; teSel.fr = Math.min(teRows.length - 1, g.r1 + lines.length - 1); teSel.fc = Math.min(TE_COLS.length - 1, g.c1 + Math.max.apply(null, lines.map(function (l) { return l.length; })) - 1);
+        let k0 = vis.findIndex(function (i) { return i >= g.c1; }); if (k0 < 0) k0 = 0;
+        lines.forEach(function (cs, dr) { cs.forEach(function (v, dc) { const r = g.r1 + dr, c = vis[k0 + dc]; if (r < teRows.length && c != null) put(r, c, v); }); });
+        const wide = Math.max.apply(null, lines.map(function (l) { return l.length; }));
+        teSel.ar = g.r1; teSel.ac = vis[k0]; teSel.fr = Math.min(teRows.length - 1, g.r1 + lines.length - 1); teSel.fc = vis[Math.min(vis.length - 1, k0 + wide - 1)];
         teRefreshSel();
       }
       teSet(cells);
+      if (head) toast('The first line looked like column names, so it was left out.');
       if (bad) toast(bad + ' pasted value' + (bad === 1 ? ' was' : 's were') + ' skipped (a name or room can\'t be blank or unknown, quantities must be whole numbers, places must exist in that room).');
     }
 
