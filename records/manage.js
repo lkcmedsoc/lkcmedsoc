@@ -15,7 +15,7 @@
   var HAS_PAGE = { 'CCA/Project': 1, 'Student group': 1, Committee: 1, House: 1 };
   var PERMS = [['page', 'Page'], ['team', 'Team'], ['contact', 'Contact email'], ['events', 'Events'], ['spend', 'Spending'], ['appoint', 'Give access']];
   var when = function (t) { return t ? new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : ''; };
-  var state = { cat: null, bodyId: null, section: null, q: '' };
+  var state = { cat: null, bodyId: null, section: null, q: '', showInactive: false };
 
   window.ManageBody = { view: view };
 
@@ -60,8 +60,13 @@
 
     // ---- 2. Which one? ----
     function list(c) {
-      var items = inCat(c);
+      var all = inCat(c);
+      var inactiveCount = all.filter(function (b) { return b.status === 'Inactive'; }).length;
+      // Inactive bodies are hidden until the toggle is pressed.
+      var items = state.showInactive ? all : all.filter(function (b) { return b.status !== 'Inactive'; });
       var q = h('input', { class: 'grow', placeholder: 'Search…', value: state.q, oninput: function () { state.q = q.value; draw(); } });
+      var toggle = inactiveCount ? h('button', { class: 'ghost sm', type: 'button', onclick: function () { go({ showInactive: !state.showInactive }); } },
+        state.showInactive ? 'Hide inactive' : 'Show inactive (' + inactiveCount + ')') : null;
       var out = h('div');
       function draw() {
         var f = state.q.trim().toLowerCase();
@@ -79,7 +84,7 @@
       kit.show(h('div', null,
         h('button', { class: 'ghost sm', type: 'button', onclick: function () { go({ cat: null }); } }, '← Manage body'),
         h('h2', null, c.many),
-        h('div', { class: 'row' }, items.length > 8 ? q : null, me.is_admin ? h('button', { class: 'btn', type: 'button', onclick: function () { go({ isNew: true, bodyId: null, section: 'details' }); } }, 'New ' + c.noun) : null),
+        h('div', { class: 'row' }, items.length > 8 ? q : null, toggle, me.is_admin ? h('button', { class: 'btn', type: 'button', onclick: function () { go({ isNew: true, bodyId: null, section: 'details' }); } }, 'New ' + c.noun) : null),
         out));
     }
 
@@ -198,11 +203,17 @@
         status: h('select', null, ['Active', 'Inactive'].map(function (s) { return h('option', { value: s, selected: s === b.status }, s); })),
         parent_committee: h('select', null, h('option', { value: '' }, 'None'), committees.map(function (n) { return h('option', { value: n, selected: n === b.parent_committee }, n); }))
       };
+      // Only student groups have a parent committee; the box follows the chosen level.
+      var isGroup = function (l) { return l === 'Student group' || l === 'CCA/Project'; };
+      var parentBox = field('Parent committee', f.parent_committee);
+      var syncParent = function () { parentBox.style.display = isGroup(f.level.value) ? '' : 'none'; };
+      f.level.addEventListener('change', syncParent);
+      syncParent();
       slot.replaceChildren(h('div', { class: 'card' },
-        field('Name', f.name), field('Level', f.level), field('Status', f.status), field('Parent committee (for student groups)', f.parent_committee),
+        field('Name', f.name), field('Level', f.level), field('Status', f.status), parentBox,
         h('p', { class: 'muted' }, 'Making a body inactive hides it from the website and from Manage body for everyone except admins.'),
         h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: async function () {
-          var rec = { name: f.name.value.trim(), level: f.level.value, status: f.status.value, parent_committee: f.parent_committee.value || null };
+          var rec = { name: f.name.value.trim(), level: f.level.value, status: f.status.value, parent_committee: isGroup(f.level.value) ? (f.parent_committee.value || null) : null };
           if (!rec.name) { kit.toast('Name needed', true); return; }
           var saved = await kit.run(async function () {
             if (b.id) { kit.must(await sb.from('bodies').update(rec).eq('id', b.id)); return { id: b.id }; }
