@@ -3,7 +3,8 @@
   'use strict';
   var P = window.P, h = P.h, L = P.L;
   var CAP_UNIT = { per_pax: 'per person', per_item: 'per item', per_event: 'per event' };
-  var DENIED = "You don't have permission for that, or it is locked at this stage.";
+  var DENIED_BASE = "You don't have permission for that, or it is locked at this stage.";
+  var DENIED = window.LKCAccess ? window.LKCAccess.add(DENIED_BASE) : DENIED_BASE;
 
   function updater(table, matchFn, ctx, reloadAfter) {
     return function (row, patch, okMsg) {
@@ -172,7 +173,7 @@
         h('div', { class: 'stat' }, h('b', null, L.money(planned)), h('span', null, 'planned')),
         h('div', { class: 'stat' }, h('b', { id: 's-actual' }, L.money(actual)), h('span', null, 'spent so far')),
         h('div', { class: 'stat' }, h('b', { class: missing ? 'neg' : '' }, missing), h('span', null, 'missing receipts'))),
-      a.drive_folder_url ? h('div', null, h('a', { href: a.drive_folder_url, target: '_blank', rel: 'noopener' }, 'Open the receipts folder')) : h('p', { class: 'muted' }, 'No receipts folder yet. Add the link under Overview, Edit details.'),
+      a.drive_folder_url ? h('div', null, h('a', { href: a.drive_folder_url, target: '_blank', rel: 'noopener' }, 'Open the Drive folder (keep receipts here)')) : h('p', { class: 'muted' }, 'No Drive folder yet. Set it up on the Paperwork tab.'),
       ctx.spendable ? null : h('p', { class: 'pill warn' }, 'Spending can be recorded once the activity is approved.'),
       ents.length ? h('div', { class: 'list' }, ents.map(card)) : h('p', { class: 'muted' }, 'Nothing recorded yet.'),
       ctx.spendable ? h('div', { class: 'card stack' }, h('h3', { style: 'margin-top:0' }, 'Record spending'),

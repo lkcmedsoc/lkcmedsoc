@@ -17,6 +17,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
   <script src="config.js"></script>
   <script src="sso.js"></script>
+  <script src="access-hint.js"></script>
   <script src="signin.js"></script>
   <script src="suite-nav.js" defer></script>
   <script src="room3d.js" defer></script>
@@ -2736,7 +2737,7 @@
             h += accessSection("Storage you can organise", chips(mr) + '<div class="hint">You can manage cabinets, lockers and containers here (use the map).</div>');
           }
           if (!canEditAny) {
-            h += '<p class="hint">View only. Ask an admin to add your email and permission in the Master Spreadsheet.</p>';
+            h += '<p class="hint">View only. ' + (window.LKCAccess ? esc(window.LKCAccess.text) + ' <a href="' + esc(window.LKCAccess.url()) + '" target="_blank" rel="noopener">Open the Access screen</a>' : 'Ask your group leader to give you access in Records.') + '</p>';
           }
         }
         if (canEditAny) {
@@ -5387,11 +5388,12 @@
     function whoEditsText(body, room) {
       const b = fullBodyList.filter(function (x) { return x.name === body; })[0], par = b && b.parent;
       const rb = roomBodiesOf(room).filter(function (x) { return x !== body; });
-      return 'Only ' + (body || 'the owning body') + (par ? ' (or ' + par + ')' : '') + (rb.length ? ', ' + rb.join(' and ') + ' (in charge of ' + room + ')' : '') + ' and admins can edit this.';
+      return 'Only ' + (body || 'the owning body') + (par ? ' (or ' + par + ')' : '') + (rb.length ? ', ' + rb.join(' and ') + ' (in charge of ' + room + ')' : '') + ' and admins can edit this.' + accessTail();
     }
+    function accessTail() { return window.LKCAccess ? ' ' + window.LKCAccess.text : ''; }   // shared wording: access-hint.js
     function whoManagesText(room, inside) {
       const rb = roomBodiesOf(room), top = inside && locMap[inside] ? locMap[inside] : null;
-      return 'Only ' + (rb.length ? rb.join(' and ') + ' (in charge of ' + room + ')' : 'admins') + (top ? ' or the holder of ' + (top.name || 'the place it sits in') : '') + (rb.length ? ' and admins' : '') + ' can change this.';
+      return 'Only ' + (rb.length ? rb.join(' and ') + ' (in charge of ' + room + ')' : 'admins') + (top ? ' or the holder of ' + (top.name || 'the place it sits in') : '') + (rb.length ? ' and admins' : '') + ' can change this.' + accessTail();
     }
     const TE_COLS = [
       ['name', 'Name', 14], ['bring', 'Bringing?', 6], ['type', 'Type', 6], ['description', 'Description / brand', 11], ['qty', 'Qty', 5], ['body', 'Owner / assigned to', 11],

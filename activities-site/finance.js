@@ -3,7 +3,7 @@
   'use strict';
   var P = window.P, h = P.h, L = P.L;
   var TABS = [['pots', 'Pots'], ['alloc', 'Allocations'], ['apps', 'Requests'], ['receipts', 'Receipts']];
-  var LEVELS = ['CCA/Project', 'Committee', 'ExCo', 'Year', 'House'];
+  var LEVELS = ['Student group', 'Committee', 'ExCo', 'Year', 'House'];
   var state = { ay: null };
 
   async function shell(params, body) {
@@ -77,7 +77,7 @@
       // same amount for every active body of a kind
       var bp = P.select(pots, pots[0], { id: 'bulk-pot' });
       var ba = h('input', { id: 'bulk-amt', type: 'number', min: 0, step: '0.01', placeholder: 'Amount each ($)' });
-      var lv = {}; LEVELS.forEach(function (l) { lv[l] = h('input', { type: 'checkbox', checked: l === 'CCA/Project', 'data-level': l }); });
+      var lv = {}; LEVELS.forEach(function (l) { lv[l] = h('input', { type: 'checkbox', checked: l === 'Student group', 'data-level': l }); });
       var ow = h('input', { id: 'bulk-over', type: 'checkbox' });
       var bulk = h('div', { class: 'card stack' }, h('h3', { style: 'margin-top:0' }, 'Same amount for every active body'),
         h('div', { class: 'row' }, bp, ba),

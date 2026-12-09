@@ -8,16 +8,15 @@
   var STATUSES = [['Active', 'Active'], ['Absent', 'Absent (off the lists)'], ['Graduated', 'Alumni']];
   var KINDS = [['Regular', 'Regular'], ['Retainee', 'Retainee'], ['Exchange', 'Exchange']];
   var SHOW = 300;
-  var CATS = [['all', 'All'], ['student', 'Student NTU emails'], ['role', 'Role-based NTU emails'], ['group', 'Student group external emails'], ['lkc', 'LKCMedSoc external emails'], ['other', 'Other']];
+  var CATS = [['all', 'All'], ['student', 'Student NTU emails'], ['role', 'Role-based NTU emails'], ['lkc', 'LKCMedSoc external emails'], ['other', 'Other']];
   var st = { q: '', f: 'all', c: 'all' };
   // Which kind of email this is: a student on the roster; an NTU address that is not a student's (a role or staff mailbox);
-  // an @lkcmedsoc.com address; an outside address that manages a body (a CCA's own Gmail); anything else.
+  // an @lkcmedsoc.com address; anything else. (Mailboxes that only belong to a body are not listed here at all.)
   function category(r) {
     if (r.matric) return 'student';
     var d = String(r.email || '').split('@')[1] || '';
     if (/(^|\.)lkcmedsoc\.com$/.test(d)) return 'lkc';
     if (/(^|\.)ntu\.edu\.sg$/.test(d)) return 'role';
-    if ((r.roles || []).indexOf('manager') >= 0) return 'group';
     return 'other';
   }
   var catLabel = function (c) { var m = CATS.filter(function (x) { return x[0] === c; })[0]; return m ? m[1] : ''; };
@@ -33,13 +32,17 @@
     // ---------- helpers ----------
     var fullEmail = function (v) { v = String(v || '').trim().toLowerCase(); return v && v.indexOf('@') < 0 ? v + '@e.ntu.edu.sg' : v; };
     var date = function (s) { return s ? new Date(s).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : ''; };
+    // A person's name, or their email when they have none (group mailboxes never borrow the names of the bodies they belong to).
     var who = function (r) { return r.name || r.email; };
+    // The full name, shown only when it adds something (the shown name is the preferred one when there is one).
+    var fullName = function (r) { return r.full_name && r.full_name !== who(r) ? r.full_name : ''; };
     var select = function (list, value) { return h('select', null, list.map(function (o) { return h('option', { value: o[0], selected: o[0] === value }, o[1]); })); };
     var field = function (name, input) { return h('label', { class: 'pp-field' }, h('span', null, name), input); };
     async function load(reopen) {
       var r = await run(async function () { return must(await sb.rpc('accounts_list')); });
       if (!r) { holder.replaceChildren(h('p', { class: 'muted' }, 'Could not load the people. Has sql/accounts_admin.sql been run?')); return; }
-      rows = r; draw();
+      // People are people: mailboxes that exist only because a body lists them (its contact email, a group's Gmail) are left out. Bodies are managed under Manage body.
+      rows = r.filter(function (x) { return x.matric || !(x.roles || []).some(function (k) { return k === 'manager' || k === 'contact'; }); }); draw();
       if (reopen) { var again = rows.filter(function (x) { return (reopen.matric && x.matric === reopen.matric) || x.email === reopen.email; })[0]; if (again) openPanel(again); else closePanel(); }
     }
 
@@ -53,7 +56,7 @@
       if (st.f === 'special' && !(r.kind && r.kind !== 'Regular')) return false;
       if (st.f === 'alumni' && !(r.alumni || r.alumni_due)) return false;
       var q = st.q.trim().toLowerCase();
-      return !q || (r.email + ' ' + (r.name || '') + ' ' + (r.matric || '')).toLowerCase().indexOf(q) >= 0;
+      return !q || (r.email + ' ' + (r.name || '') + ' ' + (r.full_name || '') + ' ' + (r.matric || '')).toLowerCase().indexOf(q) >= 0;
     }
     function statusCell(r) {
       return h('span', null,
@@ -69,21 +72,20 @@
         h('span', { class: 'acct-sub' }, r.last_sign_in ? 'Last in ' + date(r.last_sign_in) : 'Never signed in'));
     }
     function draw() {
-      var approved = rows.filter(function (r) { return r.approved && !r.alumni; });
+      var approved = rows.filter(function (r) { return r.approved && !r.alumni && category(r) === 'student'; });
       var signedUp = approved.filter(function (r) { return r.signed_up; }).length;
       var odd = rows.filter(function (r) { return r.signed_up && !r.approved; }).length;
       var due = rows.filter(function (r) { return r.alumni_due; });
       var search = h('input', { class: 'grow', placeholder: 'Search name, email or matric', value: st.q, oninput: function () { st.q = search.value; drawTable(); } });
       var catSel = h('select', { 'aria-label': 'Email type', onchange: function () { st.c = catSel.value; drawTable(); } }, CATS.map(function (c) {
-        var n = c[0] === 'all' ? rows.length : rows.filter(function (r) { return category(r) === c[0]; }).length;
-        return h('option', { value: c[0], selected: c[0] === st.c }, (c[0] === 'all' ? 'All emails' : c[1]) + ' (' + n + ')');
+        return h('option', { value: c[0], selected: c[0] === st.c }, c[0] === 'all' ? 'All emails' : c[1]);
       }));
       var fSel = h('select', { 'aria-label': 'Show', onchange: function () { st.f = fSel.value; drawTable(); } }, FILTERS.map(function (f) { return h('option', { value: f[0], selected: f[0] === st.f }, f[1]); }));
       var tableHolder = h('div');
       function drawTable() {
         var l = rows.filter(match), s = l.slice(0, SHOW);
         tableHolder.replaceChildren(h('div', null,
-          h('p', { class: 'muted pp-count' }, l.length + (l.length === 1 ? ' person' : ' people')),
+          h('p', { class: 'muted pp-count' }, 'Showing ' + l.length),
           l.length ? tbl(s) : h('p', { class: 'muted' }, 'Nobody matches.'),
           l.length > SHOW ? h('p', { class: 'muted' }, 'Showing the first ' + SHOW + '. Search to narrow it down.') : null));
       }
@@ -92,14 +94,15 @@
           h('thead', null, h('tr', null, ['Person', 'Year', 'Status', 'Account'].map(function (x) { return h('th', null, x); }))),
           h('tbody', null, list.map(function (r) {
             return h('tr', { tabindex: '0', onclick: function () { openPanel(r); }, onkeydown: function (e) { if (e.key === 'Enter') openPanel(r); } },
-              h('td', null, h('strong', null, who(r)), h('span', { class: 'acct-sub' }, r.email)),
+              h('td', null, h('strong', null, who(r)), (r.name ? h('span', { class: 'acct-sub' }, (fullName(r) ? fullName(r) + ' · ' : '') + r.email) : null)),
               h('td', null, r.grad_year || ''), h('td', null, statusCell(r)), h('td', null, accountCell(r)));
           }))));
       }
       holder.replaceChildren(
         h('div', { class: 'pp-top' },
-          h('p', { class: 'pp-summary' }, h('strong', null, signedUp), ' of ', approved.length, ' people have signed up',
-            odd ? [' · ', h('span', { class: 'pill bad' }, odd + ' not on the list')] : null),
+          h('div', null,
+            h('p', { class: 'pp-summary' }, h('strong', null, signedUp), ' of ', approved.length, ' students have signed up',
+              odd ? [' · ', h('span', { class: 'pill bad' }, odd + ' not on the list')] : null)),
           h('div', { class: 'row' },
             due.length ? h('button', { class: 'btn', title: 'Students whose graduation year is before the oldest open year, and exchange students whose end date has passed', onclick: function () { markAlumni(due.length); } }, 'Mark ' + due.length + ' as alumni') : null,
             h('button', { class: 'ghost', onclick: function () { openAdd(); } }, 'Add a student'))),
@@ -134,9 +137,19 @@
     }
 
     function openPanel(r) {
-      var body = shell(who(r), r.email + ' · ' + catLabel(category(r)));
+      var body = shell(who(r), (fullName(r) ? fullName(r) + ' · ' : '') + (r.name ? r.email + ' · ' : '') + catLabel(category(r)));
       if (r.matric) body.appendChild(recordSection(r));
       body.appendChild(accountSection(r));
+      if (r.matric) {   // alternate sign-in emails (sql/student_emails.sql)
+        var altBox = h('section', { class: 'pp-sec' });
+        sb.rpc('student_aliases', { p_matric: r.matric }).then(function (x) {
+          if (x.error || !x.data || !x.data.length || !panel) return;
+          altBox.append(h('h4', null, 'Other sign-in emails'), h('ul', { class: 'pp-list' }, x.data.map(function (a) {
+            return h('li', null, a.email, ' ', h('span', { class: 'pill ' + (a.confirmed ? 'ok' : '') }, a.confirmed ? 'Confirmed' : 'Waiting'));
+          })));
+        });
+        body.appendChild(altBox);
+      }
       body.appendChild(accessSection(r));
       if (r.matric) {
         var extra = h('div', null, h('p', { class: 'muted' }, 'Loading years and positions…'));
@@ -176,7 +189,7 @@
     }
 
     function recordSection(r) {
-      var prefNow = r.name && r.name !== r.email ? r.name : '';
+      var prefNow = r.preferred_name || '';
       var s = { pref: h('input', { value: prefNow }), house: h('input', { value: r.house || '' }),
         year: h('input', { type: 'number', value: r.grad_year || '' }), status: select(STATUSES, r.status || 'Active'), kind: select(KINDS, r.kind || 'Regular'),
         until: h('input', { type: 'date', value: r.until || '' }), notes: h('textarea', { rows: '2' }), email: h('input', { type: 'email', value: r.email, disabled: r.signed_up }) };
@@ -199,7 +212,7 @@
       s.notes.addEventListener('input', function () { s.notes.dataset.touched = '1'; });
       sb.rpc('student_get', { p_matric: r.matric }).then(function (x) { if (!x.error && !s.notes.dataset.touched) s.notes.value = (x.data.student.notes || ''); });
       return h('section', { class: 'pp-sec' }, h('h4', null, 'Record'),
-        h('p', { class: 'muted' }, 'Matric ' + r.matric),
+        h('p', { class: 'muted' }, (r.full_name ? r.full_name + ' · ' : '') + 'Matric ' + r.matric),
         h('p', { class: 'muted' }, 'Status and graduation year come from the yearly student lists, so a change here lasts only until the next yearly update.'),
         h('div', { class: 'pp-grid' },
           field('Preferred name', s.pref), field('House', s.house),
@@ -225,7 +238,7 @@
           ' ', h('span', { class: 'muted' }, 'Created ' + date(r.signed_up_at) + (r.last_sign_in ? ' · last in ' + date(r.last_sign_in) : ' · never signed in'))), cell);
     }
     // Which bodies this person can work on, with which boxes, and who gave it (the trail). Top leaders have everything automatically.
-    var PERM_NAMES = { page: 'Page', team: 'Team', contact: 'Contact email', events: 'Events', spend: 'Spending', appoint: 'Give access' };
+    var PERM_NAMES = { page: 'Page', team: 'Team', contact: 'Contact email', events: 'Events', spend: 'Spending', appoint: 'Give access', inventory: 'Inventory' };
     function accessSection(r) {
       var box = h('section', { class: 'pp-sec' }, h('h4', null, 'Access to bodies'), h('p', { class: 'muted' }, 'Loading…'));
       sb.rpc('accounts_access', { p_email: r.email }).then(function (x) {
@@ -236,7 +249,7 @@
           d.access.length ? h('ul', { class: 'pp-list' }, d.access.map(function (a) {
             var ticks = Object.keys(PERM_NAMES).filter(function (k) { return a.perms[k]; }).map(function (k) { return PERM_NAMES[k]; });
             return h('li', null, h('strong', null, a.body), h('span', { class: 'acct-sub' }, ticks.length ? ticks.join(', ') : 'Nothing ticked'),
-              h('span', { class: 'acct-sub' }, a.added_by ? 'Given by ' + a.added_by + (a.added_at ? ' on ' + date(a.added_at) : '') : (a.source === 'manual' ? 'Added by an admin' : '')));
+              h('span', { class: 'acct-sub' }, a.source === 'group email' ? 'Through the group’s email' : a.added_by ? 'Set on the Access tab by ' + a.added_by + (a.added_at ? ' on ' + date(a.added_at) : '') : 'Through their role'));
           })) : null,
           any ? null : h('p', { class: 'muted' }, 'None.'));
       });

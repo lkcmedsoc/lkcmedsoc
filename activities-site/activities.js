@@ -105,7 +105,6 @@
     var scale = P.select(['Club', 'University', 'National', 'International'], a.scale || 'Club', { id: 'a-scale' });
     var saoAmt = inp('sao_funding_amount', { type: 'number', min: 0, step: '0.01', value: a.sao_funding_amount || 0 });
     var ext = inp('external_guests', { type: 'number', min: 0, value: a.external_guests || 0 });
-    var folder = inp('drive_folder_url', { type: 'url', value: a.drive_folder_url || '', placeholder: 'Receipts folder link (optional)' });
     var chks = {};
     TOGGLES.forEach(function (t) { chks[t[0]] = h('input', { id: 'a-' + t[0], type: 'checkbox', checked: !!a[t[0]] }); });
     var pots = {};
@@ -116,7 +115,7 @@
       var v = {
         kind: kind.value, title: title.value.trim(), description: P.blank(desc.value), start_date: P.blank(start.value), end_date: P.blank(end.value),
         venue: P.blank(venue.value), audience: P.blank(aud.value), expected_pax: P.num(pax.value), scale: scale.value,
-        sao_funding_amount: P.num(saoAmt.value) || 0, external_guests: Math.max(0, parseInt(ext.value, 10) || 0), drive_folder_url: P.blank(folder.value),
+        sao_funding_amount: P.num(saoAmt.value) || 0, external_guests: Math.max(0, parseInt(ext.value, 10) || 0),
         funding_pots: Object.keys(pots).filter(function (k) { return pots[k].checked; })
       };
       TOGGLES.forEach(function (t) { v[t[0]] = chks[t[0]].checked; });
@@ -139,7 +138,6 @@
       h('h3', null, 'Funding'),
       h('div', null, (opts.pots || []).map(function (p) { return h('label', { class: 'chk' }, pots[p.name], p.name); })),
       h('div', { class: 'row' }, P.field('Planned SAO Grant and Subscription Fees ($)', saoAmt), P.field('External guests expected (G2)', ext)),
-      P.field('Receipts folder', folder),
       h('div', { class: 'sticky' }, btn));
   };
 
@@ -162,7 +160,11 @@
       bodies: data.bodies, ays: data.ays, pots: data.pots, saveLabel: 'Create activity',
       save: async function (v) {
         var row = await P.run(async function () { return P.must(await P.act.from('activities').insert(v).select('id')); });
-        if (row && row[0]) { P.toast('Created'); location.hash = '#/a/' + row[0].id; }
+        if (row && row[0]) {
+          P.toast('Created. Setting up the Drive folder…');
+          await P.driveSync(row[0].id, { quiet: true });
+          location.hash = '#/a/' + row[0].id + '/paperwork';
+        }
       }
     })));
   }

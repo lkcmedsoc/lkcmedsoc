@@ -54,9 +54,10 @@
     $toast.textContent = msg; $toast.className = 'toast' + (isErr ? ' err' : ''); $toast.hidden = false;
     clearTimeout(toastTimer); toastTimer = setTimeout(function () { $toast.hidden = true; }, isErr ? 6000 : 2500);
   }
+  function access(msg) { return window.LKCAccess ? window.LKCAccess.add(msg) : msg; }   // shared wording: shared/access-hint.js
   function friendly(err) {
     var m = (err && (err.message || err.msg)) || String(err);
-    if (/row-level security/i.test(m)) return "You don't have permission for that (or the academic year is closed).";
+    if (/row-level security/i.test(m)) return access("You don't have permission for that (or the academic year is closed).");
     if (/duplicate key/i.test(m)) return 'That entry already exists.';
     if (/foreign key/i.test(m)) return 'That refers to something that does not exist yet (student, body or year).';
     if (/JWT|not authenticated/i.test(m)) return 'Please sign in again.';
@@ -144,9 +145,10 @@
     if (!s.data.session) { loginView(); return; }
     try { me = must(await sb.rpc('whoami')); } catch (e) { toast(friendly(e), true); loginView(); return; }
     $who.replaceChildren(h('span', null, me.name || me.email), (!window.LKCSignIn || LKCSignIn.hasPassword() ? h('button', { class: 'who-btn', onclick: newPasswordView }, 'Password') : null), h('button', { class: 'who-btn', onclick: async function () { await sb.auth.signOut(); me = null; loginView(); } }, 'Sign out'));
+    if (/^#\/access/.test(location.hash || '')) tab = 'manage';   // a link from another app's "ask your group leader" hint
     var tabs = [['record', 'My record']];
     if (me.can_manage || me.is_admin) tabs.push(['manage', 'Manage body']);
-    // ExCo view: one place for ExCo (and admins): the people table, the ExCo team, and (admins only) the yearly set-up. The database checks this again on every call.
+    // ExCo view: one place for ExCo (and admins): the people table and (admins only) the yearly set-up. The database checks this again on every call.
     var canExco = !!me.is_admin;
     try { canExco = canExco || (await sb.rpc('accounts_ok')).data === true; } catch (e) { /* sql/accounts_admin.sql not run yet */ }
     me.is_exco = canExco;
@@ -279,13 +281,59 @@
     if (!rows) return;
     var total = rows.reduce(function (a, r) { return a + (r.points || 0); }, 0);
     var photo = await photoCard();
+    var pending = me.matric ? null : (await sb.rpc('alias_pending')).data;   // signed in with an alternate email that is waiting to be linked
+    var alt = me.matric ? await altEmails() : null;
     show(h('div', null,
       h('h2', null, 'My record'),
-      me.matric ? null : h('p', { class: 'muted' }, 'Your email is not linked to a student record yet. If this is wrong, ask an admin to check the roster.'),
+      pending ? linkCard(pending) : null,
+      me.matric || pending ? null : h('p', { class: 'muted' }, 'Your email is not linked to a student record yet. If this is wrong, ask an admin to check the roster.'),
       h('div', { class: 'card' }, h('div', { class: 'muted' }, 'Total points'), h('div', { class: 'total' }, total)),
-      photo,
+      photo, alt,
       rows.length ? table(['Year', 'Level', 'Body', 'Position', 'Points'], rows.map(function (r) { return [r.ay, r.level, r.body, r.title, r.points]; }), [4])
                   : h('p', { class: 'muted' }, 'No positions recorded yet.')));
+  }
+
+  // Alternate sign-in emails (sql/student_emails.sql). Add one here, then sign in with it once and confirm: that proves it is yours.
+  async function altEmails() {
+    var list = (await sb.rpc('alias_list')).data;
+    if (!list) return null;   // sql/student_emails.sql not run yet
+    var box = h('div', { class: 'card' });
+    var input = h('input', { type: 'email', class: 'grow', placeholder: 'Another email, such as a personal Gmail' });
+    async function reload() { var n = await altEmails(); box.replaceWith(n); }
+    var add = h('button', { class: 'btn', type: 'button', onclick: async function () {
+      var ok = await run(async function () { must(await sb.rpc('alias_add', { p_email: input.value })); return true; }, 'Added. Now sign in with it once to confirm.');
+      if (ok) reload();
+    } }, 'Add');
+    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); add.click(); } });
+    box.append.apply(box, [
+      h('h3', null, 'Other emails you can sign in with'),
+      h('p', { class: 'muted' }, 'Useful if you leave NTU and lose your NTU email. Add another address, then sign out and sign in with it once (use “Create account”, with the same email). It asks you to confirm, and from then on either email opens this same record.'),
+      list.length ? h('ul', { class: 'pp-list' }, list.map(function (a) {
+        return h('li', null, h('strong', null, a.email), ' ', h('span', { class: 'pill ' + (a.confirmed ? 'ok' : '') }, a.confirmed ? 'Confirmed' : 'Waiting for you to sign in with it'), ' ',
+          h('button', { class: 'ghost sm', type: 'button', onclick: async function () {
+            if (!confirm('Remove ' + a.email + '?')) return;
+            var ok = await run(async function () { must(await sb.rpc('alias_remove', { p_email: a.email })); return true; }, 'Removed');
+            if (ok) reload();
+          } }, 'Remove'));
+      })) : null,
+      list.length >= 3 ? h('p', { class: 'muted' }, 'That is the most you can add.') : h('div', { class: 'row' }, input, add)].filter(Boolean));
+    return box;
+  }
+
+  // Shown to someone who signed in with an alternate email that a student asked to link.
+  function linkCard(p) {
+    return h('div', { class: 'card' },
+      h('h3', null, 'Link this email to ' + p.name + '?'),
+      h('p', { class: 'muted' }, p.email + ' was added as another way to sign in to ' + p.name + '’s record. Only confirm if that is you.'),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn', type: 'button', onclick: async function () {
+          var ok = await run(async function () { must(await sb.rpc('alias_confirm')); return true; }, 'Linked');
+          if (ok) boot();
+        } }, 'Yes, this is me'),
+        h('button', { class: 'ghost', type: 'button', onclick: async function () {
+          var ok = await run(async function () { must(await sb.rpc('alias_decline')); return true; }, 'Not linked');
+          if (ok) boot();
+        } }, 'No, this is not me')));
   }
 
   // ---------- roster editor (the Team section of Manage body) ----------
@@ -324,23 +372,60 @@
           if (!confirm('Remove ' + r.full_name + ' from this roster?')) return;
           await run(async function () {
             var d = must(await sb.from('participation').delete().eq('id', r.id).select('id'));
-            if (!d.length) throw new Error("You don't have permission for that (or the academic year is closed).");
+            if (!d.length) throw new Error(access("You don't have permission for that (or the academic year is closed)."));
           }, 'Removed');
           rosterInto(holder, body);
         } }, 'Remove') : ''];
     }), [3]) : h('p', { class: 'muted' }, 'Nobody yet.'));
-    if (editable) parts.push(addForms(body, res.positions, function () { rosterInto(holder, body); }));
+    if (editable) parts.push(addForms(body, res.positions, function () { rosterInto(holder, body); }, res.roster));
     inner.replaceChildren.apply(inner, parts);
   }
 
-  function addForms(body, positions, reload) {
-    var picked = null;
-    var q = h('input', { class: 'grow', placeholder: 'Search name or matric…' });
+  // One form for adding people: find them by name or matric (or paste a list of matrics), they collect as chips, pick the position once, add.
+  function addForms(body, positions, reload, roster) {
+    var people = [];   // { matric, full_name, house, status }
+    var q = h('input', { class: 'grow', placeholder: 'Search by name or matric, then pick' });
     var results = h('div');
-    var chosen = h('p', { class: 'muted' }, 'Nobody selected.');
-    var role = h('select', null, positions.map(function (p) { return h('option', { value: p.role_tier }, p.role_tier + ' (' + p.points + ' pts)'); }));
-    var custom = h('input', { class: 'grow', placeholder: 'Optional: your own wording, e.g. a vanity title' });
+    var chipsEl = h('div', { class: 'chips' });
+    var role = h('select', null, h('option', { value: '' }, 'Choose a position…'),
+      positions.map(function (p) { return h('option', { value: p.role_tier }, p.role_tier + ' (' + p.points + ' pts)'); }));
+    var custom = h('input', { class: 'grow', placeholder: 'Optional title, e.g. a vanity title' });
+    var paste = h('textarea', { placeholder: 'Paste matric numbers, one per line or separated by commas' });
+    var note = h('p', { class: 'muted', hidden: true });
+    var report = h('pre', { class: 'out', hidden: true });
+    var add = h('button', { class: 'btn', type: 'button' }, 'Add');
     var timer;
+
+    // What the roster already says about this person for the chosen position.
+    function status(person) {
+      var mine = (roster || []).filter(function (r) { return r.matric === person.matric; });
+      if (!mine.length) return null;
+      var same = mine.filter(function (r) { return r.role_tier === role.value && (r.custom_text || '') === custom.value.trim(); });
+      if (role.value && same.length) return { dup: true, text: 'Already has this position' };
+      return { dup: false, text: 'Already here as ' + mine.map(function (r) { return r.final_title || r.role_tier; }).join(', ') };
+    }
+    function ready() { return people.filter(function (x) { var st = status(x); return !(st && st.dup); }); }
+    function paint() {
+      chipsEl.replaceChildren.apply(chipsEl, people.map(function (x) {
+        var st = status(x);
+        return h('span', { class: 'chip' + (st && st.dup ? ' dup' : '') },
+          h('strong', null, x.full_name), ' ', h('span', { class: 'muted' }, x.matric + (x.house ? ' · ' + x.house : '')),
+          x.status === 'Graduated' ? h('span', { class: 'pill' }, 'Alumni') : null,
+          st ? h('span', { class: 'pill ' + (st.dup ? 'bad' : '') }, st.text) : null,
+          h('button', { type: 'button', class: 'chip-x', 'aria-label': 'Remove ' + x.full_name, onclick: function () { people = people.filter(function (y) { return y !== x; }); paint(); } }, '✕'));
+      }));
+      var n = ready().length, skipped = people.length - n;
+      add.disabled = !n || !role.value;
+      add.textContent = !people.length ? 'Add' : !role.value ? 'Choose a position first' : !n ? 'Everyone here already has this position' :
+        'Add ' + n + (n === 1 ? ' person' : ' people') + ' as ' + role.value + (skipped ? ' (skipping ' + skipped + ')' : '');
+    }
+    function take(s) {
+      if (people.some(function (x) { return x.matric === s.matric; })) return;
+      people.push({ matric: s.matric, full_name: s.full_name, house: s.house, status: s.status });
+    }
+    role.addEventListener('change', paint);
+    custom.addEventListener('input', paint);
+
     q.addEventListener('input', function () {
       clearTimeout(timer);
       timer = setTimeout(async function () {
@@ -348,54 +433,62 @@
         var rows = await run(async function () { return must(await sb.rpc('search_students', { q: q.value, p_ay: rs.ay })); });
         if (!rows) return;
         results.replaceChildren(h('div', { class: 'pick' }, rows.length ? rows.map(function (s) {
-          return h('button', { onclick: function () {
-            picked = s; chosen.textContent = 'Selected: ' + s.full_name + ' (' + s.matric + ')'; results.replaceChildren(); q.value = '';
-          } }, s.full_name + ' · ' + s.matric + (s.house ? ' · ' + s.house : '') + (s.status === 'Absent' ? ' · Absent' : '') + (s.status === 'Graduated' ? ' · Alumni' : ''));
+          var chosen = people.some(function (x) { return x.matric === s.matric; });
+          return h('button', { type: 'button', onclick: function () { take(s); paint(); results.replaceChildren(); q.value = ''; q.focus(); } },
+            s.full_name + ' · ' + s.matric + (s.house ? ' · ' + s.house : '') + (s.status === 'Absent' ? ' · Absent' : '') + (s.status === 'Graduated' ? ' · Alumni' : '') + (chosen ? ' · picked' : ''));
         }) : h('div', { class: 'muted', style: 'padding:8px' }, 'No match.')));
       }, 250);
     });
-    var add = h('button', { class: 'btn', onclick: async function () {
-      if (!picked) { toast('Pick a student first', true); return; }
-      add.disabled = true;
-      var ok = await run(async function () {
-        must(await sb.from('participation').insert({ ay: rs.ay, body_id: body.id, matric: picked.matric, role_tier: role.value, custom_text: custom.value.trim() || null }));
-        return true;
-      }, 'Added');
-      add.disabled = false;
-      if (ok) reload();
-    } }, 'Add to roster');
 
-    var bulkRole = h('select', null, positions.map(function (p) { return h('option', { value: p.role_tier }, p.role_tier); }));
-    var bulk = h('textarea', { placeholder: 'Paste matric numbers, one per line or separated by commas' });
-    var report = h('pre', { class: 'out', hidden: true });
-    var bulkBtn = h('button', { class: 'btn', onclick: async function () {
-      var list = bulk.value.split(/[\s,;]+/).map(function (x) { return x.trim().toUpperCase(); }).filter(Boolean);
+    var findBtn = h('button', { class: 'ghost sm', type: 'button', onclick: async function () {
+      var list = paste.value.split(/[\s,;]+/).map(function (x) { return x.trim().toUpperCase(); }).filter(Boolean);
       list = list.filter(function (v, i) { return list.indexOf(v) === i; });
-      if (!list.length) { toast('Nothing to add', true); return; }
-      bulkBtn.disabled = true;
-      var mk = function (m) { return { ay: rs.ay, body_id: body.id, matric: m, role_tier: bulkRole.value }; };
-      var failed = [], okCount = 0;
-      var r = await sb.from('participation').insert(list.map(mk));
-      if (!r.error) okCount = list.length;
-      else {
-        for (var i = 0; i < list.length; i++) {
-          var one = await sb.from('participation').insert(mk(list[i]));
-          if (one.error) failed.push(list[i] + ': ' + friendly(one.error)); else okCount++;
-        }
+      if (!list.length) { toast('Nothing to look up', true); return; }
+      findBtn.disabled = true;
+      var missing = [], found = 0;
+      for (var i = 0; i < list.length; i += 8) {
+        await Promise.all(list.slice(i, i + 8).map(async function (m) {
+          var rows = await run(async function () { return must(await sb.rpc('search_students', { q: m, p_ay: rs.ay })); });
+          var hit = (rows || []).filter(function (x) { return x.matric.toUpperCase() === m; })[0];
+          if (hit) { take(hit); found++; } else missing.push(m);
+        }));
       }
-      bulkBtn.disabled = false;
-      report.hidden = false;
-      report.textContent = 'Added ' + okCount + ' of ' + list.length + '.' + (failed.length ? '\nCould not add:\n' + failed.join('\n') : '');
-      toast('Added ' + okCount, failed.length > 0);
-      if (!failed.length) reload();
-    } }, 'Add all');
+      findBtn.disabled = false;
+      note.hidden = false;
+      note.textContent = 'Found ' + found + ' of ' + list.length + '.' + (missing.length ? ' Not on this year’s student list: ' + missing.join(', ') : '');
+      paste.value = missing.join('\n');
+      paint();
+    } }, 'Find these people');
+
+    add.addEventListener('click', async function () {
+      var todo = ready();
+      if (!role.value) { toast('Choose a position first', true); return; }
+      if (!todo.length) { toast('Nobody to add', true); return; }
+      add.disabled = true;
+      var mk = function (x) { return { ay: rs.ay, body_id: body.id, matric: x.matric, role_tier: role.value, custom_text: custom.value.trim() || null }; };
+      var failed = [], done = [];
+      var r = await sb.from('participation').insert(todo.map(mk));
+      if (!r.error) done = todo.slice();
+      else for (var i = 0; i < todo.length; i++) {
+        var one = await sb.from('participation').insert(mk(todo[i]));
+        if (one.error) failed.push(todo[i].full_name + ' (' + todo[i].matric + '): ' + friendly(one.error)); else done.push(todo[i]);
+      }
+      report.hidden = !failed.length;
+      report.textContent = failed.length ? 'Could not add:\n' + failed.join('\n') : '';
+      toast('Added ' + done.length + (failed.length ? ', ' + failed.length + ' failed' : ''), failed.length > 0);
+      if (!failed.length) { reload(); return; }
+      people = people.filter(function (x) { return done.indexOf(x) < 0; });   // keep the ones that failed so they can be fixed or removed
+      paint();
+    });
+    paint();
 
     return h('div', null,
-      h('h3', null, 'Add one person'),
-      h('div', { class: 'card' }, h('div', { class: 'row' }, q), results, chosen,
-        h('div', { class: 'row' }, field('Position', role), field('Custom wording', custom)), h('div', { class: 'row' }, add)),
-      h('h3', null, 'Add many by matric number'),
-      h('div', { class: 'card' }, bulk, h('div', { class: 'row' }, field('Position for all', bulkRole)), h('div', { class: 'row' }, bulkBtn), report));
+      h('h3', null, 'Add people'),
+      h('div', { class: 'card' },
+        h('div', { class: 'row' }, q), results, chipsEl,
+        h('details', null, h('summary', null, 'Paste a list of matric numbers'), paste, h('div', { class: 'row' }, findBtn), note),
+        h('div', { class: 'row' }, field('Position', role), field('Custom wording', custom)),
+        h('div', { class: 'row' }, add), report));
   }
 
   // ---------- ExCo view ----------
@@ -403,13 +496,12 @@
   //   People         accounts and status: one row per person, with sign-in, status and access in the side panel.
   //   Report card    one student's positions and points over the years (alumni included).
   //   Year directory everyone in every body for one year, grouped by kind of body.
-  //   ExCo team      the ExCo roster; being on it in the newest open year is what makes someone ExCo.
   //   Years          open and finish years; admins also run the yearly student-list update here.
   // Admin tools: Access (admins, sign-in list), Positions (points and titles), Email groups.
   var EXCO_TABS = [['people', 'People', false], ['card', 'Report card', false], ['directory', 'Year directory', true],
-    ['team', 'ExCo team', false], ['years', 'Years', false],
+    ['years', 'Years', false],
     ['access', 'Access', true], ['positions', 'Positions', true], ['groups', 'Email groups', true]];
-  var MAIN_TABS = ['people', 'card', 'directory', 'team', 'years'];
+  var MAIN_TABS = ['people', 'card', 'directory', 'years'];
   var cardMatric = '';   // the student the report card opens on
   function excoView() {
     var tabs = EXCO_TABS.filter(function (t) { return !t[2] || me.is_admin; });
@@ -423,28 +515,22 @@
     }), tools.length ? h('select', { class: 'tools' + (onTool ? ' on' : ''), 'aria-label': 'Admin tools', onchange: function (e) { if (e.target.value) { adminTab = e.target.value; excoView(); } } },
       h('option', { value: '' }, 'Admin tools'), tools.map(function (t) { return h('option', { value: t[0], selected: t[0] === adminTab }, t[1]); })) : null);
     show(h('div', null, h('h2', null, 'ExCo view'), bar, holder));
-    ({ people: excoPeople, team: excoTeam, access: adminAccess, directory: adminDirectory, card: adminCard, years: adminYears, positions: adminPositions,
+    ({ people: excoPeople, access: adminAccess, directory: adminDirectory, card: adminCard, years: adminYears, positions: adminPositions,
        groups: adminGroups })[adminTab](holder);
   }
   function openCard(m) { cardMatric = m; adminTab = 'card'; excoView(); }
   function excoPeople(el) { window.Accounts.view({ h: h, sb: sb, must: must, run: run, toast: toast, me: me, openCard: openCard }, el); }
-  // Access in one place: the records admins, then who may make an account. (ExCo powers come from the ExCo team.)
+  // Access in one place: the records admins, then who may make an account. (ExCo powers come from the ExCo team, under Manage body.)
   function adminAccess(el) {
     var b = h('div'), c = h('div');
     el.replaceChildren(
-      h('p', { class: 'muted' }, 'Everyone on the ExCo team in the newest open year counts as ExCo: they see this ExCo view and can approve and edit across the site. At handover, enter the new ExCo under ExCo team in the new year; the outgoing ExCo lose access then.'),
+      h('p', { class: 'muted' }, 'Everyone on the ExCo team in the newest open year counts as ExCo: they see this ExCo view and can approve and edit across the site. At handover, enter the new ExCo under Manage body > Manage ExCo in the new year; the outgoing ExCo lose access then.'),
       h('h3', null, 'Records admins'),
       h('p', { class: 'muted' }, 'Admins can do everything here, including the admin tools and the yearly update.'), b,
       h('h3', null, 'Who can make an account'), c);
     adminAdmins(b); adminSignin(c);
   }
   // The executive committee's own team: the same editor the other bodies use under Manage body.
-  async function excoTeam(el) {
-    var bodies = await run(async function () { return must(await sb.from('bodies').select('id,name,level,status').eq('level', 'ExCo')); });
-    var body = (bodies || []).filter(function (b) { return b.level === 'ExCo'; })[0];
-    if (!body) { el.replaceChildren(h('p', { class: 'muted' }, 'The ExCo body was not found.')); return; }
-    rosterInto(el, body);
-  }
   async function yearSelect(onchange, preferOpen) {
     var years = must(await sb.from('academic_years').select('*').order('ay', { ascending: false }));
     var cur = (preferOpen && years.filter(function (y) { return y.is_open; })[0]) || years[0];

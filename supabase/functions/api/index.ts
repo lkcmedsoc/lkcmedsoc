@@ -9,7 +9,6 @@ const SB_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const sb = createClient(SB_URL, SB_KEY, { auth: { persistSession: false } });
 const BUCKET = "photos";
 const MAX_PHOTO_CHARS = 3_000_000;
-const MASTER_ADMIN = "lkcmedsoc@gmail.com";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -48,19 +47,20 @@ function normEmail(raw: string): string {
 
 // Is this Google account a group's shared account? Group accounts are the contact emails of the bodies in Records
 // (records.bodies.contact_email; one field can hold several, comma-separated, e.g. a committee's Gmail and its NTU
-// address) and the MedSoc account. Inventory's own body list (app.bodies) is a copy of the same Records data.
+// address) and the admins in Records (records.admins). Inventory's own body list (app.bodies) is a copy of the same Records data.
 // The list is kept for 5 minutes.
 let groupEmails: { set: Set<string>; at: number } | null = null;
 async function isGroupAccount(email: string): Promise<boolean> {
   const e = normEmail(email);
-  if (e === normEmail(MASTER_ADMIN)) return true;
   if (!groupEmails || Date.now() - groupEmails.at > 5 * 60_000) {
     const { data, error } = await sb.schema("records").from("bodies").select("contact_email");
-    if (error) {
-      console.error("group emails", error);
+    const adm = await sb.schema("records").from("admins").select("email");
+    if (error || adm.error) {
+      console.error("group emails", error ?? adm.error);
       if (!groupEmails) throw new Fail("Could not verify sign-in. Please try again.");
     } else {
       const set = new Set<string>();
+      for (const a of adm.data ?? []) if (a.email) set.add(normEmail(a.email));
       for (const b of data ?? []) for (const x of String(b.contact_email ?? "").split(/[,;\s]+/)) if (x.includes("@")) set.add(normEmail(x));
       groupEmails = { set, at: Date.now() };
     }

@@ -64,10 +64,11 @@
     $toast.textContent = msg; $toast.className = 'toast' + (isErr ? ' err' : ''); $toast.hidden = false;
     clearTimeout(toastTimer); toastTimer = setTimeout(function () { $toast.hidden = true; }, isErr ? 7000 : 2500);
   };
+  var access = function (msg) { return window.LKCAccess ? window.LKCAccess.add(msg) : msg; };   // shared wording: shared/access-hint.js
   P.friendly = function (err) {
     var m = (err && (err.message || err.msg)) || String(err);
-    if (/row-level security/i.test(m)) return "You don't have permission for that, or it is locked at this stage.";
-    if (/permission denied/i.test(m)) return "You don't have permission for that.";
+    if (/row-level security/i.test(m)) return access("You don't have permission for that, or it is locked at this stage.");
+    if (/permission denied/i.test(m)) return access("You don't have permission for that.");
     if (/duplicate key|unique constraint/i.test(m)) return 'That already exists.';
     if (/foreign key/i.test(m)) return 'That refers to something that does not exist.';
     if (/check constraint/i.test(m)) return 'One of the values is not allowed. Check the numbers and options.';

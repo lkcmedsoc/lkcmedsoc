@@ -64,10 +64,11 @@
     $toast.textContent = msg; $toast.className = 'toast' + (isErr ? ' err' : ''); $toast.hidden = false;
     clearTimeout(toastTimer); toastTimer = setTimeout(function () { $toast.hidden = true; }, isErr ? 7000 : 2500);
   };
+  var access = function (msg) { return window.LKCAccess ? window.LKCAccess.add(msg) : msg; };   // shared wording: shared/access-hint.js
   P.friendly = function (err) {
     var m = (err && (err.message || err.msg)) || String(err);
-    if (/row-level security/i.test(m)) return "You don't have permission for that, or it is locked at this stage.";
-    if (/permission denied/i.test(m)) return "You don't have permission for that.";
+    if (/row-level security/i.test(m)) return access("You don't have permission for that, or it is locked at this stage.");
+    if (/permission denied/i.test(m)) return access("You don't have permission for that.");
     if (/duplicate key|unique constraint/i.test(m)) return 'That already exists.';
     if (/foreign key/i.test(m)) return 'That refers to something that does not exist.';
     if (/check constraint/i.test(m)) return 'One of the values is not allowed. Check the numbers and options.';
@@ -106,6 +107,58 @@
       try { document.execCommand('copy'); P.toast('Copied'); } catch (e2) { P.toast('Copy failed. Select the link and copy it.', true); }
       t.remove();
     }
+  };
+
+  // Drive: make the activity's folder and copy the templates it needs (supabase/functions/drive; setup in DRIVE.md).
+  // Safe to call after every save: it only fills in what is missing. Resolves to the result, or null on failure.
+  P.driveSync = async function (aid, opts) {
+    opts = opts || {};
+    try {
+      var s = await sb.auth.getSession();
+      var tok = s.data.session && s.data.session.access_token;
+      if (!tok) throw new Error('Please sign in again.');
+      var r = await fetch(cfg.SUPABASE_URL + '/functions/v1/drive', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: cfg.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + tok },
+        body: JSON.stringify({ aid: aid })
+      });
+      var j = await r.json().catch(function () { return {}; });
+      if (j.error || !r.ok) throw new Error(j.error || 'Drive is not reachable right now.');
+      var d = j.data || {};
+      if (!opts.quiet || (d.copied && d.copied.length) || (d.warnings && d.warnings.length)) {
+        var msg = d.copied && d.copied.length ? 'Drive: added ' + d.copied.join(', ') : 'Drive folder is up to date';
+        P.toast(d.warnings && d.warnings.length ? msg + '. ' + d.warnings[0] : msg, !!(d.warnings && d.warnings.length));
+      }
+      return d;
+    } catch (e) {
+      if (!opts.quiet || !/not connected yet/i.test(e.message)) P.toast('Drive: ' + P.friendly(e), true);
+      return null;
+    }
+  };
+
+  // When each Drive file was last edited: { fileId: { modified, created, by } }. Empty if Drive isn't connected.
+  P.driveEdits = async function (ids) {
+    try {
+      var s = await sb.auth.getSession();
+      var tok = s.data.session && s.data.session.access_token;
+      if (!tok || !ids.length) return {};
+      var r = await fetch(cfg.SUPABASE_URL + '/functions/v1/drive', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: cfg.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + tok },
+        body: JSON.stringify({ action: 'edits', ids: ids })
+      });
+      var j = await r.json().catch(function () { return {}; });
+      return (j && j.data) || {};
+    } catch (e) { return {}; }
+  };
+  // "Not opened yet" / "Edited 3 days ago by Sam" from a driveEdits entry.
+  P.editedText = function (e) {
+    if (!e) return '';
+    var m = new Date(e.modified).getTime(), c = new Date(e.created).getTime();
+    if (m - c < 60000) return 'Not edited yet';
+    var d = Math.floor((Date.now() - m) / 86400000);
+    var ago = d <= 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago';
+    return 'Edited ' + ago + (e.by ? ' by ' + e.by : '');
   };
 
   // ---------- small builders ----------

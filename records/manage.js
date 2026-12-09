@@ -1,4 +1,4 @@
-// "Manage body": one place for everything about a body. First you choose what kind (house, committee, student group, year level; the ExCo's own team is under ExCo view),
+// "Manage body": one place for everything about a body. First you choose what kind (house, committee, student group, year level, or the ExCo team),
 // then which one, then a section: its public page, its team, its official email, who can edit it, and (admins) its name and status.
 // app.js supplies the helpers and the team editor; pages.js supplies the public page editor.
 (function () {
@@ -7,13 +7,14 @@
     { key: 'house', level: 'House', label: 'House', noun: 'house', button: 'Manage house', many: 'Houses', hint: 'The houses: their page, representatives and contact' },
     { key: 'committee', level: 'Committee', label: 'Committee', noun: 'committee', button: 'Manage committee', many: 'Committees', hint: 'Committees and their heads and members' },
     { key: 'group', level: 'Student group', label: 'Student group', noun: 'student group', button: 'Manage student group', many: 'Student groups', hint: 'CCAs, projects and clubs' },
-    { key: 'year', level: 'Year', label: 'Year level', noun: 'year level', button: 'Manage year levels', many: 'Year levels', hint: 'M1 to M5 and their representatives' }
-    // ExCo is not here: its team is under ExCo view > ExCo team, and being on it in the newest open year is what makes someone ExCo.
+    { key: 'year', level: 'Year', label: 'Year level', noun: 'year level', button: 'Manage year levels', many: 'Year levels', hint: 'M1 to M5 and their representatives' },
+    // The ExCo team lives here too: being on it in the newest open year is what makes someone ExCo. There is only one ExCo body, so it opens straight away.
+    { key: 'exco', level: 'ExCo', label: 'ExCo', noun: 'ExCo', button: 'Manage ExCo', many: 'Manage body', hint: 'The ExCo team: being on it makes someone ExCo' }
   ];
   // 'CCA/Project' is the old stored name of 'Student group'; both are accepted until the database is renamed
   var norm = function (l) { return l === 'CCA/Project' ? 'Student group' : l; };
   var HAS_PAGE = { 'CCA/Project': 1, 'Student group': 1, Committee: 1, House: 1 };
-  var PERMS = [['page', 'Page'], ['team', 'Team'], ['contact', 'Contact email'], ['events', 'Events'], ['spend', 'Spending'], ['appoint', 'Give access']];
+  var PERMS = [['page', 'Page'], ['team', 'Team'], ['contact', 'Contact email'], ['events', 'Events'], ['spend', 'Spending'], ['appoint', 'Give access'], ['inventory', 'Inventory']];
   var when = function (t) { return t ? new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : ''; };
   var state = { cat: null, bodyId: null, section: null, q: '', showInactive: false };
 
@@ -33,7 +34,15 @@
     var catOf = function (level) { return CATS.filter(function (c) { return norm(c.level) === norm(level); })[0]; };
     var inCat = function (c) { return bodies.filter(function (b) { return norm(b.level) === norm(c.level); }); };
     var cats = CATS.filter(function (c) { return me.is_admin || inCat(c).length; });
-    if (!cats.length) { kit.show(h('p', { class: 'muted' }, 'You are not set up to manage any body yet. Ask an admin to add you as a manager.')); return; }
+    // A link like records.lkcmedsoc.com/#/access/<body name> (shared/access-hint.js) opens that body's Access tab, if this person can manage it.
+    var link = /^#\/access(?:\/(.*))?$/.exec(location.hash || '');
+    if (link) {
+      var want = link[1] ? decodeURIComponent(link[1]).toLowerCase() : '';
+      var hit = want && bodies.filter(function (b) { return b.name.toLowerCase() === want; })[0];
+      if (hit) { var hc = CATS.filter(function (c) { return norm(c.level) === norm(hit.level); })[0]; if (hc) Object.assign(state, { cat: hc.key, bodyId: hit.id, section: 'access', isNew: false }); }
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+    if (!cats.length) { kit.show(h('div', null, h('p', { class: 'muted' }, 'You are not set up to manage any body yet.'), window.LKCAccess ? window.LKCAccess.el() : null)); return; }
 
     var again = function () { view(kit); };
     var go = function (patch) { Object.assign(state, patch); again(); };
@@ -44,6 +53,11 @@
 
     if (!cat) return landing();
     if (state.isNew) return bodyScreen({ id: null, name: '', level: cat.level, status: 'Active', parent_committee: '' }, cat);
+    if (!body && cat.key === 'exco') {
+      var ex = inCat(cat)[0];
+      if (!ex) { kit.show(h('p', { class: 'muted' }, 'The ExCo body was not found.')); return; }
+      return go({ bodyId: ex.id });
+    }
     if (!body) return list(cat);
     return bodyScreen(body, catOf(body.level) || cat);
 
@@ -91,102 +105,104 @@
     // ---- 3. One body ----
     async function bodyScreen(b, c) {
       var hasPage = !!HAS_PAGE[b.level];
-      var all = { page: true, team: true, contact: true, events: true, spend: true, appoint: true };
+      var all = { page: true, team: true, contact: true, events: true, spend: true, appoint: true, inventory: true };
       // what this person may do on this body (admins: everything); the sections below only show what they can use
       var caps = me.is_admin || state.isNew ? all : (await kit.run(async function () { return kit.must(await sb.rpc('my_caps', { b: b.id })); })) || {};
       var sections = [];
       if (!state.isNew) {
         if (hasPage && caps.page) sections.push(['page', 'Public page']);
         if (caps.team) sections.push(['team', 'Team']);
-        if (caps.contact) sections.push(['contact', 'Contact email']);
-        sections.push(['access', 'Access']);
+        if (String(b.level).toLowerCase() !== 'exco') sections.push(['access', 'Access']);   // ExCo's access follows its roster
       }
-      if (me.is_admin) sections.push(['details', state.isNew ? 'Create' : 'Name and status']);
+      // Settings: name, level, status and parent committee (admins) and the official email (anyone with the contact box)
+      if (me.is_admin || (!state.isNew && caps.contact)) sections.push(['details', state.isNew ? 'Create' : 'Settings']);
       var section = sections.some(function (s) { return s[0] === state.section; }) ? state.section : sections[0][0];
       var slot = h('div');
       kit.show(h('div', null,
-        h('button', { class: 'ghost sm', type: 'button', onclick: function () { go({ bodyId: null, isNew: false, section: null }); } }, '← ' + c.many),
+        h('button', { class: 'ghost sm', type: 'button', onclick: function () { go({ bodyId: null, isNew: false, section: null, cat: c.key === 'exco' ? null : state.cat }); } }, c.key === 'exco' ? '← Manage body' : '← ' + c.many),
         h('div', { class: 'row' }, h('h2', { style: 'margin:0' }, state.isNew ? 'New ' + c.noun : b.name), b.status === 'Inactive' ? h('span', { class: 'pill bad' }, 'Inactive') : null),
         h('div', { class: 'subtabs' }, sections.map(function (s) {
           return h('button', { class: s[0] === section ? 'on' : '', type: 'button', onclick: function () { state.section = s[0]; bodyScreen(b, c); } }, s[1]);
         })), slot));
       if (section === 'page') kit.pageEditor(slot, b);
       else if (section === 'team') kit.roster(slot, b);
-      else if (section === 'contact') contact(slot, b);
       else if (section === 'access') access(slot, b, caps);
-      else details(slot, b, c);
+      else {
+        var nameSlot = h('div'), mailSlot = h('div');
+        slot.replaceChildren(nameSlot, mailSlot);
+        if (me.is_admin) details(nameSlot, b, c);
+        if (!state.isNew && caps.contact) contact(mailSlot, b);
+      }
     }
 
     // ---- Contact email ----
+    // One address per row. Save writes the whole list.
     async function contact(slot, b) {
       slot.replaceChildren(h('p', { class: 'muted' }, 'Loading…'));
       var current = await kit.run(async function () { return kit.must(await sb.rpc('my_body_contact', { b: b.id })); });
       if (current === undefined) return;
-      var input = h('input', { class: 'grow', value: current || '', placeholder: 'name@example.com, other@example.com' });
+      var list = String(current || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+      var listEl = h('div', { class: 'mails' });
+      var add = h('input', { class: 'grow', type: 'email', placeholder: 'Add an address, e.g. name@example.com' });
+      var draw = function () {
+        listEl.replaceChildren.apply(listEl, list.length ? list.map(function (m) {
+          return h('div', { class: 'mail-row' }, h('span', null, m),
+            h('button', { class: 'ghost sm', type: 'button', 'aria-label': 'Remove ' + m, onclick: function () { list = list.filter(function (x) { return x !== m; }); draw(); } }, 'Remove'));
+        }) : [h('p', { class: 'muted' }, 'No address yet.')]);
+      };
+      var addOne = function () {
+        var v = add.value.trim().toLowerCase(); if (!v) return;
+        if (!/^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$/.test(v)) { kit.toast('That does not look like an email address', true); return; }
+        if (list.indexOf(v) < 0) list.push(v);
+        add.value = ''; draw();
+      };
+      add.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addOne(); } });
+      draw();
       slot.replaceChildren(h('div', { class: 'card' }, h('strong', null, 'Official email'),
-        h('p', { class: 'muted' }, 'The contact address for ' + b.name + '. Up to five, separated by commas. It is used for the body’s email group and is not shown on the website. (To show an email on the public page, add it under Public page, Links.)'),
-        input, h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: async function () {
-          var ok = await kit.run(async function () { kit.must(await sb.rpc('save_my_body_contact', { b: b.id, p_emails: input.value })); return true; }, 'Saved');
+        h('p', { class: 'muted' }, 'The contact addresses for ' + b.name + '. Up to ten. They are used for the body’s email group' + (String(b.level).toLowerCase() === 'exco' ? '' : ', and each one always has full access to this body') + '. They are not shown on the website. (To show an email on the public page, add it under Public page, Links.)'),
+        listEl,
+        h('div', { class: 'row' }, add, h('button', { class: 'ghost', type: 'button', onclick: addOne }, 'Add')),
+        h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: async function () {
+          addOne();
+          var ok = await kit.run(async function () { kit.must(await sb.rpc('save_my_body_contact', { b: b.id, p_emails: list.join(', ') })); return true; }, 'Saved');
           if (ok) contact(slot, b);
         } }, 'Save'))));
     }
 
-    // ---- Access: who may do what on this body ----
-    // The body's top leaders have everything automatically. Everyone else (including outside emails such as a group's Gmail) has only the boxes
-    // ticked here. Anyone with "Give access" can add people, change boxes and remove people, but only with boxes they hold themselves.
+    // ---- Access: what each ROLE in this body may do ----
+    // Top roles (Head, Chairperson...) and the body's contact email have everything automatically. Every other role has only the boxes ticked
+    // here, for as long as the person's year is open. Anyone with "Give access" can change the boxes, only with boxes they hold themselves.
     async function access(slot, b, caps) {
-      var d = await kit.run(async function () { return kit.must(await sb.rpc('access_list', { b: b.id })); });
+      var d = await kit.run(async function () { return kit.must(await sb.rpc('role_access_list', { b: b.id })); });
       if (!d) return;
       caps = caps || {};
       var canGive = !!caps.appoint && (b.level !== 'ExCo' || me.is_admin);
       var reload = function () { access(slot, b, caps); };
-      var boxes = function (perms, onchange, mine) {
-        return PERMS.map(function (p) {
-          var cb = h('input', { type: 'checkbox', checked: !!perms[p[0]], disabled: !canGive || !caps[p[0]] || mine, 'aria-label': p[1] });
-          if (onchange) cb.addEventListener('change', function () { onchange(p[0], cb.checked, cb); });
+      var who = function (r) {
+        return r.holders.length ? h('span', { class: 'acct-sub' }, r.holders.map(function (x) { return x.name; }).join(', ')) : h('span', { class: 'acct-sub' }, 'Nobody this year');
+      };
+      var rows = d.roles.map(function (r) {
+        var cur = Object.assign({}, r.perms);
+        var cells = PERMS.map(function (p) {
+          var cb = h('input', { type: 'checkbox', checked: r.top || !!cur[p[0]], disabled: r.top || !canGive || !caps[p[0]], 'aria-label': r.role + ': ' + p[1] });
+          cb.addEventListener('change', async function () {
+            cur[p[0]] = cb.checked;
+            var ok = await kit.run(async function () { kit.must(await sb.rpc('set_role_access', { b: b.id, p_role: r.role, p_perms: cur })); return true; });
+            if (!ok) reload();
+          });
           return cb;
         });
-      };
-      var rows = d.people.map(function (m) {
-        var mine = m.email === me.email && !me.is_admin;
-        var cur = Object.assign({}, m.perms);
-        var cells = boxes(cur, async function (k, v, cb) {
-          cur[k] = v;
-          var ok = await kit.run(async function () { kit.must(await sb.rpc('grant_access', { b: b.id, p_email: m.email, p_perms: cur })); return true; });
-          if (!ok) reload();
-        }, mine);
-        return [h('span', null, h('strong', null, m.name || m.email), h('span', { class: 'acct-sub' }, m.name ? m.email : '')),
-          cells[0], cells[1], cells[2], cells[3], cells[4], cells[5],
-          h('span', { class: 'acct-sub' }, m.added_by ? 'by ' + m.added_by + (m.added_at ? ' · ' + when(m.added_at) : '') : (m.source === 'manual' ? 'Added by an admin' : '')),
-          canGive && !mine ? h('button', { class: 'danger', type: 'button', onclick: async function () {
-            if (!confirm('Remove ' + (m.name || m.email) + ' from the access list of ' + b.name + '?')) return;
-            var ok = await kit.run(async function () { kit.must(await sb.rpc('revoke_access', { b: b.id, p_email: m.email })); return true; }, 'Removed');
-            if (ok) reload();
-          } }, 'Remove') : ''];
+        return [h('span', null, h('strong', null, r.role), who(r))].concat(cells);
       });
-      var em = h('input', { type: 'email', class: 'grow', placeholder: 'name@e.ntu.edu.sg, or any email' });
-      var addBoxes = boxes({}, null, false);
-      var leaders = d.leaders.length ? h('ul', { class: 'pp-list' }, d.leaders.map(function (l) { return h('li', null, h('strong', null, l.name), ' · ', l.title || '', ' · ', l.ay); }))
-        : h('p', { class: 'muted' }, 'Nobody is a top leader of this body in an open year yet.');
+      if (d.contacts.length) rows.unshift([h('span', null, h('strong', null, 'Group email'), h('span', { class: 'acct-sub' }, d.contacts.join(', ')))]
+        .concat(PERMS.map(function (p) { return h('input', { type: 'checkbox', checked: true, disabled: true, 'aria-label': 'Group email: ' + p[1] }); })));
       slot.replaceChildren(
-        h('h3', null, 'Leaders'),
-        h('p', { class: 'muted' }, 'Top leaders of ' + b.name + ' have everything, automatically, for as long as their year is open.'),
-        leaders,
-        h('h3', null, 'Everyone else with access'),
-        h('p', { class: 'muted' }, canGive ? 'Tick what each person may do. Changes save straight away. You can only give what you can do yourself, and not change your own access.'
+        h('h3', null, 'Who can manage ' + b.name),
+        h('p', { class: 'muted' }, 'Access follows a person’s role, for as long as their year is open. The top role and the group email always have everything. For the other roles, tick what that role may do. Changes save straight away.'),
+        h('p', { class: 'muted' }, canGive ? 'You can only tick what you can do yourself. Access on a committee also applies to the student groups under it.'
           : 'You can see who has access. Only people with “Give access” can change it.'),
-        rows.length ? kit.table(['Person'].concat(PERMS.map(function (p) { return p[1]; }), ['Added', '']), rows) : h('p', { class: 'muted' }, 'Nobody else has access yet.'),
-        canGive ? h('div', { class: 'card' }, h('strong', null, 'Give someone access'),
-          h('p', { class: 'muted' }, 'Anyone, including an outside email. Adding an email also lets it sign up. Nothing is ticked to start with; tick what they need.'),
-          h('div', { class: 'row' }, em),
-          h('div', { class: 'row' }, PERMS.map(function (p, i) { return h('label', { class: 'chk' }, addBoxes[i], ' ' + p[1]); })),
-          h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: async function () {
-            var perms = {}; PERMS.forEach(function (p, i) { perms[p[0]] = addBoxes[i].checked; });
-            var v = em.value.trim().toLowerCase(); if (v && v.indexOf('@') < 0) v += '@e.ntu.edu.sg';
-            if (!v) { kit.toast('Type an email', true); return; }
-            var ok = await kit.run(async function () { kit.must(await sb.rpc('grant_access', { b: b.id, p_email: v, p_perms: perms })); return true; }, 'Access given');
-            if (ok) reload();
-          } }, 'Give access'))) : null);
+        canGive ? null : (window.LKCAccess ? window.LKCAccess.el({ here: true }) || h('p', { class: 'muted' }, window.LKCAccess.text) : null),
+        rows.length ? kit.table(['Role'].concat(PERMS.map(function (p) { return p[1]; })), rows) : h('p', { class: 'muted' }, 'This kind of group has no roles yet.'));
     }
 
     // ---- Name, level, status, parent committee (admins) ----

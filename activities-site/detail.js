@@ -9,6 +9,7 @@
                 ['after_event', 'After the event'], ['accounts', 'Accounts'], ['archive', 'Archive']];
   var TRACKS = { SAO_LARGE: 'Large scale', SAO_SMALL: 'Small scale', NO_SAO: 'No SAO approval' };
   P.TRACKS = TRACKS;
+  var driveTried = {};   // activity id -> the Paperwork tab already tried a quiet Drive sync
 
   async function load(id) {
     var a = P.must(await P.act.from('activities').select('*').eq('id', id).maybeSingle());
@@ -162,7 +163,9 @@
       var unwhy = h('input', { id: 'ov-unwhy', placeholder: 'Reason to unlock the accounts', class: 'grow' });
       parts.push(h('details', { class: 'card' }, h('summary', null, 'ExCo tools'),
         h('div', { class: 'row' }, st, why, h('button', { class: 'ghost', onclick: async function () {
-          if (await P.run(async function () { P.must(await P.act.rpc('exco_set_status', { aid: id, new_status: st.value, reason: why.value })); }, 'Status changed')) ctx.reload();
+          if (await P.run(async function () { P.must(await P.act.rpc('exco_set_status', { aid: id, new_status: st.value, reason: why.value })); }, 'Status changed')) {
+            ctx.reload();
+          }
         } }, 'Set status')),
         h('div', { class: 'row' }, unwhy, h('button', { class: 'ghost', onclick: async function () {
           if (await P.run(async function () { P.must(await P.act.rpc('unlock_accounts', { aid: id, reason: unwhy.value })); }, 'Accounts unlocked')) ctx.reload();
@@ -177,9 +180,9 @@
         P.activityForm(a, { pots: pots, ays: termYears, ayHint: 'Moves the activity and its write-ups to another term. Budgets and funding applications stay with the year they were made in.', saveLabel: 'Save changes', save: async function (v) {
           var r = await P.run(async function () {
             var rows = P.must(await P.act.from('activities').update(v).eq('id', id).select('id'));
-            if (!rows.length) throw new Error("You don't have permission for that, or it is locked at this stage.");
+            if (!rows.length) throw new Error((window.LKCAccess ? window.LKCAccess.add("You don't have permission for that, or it is locked at this stage.") : "You don't have permission for that, or it is locked at this stage."));
           }, 'Saved');
-          if (r) ctx.reload();
+          if (r) { await P.driveSync(id, { quiet: true }); ctx.reload(); }   // new paperwork flags or a new title carry over to Drive
         } })));
     }
     return h('div', { class: 'stack' }, parts);
@@ -191,11 +194,21 @@
     var items = P.must(await P.act.from('checklist_items').select('*').eq('activity_id', id));
     var types = P.must(await P.act.from('doc_types').select('*').order('ord'));
     var byCode = {}; types.forEach(function (t) { byCode[t.code] = t; });
+    var a = ctx.a, approved = a.status === 'Approved' || a.status === 'Completed';
+    var tpls = {}, sync = null;
+    try { P.must(await P.act.from('drive_templates').select('doc_code')).forEach(function (t) { tpls[t.doc_code] = true; }); } catch (e) { /* Drive not installed yet */ }
+    try { sync = P.must(await P.act.from('drive_sync').select('*').eq('activity_id', id).maybeSingle()); } catch (e) { /* Drive not installed yet */ }
+    // Anything missing (a new paperwork answer, or Drive set up after the activity): fill it in quietly the first time someone opens this tab.
+    var missing = items.filter(function (it) { return tpls[it.doc_code] && !it.doc_url; });
+    if (missing.length && !driveTried[id] && a.status !== 'Cancelled') {
+      driveTried[id] = true;   // once per page load, so a failing copy can't loop
+      if (await P.driveSync(id, { quiet: true })) { ctx.reload(); return h('p', { class: 'muted' }, 'Loading…'); }
+    }
     items.sort(function (x, y) { return byCode[x.doc_code].ord - byCode[y.doc_code].ord; });
     function save(it, patch) {
       return P.run(async function () {
         var rows = P.must(await P.act.from('checklist_items').update(patch).eq('activity_id', id).eq('doc_code', it.doc_code).select('doc_code'));
-        if (!rows.length) throw new Error("You don't have permission for that, or it is locked at this stage.");
+        if (!rows.length) throw new Error((window.LKCAccess ? window.LKCAccess.add("You don't have permission for that, or it is locked at this stage.") : "You don't have permission for that, or it is locked at this stage."));
       }, 'Saved');
     }
     function row(it) {
@@ -210,15 +223,30 @@
           late ? P.pill('Overdue', 'bad') : null),
         h('div', { class: 's' }, (it.due_date ? 'Due ' + L.fmtDate(it.due_date) : 'No due date yet') + (t.submit_to ? ' · to ' + t.submit_to : '')),
         dates ? h('div', { class: 'sub' }, dates) : null,
-        h('div', { class: 'row' }, status, t.template_url ? h('a', { href: t.template_url, target: '_blank', rel: 'noopener' }, t.generated_on_site ? 'Template' : 'Open form / template') : null),
-        h('div', { class: 'row' }, url));
+        h('div', { class: 'row' }, status,
+          it.doc_url ? h('a', { href: it.doc_url, target: '_blank', rel: 'noopener', class: 'btn-link solid' }, 'Open') : null,
+          t.template_url ? h('a', { href: t.template_url, target: '_blank', rel: 'noopener' }, it.drive_file_id ? 'Blank template' : t.generated_on_site ? 'Template' : 'Open form / template') : null),
+        it.drive_file_id ? null : h('div', { class: 'row' }, url));
     }
     var out = [];
     PHASES.forEach(function (ph) {
       var rows = items.filter(function (it) { return byCode[it.doc_code].phase === ph[0]; });
       if (rows.length) out.push(h('h3', null, ph[1]), h('div', { class: 'list' }, rows.map(row)));
     });
-    return h('div', null, items.length ? out : h('p', { class: 'muted' }, 'The checklist appears once the activity has a date.'),
+    var driveBtn = h('button', { class: 'ghost', id: 'drive-sync', onclick: async function () {
+      driveBtn.disabled = true; driveBtn.textContent = 'Working…';
+      var d = await P.driveSync(id);
+      if (d) ctx.reload(); else { driveBtn.disabled = false; driveBtn.textContent = 'Try again'; }
+    } }, a.drive_folder_url ? 'Fill in missing documents' : 'Set up Drive folder');
+    var driveBox = h('div', { class: 'card stack', id: 'drive-box' },
+      h('div', { class: 'row', style: 'justify-content:space-between;align-items:center;margin:0' },
+        a.drive_folder_url ? h('a', { href: a.drive_folder_url, target: '_blank', rel: 'noopener', class: 'btn-link solid' }, 'Open the Drive folder') : h('span', { class: 'muted' }, 'No Drive folder yet.'),
+        a.status === 'Cancelled' ? null : driveBtn,
+        a.drive_folder_url ? h('button', { class: 'ghost', onclick: function () { P.copy(a.drive_folder_url); } }, 'Copy link for your team') : null),
+      sync && sync.folder_path ? h('div', { class: 'sub' }, 'In the MedSoc shared drive: Activities / ' + sync.folder_path) : null,
+      sync && sync.error ? h('div', { class: 'pill warn' }, sync.error) : null,
+      h('div', { class: 'sub' }, 'The forms this activity needs, closing ones included, are made when it is set up, with its details filled in.'));
+    return h('div', null, driveBox, items.length ? out : h('p', { class: 'muted' }, 'The checklist appears once the activity has a date.'),
       h('p', { class: 'muted' }, 'Due dates are worked out from the event date, and move if you change it.'));
   } };
 
@@ -232,7 +260,7 @@
     function save(it, patch) {
       return P.run(async function () {
         var rows = P.must(await P.act.from('publicity_items').update(patch).eq('activity_id', id).eq('channel', it.channel).select('channel'));
-        if (!rows.length) throw new Error("You don't have permission for that.");
+        if (!rows.length) throw new Error((window.LKCAccess ? window.LKCAccess.add("You don't have permission for that.") : "You don't have permission for that."));
       }, 'Saved');
     }
     var done = items.filter(function (i) { return i.status === 'Done' || i.status === 'Not needed'; }).length;
@@ -258,7 +286,7 @@
     function save(r, patch) {
       return P.run(async function () {
         var res = P.must(await P.act.from('rams_rows').update(patch).eq('id', r.id).select('id'));
-        if (!res.length) throw new Error("You don't have permission for that, or it is locked at this stage.");
+        if (!res.length) throw new Error((window.LKCAccess ? window.LKCAccess.add("You don't have permission for that, or it is locked at this stage.") : "You don't have permission for that, or it is locked at this stage."));
       }, 'Saved').then(function (ok) { if (ok) ctx.reload(); });
     }
     function num5(val, fn) { return P.select([1, 2, 3, 4, 5], val, { onchange: function (e) { fn(Number(e.target.value)); } }); }

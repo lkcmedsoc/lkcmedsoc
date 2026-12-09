@@ -255,3 +255,17 @@ details.dir-body > summary:hover { background: var(--p50); border-radius: 10px; 
 .dir-name { font-weight: 600; flex: 1; }
 details.dir-body > :not(summary) { margin: 0 12px 10px; }
 .pick .acct-sub { display: block; }
+
+/* Add people: picked people collect as chips */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border: 1px solid var(--p300); border-radius: 999px; background: #fff; font-size: 14px; }
+.chip.dup { opacity: .7; border-style: dashed; }
+.chip-x { border: 0; background: transparent; cursor: pointer; font: inherit; color: var(--p700); padding: 2px 6px; border-radius: 999px; }
+.chip-x:hover { background: var(--p100); }
+details summary { cursor: pointer; margin: 8px 0; color: var(--p700); }
+.card .row input.grow { min-width: 260px; }
+
+/* Contact email: one address per row */
+.mails { margin: 8px 0; }
+.mail-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.mail-row span { overflow-wrap: anywhere; }
