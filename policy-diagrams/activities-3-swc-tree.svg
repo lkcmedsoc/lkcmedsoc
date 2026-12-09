@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 820" font-family="Helvetica, Arial, sans-serif">
+  <rect width="960" height="820" fill="#ffffff"/>
+  <style>
+    .start{fill:#f3ecf3;stroke:#660066;stroke-width:2}
+    .dia{fill:#ffffff;stroke:#505a5f;stroke-width:1.5}
+    .list{fill:#f8f8f8;stroke:#b1b4b6;stroke-width:1}
+    .out{fill:#eef3f8;stroke:#1d70b8;stroke-width:1.8}
+    .end{fill:#f3ecf3;stroke:#660066;stroke-width:2}
+    .ln{stroke:#505a5f;stroke-width:1.5;fill:none}
+    .dot{stroke:#7a868b;stroke-width:1.2;stroke-dasharray:4 4;fill:none}
+    .t{font-size:14px;fill:#0b0c0c;text-anchor:middle}
+    .tb{font-size:15px;font-weight:bold;fill:#0b0c0c;text-anchor:middle}
+    .ts{font-size:12.5px;fill:#0b0c0c;text-anchor:middle}
+    .li{font-size:12.5px;fill:#0b0c0c}
+    .lh{font-size:12.5px;font-weight:bold;fill:#0b0c0c}
+    .lab{font-size:12.5px;fill:#505a5f;font-style:italic}
+    .title{font-size:17px;font-weight:bold;fill:#0b0c0c}
+  </style>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#505a5f"/></marker></defs>
+
+  <text class="title" x="30" y="32">SWC approval of activities: proposed Annex 1 (Activities Article 5)</text>
+  <text class="lab" x="30" y="52">The trigger decides whether SWC is involved. Whether SWC has seen it before decides how.</text>
+
+  <!-- start -->
+  <rect class="start" x="340" y="72" width="280" height="44" rx="4"/>
+  <text class="t" x="480" y="99">An activity</text>
+  <path class="ln" d="M480 116 V148" marker-end="url(#a)"/>
+
+  <!-- triggers -->
+  <rect class="list" x="20" y="120" width="300" height="300" rx="4"/>
+  <text class="lh" x="34" y="142">Triggers</text>
+  <text class="lh" x="34" y="166">Safety</text>
+  <text class="li" x="34" y="184">• High risk: score 12+ after controls,</text>
+  <text class="li" x="44" y="200">or an SAO at-risk type</text>
+  <text class="li" x="34" y="216">• Overseas travel</text>
+  <text class="li" x="34" y="232">• Working with vulnerable people</text>
+  <text class="li" x="44" y="248">outside the School</text>
+  <text class="lh" x="34" y="272">Money</text>
+  <text class="li" x="34" y="290">• Over $5,000 from NTU-based sources</text>
+  <text class="li" x="34" y="306">• Sponsorship</text>
+  <text class="li" x="34" y="322">• Ticketed</text>
+  <text class="lh" x="34" y="346">Name</text>
+  <text class="li" x="34" y="364">• Partnership or MOU in LKCMedicine's name,</text>
+  <text class="li" x="44" y="380">or a partner with reputational risk</text>
+  <text class="li" x="34" y="396">• High-profile guest; representing the School;</text>
+  <text class="li" x="44" y="412">an external event at CSB or EMB</text>
+  <path class="dot" d="M320 200 H340"/>
+
+  <!-- D1 -->
+  <path class="dia" d="M480 150 L640 200 L480 250 L320 200 Z"/>
+  <text class="t" x="480" y="188">Does it have a trigger</text><text class="t" x="480" y="206">not already covered</text><text class="t" x="480" y="224">by an SWC approval?</text>
+  <path class="ln" d="M640 200 H700" marker-end="url(#a)"/>
+  <text class="lab" x="650" y="190">No</text>
+  <rect class="end" x="702" y="172" width="230" height="56" rx="4"/>
+  <text class="tb" x="817" y="196">SLS only</text>
+  <text class="ts" x="817" y="215">No SWC step</text>
+
+  <rect class="list" x="702" y="248" width="230" height="92" rx="4"/>
+  <text class="lh" x="716" y="270">Already covered</text>
+  <text class="li" x="716" y="290">An approval covers an activity</text>
+  <text class="li" x="716" y="306">for one year. A new group's</text>
+  <text class="li" x="716" y="322">approval covers its first charter.</text>
+
+  <!-- D2 -->
+  <path class="ln" d="M480 250 V440" marker-end="url(#a)"/>
+  <text class="lab" x="490" y="300">Yes</text>
+  <path class="dia" d="M480 442 L650 500 L480 558 L310 500 Z"/>
+  <text class="t" x="480" y="482">Approved by SWC before,</text><text class="t" x="480" y="500">unchanged, and the group</text><text class="t" x="480" y="518">is in good standing?</text>
+
+  <!-- yes -> email -->
+  <path class="ln" d="M310 500 H250" marker-end="url(#a)"/>
+  <text class="lab" x="262" y="490">Yes</text>
+  <rect class="out" x="20" y="452" width="228" height="96" rx="4"/>
+  <text class="tb" x="134" y="476">SWC by email</text>
+  <text class="ts" x="134" y="498">SLS sends it to the panel.</text>
+  <text class="ts" x="134" y="516">Approved unless a member</text>
+  <text class="ts" x="134" y="533">objects in 5 working days</text>
+
+  <!-- no -> presentation -->
+  <path class="ln" d="M650 500 H710" marker-end="url(#a)"/>
+  <text class="lab" x="660" y="490">No</text>
+  <rect class="out" x="712" y="452" width="228" height="96" rx="4"/>
+  <text class="tb" x="826" y="476">SWC presentation</text>
+  <text class="ts" x="826" y="498">At Pre-SWC or SWC. Papers</text>
+  <text class="ts" x="826" y="516">to SLS 6 weeks before, agenda</text>
+  <text class="ts" x="826" y="533">item 2 weeks before</text>
+
+  <!-- objection -->
+  <path class="ln" d="M134 548 V600 H826 V552" marker-end="url(#a)"/>
+  <text class="lab" x="300" y="592">A member objects, or asks to hear it</text>
+
+  <!-- approved -->
+  <path class="ln" d="M60 548 V680 H356" marker-end="url(#a)"/>
+  <text class="lab" x="70" y="640">No objection</text>
+  <path class="ln" d="M900 548 V680 H604" marker-end="url(#a)"/>
+  <rect class="end" x="358" y="656" width="244" height="50" rx="4"/>
+  <text class="tb" x="480" y="686">SWC approves, for one year</text>
+
+  <!-- footnotes -->
+  <text class="lab" x="30" y="740">Every new group is presented to SWC (Structure 3.5(c)).</text>
+  <text class="lab" x="30" y="800">Presented, not emailed: a new trigger, a major change (new location, partner, screening method), a group under monitoring or on probation.</text>
+  <text class="lab" x="30" y="760">A yearly repeat that SWC approved before, unchanged, from a group in good standing goes by email: this is "annual light reporting".</text>
+  <text class="lab" x="30" y="780">A group on probation runs no triggered activity until SWC approves its improvement plan.</text>
+</svg>

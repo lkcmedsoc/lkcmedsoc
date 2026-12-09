@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1514 578" width="1514" height="578">
+  <!-- backdrop -->
+  <rect width="1514" height="578" fill="#353535"/>
+
+  <!-- grey frame: ONE object (outer rect with the 7 pane openings cut out) -->
+  <path id="frame" fill="#cbcbcb" fill-rule="evenodd" d="
+    M20 18H1490V546H20Z
+    M33 29H220V536H33Z
+    M243 29H430V536H243Z
+    M452 29H640V536H452Z
+    M662 29H850V536H662Z
+    M871 29H1059V536H871Z
+    M1081 29H1268V536H1081Z
+    M1290 29H1477V536H1290Z"/>
+
+  <!-- panes (flat white) -->
+  <g id="panes" fill="#fff">
+    <rect x="33"   y="29" width="187" height="507"/>
+    <rect x="243"  y="29" width="187" height="507"/>
+    <rect x="452"  y="29" width="188" height="507"/>
+    <rect x="662"  y="29" width="188" height="507"/>
+    <rect x="871"  y="29" width="188" height="507"/>
+    <rect x="1081" y="29" width="187" height="507"/>
+    <rect x="1290" y="29" width="187" height="507"/>
+  </g>
+
+  <!-- orange graphics -->
+  <g id="orange" fill="#E9A942">
+    <rect x="154" y="29" width="66" height="507"/>
+    <path d="M243 29H430L243 536Z"/>
+    <path d="M1477 29V536H1290Z"/>
+  </g>
+
+  <!-- door handle -->
+  <rect x="214" y="201" width="6" height="286" rx="3" fill="#3b4a5b"/>
+
+  <!-- logo (simplified crest) -->
+  <g id="logo" fill="#E9A942">
+    <!-- shield -->
+    <path d="M738 235H772V274Q772 284 755 292Q738 284 738 274Z" fill="none" stroke="#E9A942" stroke-width="3"/>
+    <rect x="753.500" y="240" width="3" height="42"/>
+    <path d="M748 248Q755 244 762 248M748 258Q755 254 762 258M748 268Q755 264 762 268" fill="none" stroke="#E9A942" stroke-width="2.500"/>
+    <!-- horses (simplified) -->
+    <path d="M735 240L728 250L722 246L716 254L712 266L706 278L702 286L708 284L714 290L722 284L730 288L736 278L734 262L738 252Z"/>
+    <path d="M775 240L782 250L788 246L794 254L798 266L804 278L808 286L802 284L796 290L788 284L780 288L774 278L776 262L772 252Z"/>
+    <!-- wreath / base -->
+    <path d="M706 292Q730 300 755 296Q780 300 804 292Q780 304 755 301Q730 304 706 292Z"/>
+    <!-- wordmark -->
+    <text x="755" y="326" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.500" font-weight="700" letter-spacing="0.800">LIM BOON KENG</text>
+  </g>
+</svg>

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 340" font-family="Helvetica, Arial, sans-serif">
+  <rect width="900" height="340" fill="#ffffff"/>
+  <style>
+    .q{fill:#f3ecf3;stroke:#660066;stroke-width:2}
+    .box{fill:#ffffff;stroke:#505a5f;stroke-width:1.5}
+    .act{fill:#ffffff;stroke:#7a868b;stroke-width:1.2;stroke-dasharray:6 4}
+    .ln{stroke:#505a5f;stroke-width:1.5;fill:none}
+    .t{font-size:14px;fill:#0b0c0c;text-anchor:middle}
+    .tb{font-size:16px;font-weight:bold;fill:#0b0c0c;text-anchor:middle}
+    .lab{font-size:13px;fill:#505a5f;text-anchor:start;font-style:italic}
+  </style>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#505a5f"/></marker></defs>
+
+  <rect class="q" x="275" y="16" width="350" height="48" rx="4"/>
+  <text class="tb" x="450" y="46">Whose work is it?</text>
+
+  <path class="ln" d="M450 64 V90 H150 V180" marker-end="url(#a)"/>
+  <path class="ln" d="M450 90 V180" marker-end="url(#a)"/>
+  <path class="ln" d="M450 90 H750 V180" marker-end="url(#a)"/>
+
+  <text class="lab" x="160" y="112">MedSoc must deliver it,</text><text class="lab" x="160" y="128">and it is ongoing</text><text class="lab" x="160" y="144">(the ExCo decides)</text>
+  <text class="lab" x="460" y="112">Members choose</text><text class="lab" x="460" y="128">to do it together</text>
+  <text class="lab" x="760" y="112">It happens once,</text><text class="lab" x="760" y="128">however large</text>
+
+  <rect class="box" x="40" y="182" width="220" height="112" rx="4"/>
+  <text class="tb" x="150" y="208">Committee</text>
+  <text class="t" x="150" y="232">Under one officer.</text>
+  <text class="t" x="150" y="252">Elected head; the head</text>
+  <text class="t" x="150" y="270">decides its size.</text>
+
+  <rect class="box" x="340" y="182" width="220" height="112" rx="4"/>
+  <text class="tb" x="450" y="208">Student group</text>
+  <text class="t" x="450" y="232">In a domain officer's area,</text>
+  <text class="t" x="450" y="252">by its kind (3.3).</text>
+  <text class="t" x="450" y="270">Elects its own leader.</text>
+
+  <rect class="act" x="640" y="182" width="220" height="112" rx="4"/>
+  <text class="tb" x="750" y="208">Activity</text>
+  <text class="t" x="750" y="232">Of an existing committee</text>
+  <text class="t" x="750" y="252">or group, with its own</text>
+  <text class="t" x="750" y="270">organising team.</text>
+
+  <text class="lab" x="40" y="322">Representing MedSoc, and powers given to officers, are never a committee's work (2.1(c)).</text>
+</svg>

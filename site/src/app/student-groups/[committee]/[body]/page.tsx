@@ -80,7 +80,7 @@ export default async function BodyPage({ params }: Props) {
             <div className="rounded-2xl p-6" style={{ background: col, color: '#fff' }}>
               <h2 className="display text-3xl text-white">Who leads it</h2>
               {g.ay ? <p className="mt-1 text-sm text-white/75">{g.ay}</p> : null}
-              {g.hasLeaders ? <Leaders className="mt-3 text-base [&_.text-muted]:text-white/75 [&_.font-medium]:text-white" list={sortLeaders(leaders.filter((l) => l.level === 'CCA/Project' && l.body === b.name))} /> : <p className="mt-3 text-white/80">Leaders for this group are not listed yet.</p>}
+              {g.hasLeaders ? <Leaders className="mt-3 text-base [&_.text-muted]:text-white/75 [&_.font-medium]:text-white" list={sortLeaders(leaders.filter((l) => (l.level === 'CCA/Project' || l.level === 'Student group') && l.body === b.name))} /> : <p className="mt-3 text-white/80">Leaders for this group are not listed yet.</p>}
               <p className="mt-4 border-t border-white/25 pt-3 text-sm text-white/80">Part of the <Link href={g.committeeLink} className="font-bold text-white underline-offset-2 hover:underline">{g.committee}</Link>.</p>
             </div>
             {g.hasEvents ? (

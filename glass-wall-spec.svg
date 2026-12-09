@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 905" width="2000" height="905" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10Z" fill="#777"/>
+    </marker>
+    <marker id="ahd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="11" markerHeight="11" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#222"/>
+    </marker>
+  </defs>
+
+  <rect width="2000" height="905" fill="#fff"/>
+
+  <!-- grey frame: ONE object (outer rect with the 7 pane openings cut out) -->
+  <path id="frame" fill="#c8c8c8" stroke="#aaa" stroke-width="2" fill-rule="evenodd" d="
+    M27 110H1799V749H27Z
+    M40 123H267V737H40Z
+    M293 123H520V737H293Z
+    M546 123H773V737H546Z
+    M799 123H1026V737H799Z
+    M1053 123H1279V737H1053Z
+    M1306 123H1532V737H1306Z
+    M1559 123H1786V737H1559Z"/>
+
+  <!-- panes (flat white, no gradient) -->
+  <g id="panes" fill="#fff" stroke="#aaa" stroke-width="1.500">
+    <rect x="40"   y="123" width="227" height="614"/>
+    <rect x="293"  y="123" width="227" height="614"/>
+    <rect x="546"  y="123" width="227" height="614"/>
+    <rect x="799"  y="123" width="227" height="614"/>
+    <rect x="1053" y="123" width="226" height="614"/>
+    <rect x="1306" y="123" width="226" height="614"/>
+    <rect x="1559" y="123" width="227" height="614"/>
+  </g>
+
+  <!-- orange vinyl -->
+  <g id="orange" fill="#FFA400">
+    <rect x="186"  y="123" width="81"  height="614"/>
+    <rect x="293"  y="123" width="107" height="614"/>
+    <rect x="1679" y="123" width="107" height="614"/>
+    <!-- horizontal bands -->
+    <rect x="400"  y="333" width="120" height="13"/>
+    <rect x="546"  y="333" width="227" height="13"/>
+    <rect x="799"  y="333" width="227" height="13"/>
+    <rect x="1053" y="333" width="226" height="13"/>
+    <rect x="1306" y="333" width="226" height="13"/>
+    <rect x="1559" y="333" width="120" height="13"/>
+    <rect x="400"  y="512" width="120" height="14"/>
+    <rect x="546"  y="512" width="227" height="14"/>
+    <rect x="799"  y="512" width="227" height="14"/>
+    <rect x="1053" y="512" width="226" height="14"/>
+    <rect x="1306" y="512" width="226" height="14"/>
+    <rect x="1559" y="512" width="120" height="14"/>
+  </g>
+
+  <!-- door handle -->
+  <rect x="261" y="332" width="14" height="344" rx="5" fill="#0d4a66" stroke="#0a3347" stroke-width="2"/>
+  <rect x="265" y="338" width="5" height="332" rx="2" fill="#4d8aa6"/>
+
+  <!-- information poster -->
+  <g id="poster">
+    <rect x="306" y="367" width="81" height="125" fill="#fff" stroke="#bbb"/>
+    <rect x="313" y="374" width="24" height="30" fill="#555"/>
+    <g stroke="#444" stroke-width="2.500">
+      <path d="M342 376H378M342 381H378M342 386H378M342 391H378M342 396H378"/>
+      <path d="M313 412H378M313 417H378M313 422H378M313 427H378M313 432H378M313 437H378M313 442H378M313 447H378M313 454H378M313 459H378M313 464H378M313 469H378M313 476H378"/>
+    </g>
+  </g>
+
+  <!-- crest (simplified) -->
+  <g id="crest" fill="#FFA400">
+    <path d="M628 268H690V338Q690 360 659 372Q628 360 628 338Z" fill="#fff" stroke="#FFA400" stroke-width="7"/>
+    <rect x="655" y="280" width="7" height="78"/>
+    <path d="M642 296Q659 286 676 296M642 316Q659 306 676 316M642 336Q659 326 676 336" fill="none" stroke="#FFA400" stroke-width="6"/>
+    <path d="M620 266L598 300L585 296L572 318L558 338L566 352L578 364L592 358L606 366L622 352L616 330L624 306Z"/>
+    <path d="M698 266L720 300L733 296L746 318L760 338L752 352L740 364L726 358L712 366L696 352L702 330L694 306Z"/>
+    <path d="M566 372Q620 392 659 380Q698 392 752 372Q700 398 659 390Q618 398 566 372Z"/>
+  </g>
+
+  <!-- script wordmark -->
+  <text x="808" y="328" font-family="'Brush Script MT','Snell Roundhand','Segoe Script',cursive" font-size="80" font-style="italic" font-weight="700" fill="#111">Marie</text>
+  <text x="918" y="384" font-family="'Brush Script MT','Snell Roundhand','Segoe Script',cursive" font-size="56" font-style="italic" font-weight="700" fill="#111">Curie</text>
+
+  <!-- dimension lines -->
+  <g id="dims" stroke="#777" stroke-width="3" fill="none" marker-start="url(#ah)" marker-end="url(#ah)">
+    <path d="M190 78H283"/>
+    <path d="M293 78H407"/>
+    <path d="M1040 74H1296"/>
+    <path d="M1683 74H1798"/>
+    <path d="M1846 110V758"/>
+  </g>
+  <g fill="#111" font-size="24" text-anchor="middle">
+    <text x="240" y="45">300mm</text>
+    <text x="353" y="48">400mm</text>
+    <text x="1166" y="42">+/- 950 mm</text>
+    <text x="1738" y="45">400mm</text>
+    <text x="1917" y="419">2400 mm</text>
+  </g>
+
+  <!-- callouts -->
+  <g fill="none" stroke="#222" stroke-width="2.500" marker-end="url(#ahd)">
+    <path d="M267 677C262 730 230 750 190 750C150 750 135 790 128 822"/>
+    <path d="M648 530C650 610 620 680 550 682C490 684 462 750 455 830"/>
+  </g>
+  <g fill="#111" font-size="25">
+    <text x="75" y="862">Door Handle</text>
+    <text x="389" y="860">Glass Decals Signage</text>
+  </g>
+</svg>

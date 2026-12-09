@@ -144,8 +144,9 @@
     var s = await sb.auth.getSession();
     if (!s.data.session) { loginView(); return; }
     try { me = must(await sb.rpc('whoami')); } catch (e) { toast(friendly(e), true); loginView(); return; }
-    $who.replaceChildren(h('span', null, me.name || me.email), (!window.LKCSignIn || LKCSignIn.hasPassword() ? h('button', { class: 'who-btn', onclick: newPasswordView }, 'Password') : null), h('button', { class: 'who-btn', onclick: async function () { await sb.auth.signOut(); me = null; loginView(); } }, 'Sign out'));
-    if (/^#\/access/.test(location.hash || '')) tab = 'manage';   // a link from another app's "ask your group leader" hint
+    $who.replaceChildren(h('span', null, me.name || me.email), (!me.matric && (!window.LKCSignIn || LKCSignIn.hasPassword()) ? h('button', { class: 'who-btn', onclick: newPasswordView }, 'Password') : null), h('button', { class: 'who-btn', onclick: async function () { await sb.auth.signOut(); me = null; loginView(); } }, 'Sign out'));
+    if (/^#\/access/.test(location.hash || '')) tab = 'manage';
+    if (/^#\/account/.test(location.hash || '')) tab = 'record';   // the header's profile button   // a link from another app's "ask your group leader" hint
     var tabs = [['record', 'My record']];
     if (me.can_manage || me.is_admin) tabs.push(['manage', 'Manage body']);
     // ExCo view: one place for ExCo (and admins): the people table and (admins only) the yearly set-up. The database checks this again on every call.
@@ -291,32 +292,115 @@
       photo, alt,
       rows.length ? table(['Year', 'Level', 'Body', 'Position', 'Points'], rows.map(function (r) { return [r.ay, r.level, r.body, r.title, r.points]; }), [4])
                   : h('p', { class: 'muted' }, 'No positions recorded yet.')));
+    if (/^#\/account/.test(location.hash || '')) setTimeout(function () { var a = document.getElementById('accounts'); if (a) a.scrollIntoView({ block: 'start' }); }, 0);
   }
 
-  // Alternate sign-in emails (sql/student_emails.sql). Add one here, then sign in with it once and confirm: that proves it is yours.
+  // Alternate sign-in emails (sql/student_emails.sql). Add one, type the code we email to it, done: no signing out.
+  // A separate in-memory client does the sign-up for the new address, so this login is never touched. Verifying the code
+  // proves the address is theirs; that client then confirms the link and is thrown away.
   async function altEmails() {
     var list = (await sb.rpc('alias_list')).data;
     if (!list) return null;   // sql/student_emails.sql not run yet
-    var box = h('div', { class: 'card' });
-    var input = h('input', { type: 'email', class: 'grow', placeholder: 'Another email, such as a personal Gmail' });
-    async function reload() { var n = await altEmails(); box.replaceWith(n); }
-    var add = h('button', { class: 'btn', type: 'button', onclick: async function () {
-      var ok = await run(async function () { must(await sb.rpc('alias_add', { p_email: input.value })); return true; }, 'Added. Now sign in with it once to confirm.');
-      if (ok) reload();
-    } }, 'Add');
-    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); add.click(); } });
+    var CODE = 8, MIN_PW = 8;
+    var box = h('div', { class: 'card', id: 'accounts' });
+    function reload() { altEmails().then(function (n) { if (n) box.replaceWith(n); }); }
+    function temp() {
+      return window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { db: { schema: 'records' }, auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+    }
+    var form = h('div');   // the add / confirm steps live here
+    function stepEmail() {
+      var input = h('input', { type: 'email', class: 'grow', placeholder: 'Another email, such as a personal Gmail', autocomplete: 'off' });
+      var add = h('button', { class: 'btn', type: 'button', onclick: async function () {
+        var em = input.value.trim().toLowerCase();
+        var ok = await run(async function () { must(await sb.rpc('alias_add', { p_email: em })); return true; });
+        if (ok) reload();
+      } }, 'Add');
+      input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); add.click(); } });
+      form.replaceChildren(h('div', { class: 'row' }, input, add));
+    }
+    // A Gmail can be confirmed in one click through Google: the window goes to Google and comes back to a "Link this email?" card.
+    var isGmail = function (em) { return /@(gmail|googlemail)\.com$/.test(em); };
+    var G_LOGO = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+    function gbtn(em) {   // the same look as Continue with Google on the sign-in screen
+      var b = h('button', { class: 'ghost sm gbtn', type: 'button', onclick: function () { viaGoogle(em); } }, h('span', { class: 'glogo' }), 'Continue with Google');
+      b.firstChild.innerHTML = G_LOGO;
+      return b;
+    }
+    async function viaGoogle(em) {
+      var r = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, skipBrowserRedirect: true, queryParams: { prompt: 'select_account', login_hint: em } } });
+      if (r.error || !r.data || !r.data.url) { toast('Google sign-in is not available right now.', true); return; }
+      location.href = r.data.url;
+    }
+    // Step 2 (any other address, or a Gmail by choice): a password for it, then we email it a code.
+    function stepPassword(em) {
+      var pw = h('input', { type: 'password', class: 'grow', placeholder: 'Choose a password for ' + em, autocomplete: 'new-password' });
+      var send = h('button', { class: 'btn', type: 'button', onclick: async function () {
+        if (pw.value.length < MIN_PW) { toast('Use at least ' + MIN_PW + ' characters', true); return; }
+        var c = temp();
+        var ok = await run(async function () {
+          var r = await c.auth.signUp({ email: em, password: pw.value });
+          if (r.error) throw r.error;
+          return true;
+        });
+        if (ok) stepCode(em, c);
+      } }, 'Send code');
+      pw.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); send.click(); } });
+      form.replaceChildren(
+        h('p', null, 'Choose a password for ', h('strong', null, em), '. We then email it a code to prove it is yours.'),
+        h('div', { class: 'row' }, pw, send, h('button', { class: 'ghost', type: 'button', onclick: reload }, 'Not now')));
+      pw.focus();
+    }
+    // Step 3: the code from that inbox. Right code = it is theirs: confirm the link as that address, then drop its session.
+    function stepCode(em, c) {
+      var code = h('input', { class: 'grow', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: String(CODE), placeholder: CODE + '-digit code' });
+      var go = h('button', { class: 'btn', type: 'button', onclick: async function () {
+        var digits = code.value.replace(/\D/g, '');
+        if (digits.length < CODE) { toast('Type all ' + CODE + ' digits of the code', true); return; }
+        var ok = await run(async function () {
+          var v = await c.auth.verifyOtp({ email: em, token: digits, type: 'signup' });
+          if (v.error) throw new Error(/expired|invalid/i.test(v.error.message || '') ? 'That code is wrong or has expired. Check it, or send a new one.' : v.error.message);
+          var r = await c.rpc('alias_confirm');
+          if (r.error) throw r.error;
+          await c.auth.signOut();
+          return true;
+        }, em + ' confirmed. You can sign in with it from now on.');
+        if (ok) reload();
+      } }, 'Confirm');
+      var again = h('button', { class: 'ghost', type: 'button', onclick: async function () {
+        await run(async function () { var r = await c.auth.resend({ type: 'signup', email: em }); if (r.error) throw r.error; return true; }, 'A new code is on its way. Only the newest one works.');
+      } }, 'Send a new code');
+      code.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go.click(); } });
+      form.replaceChildren(
+        h('p', { class: 'muted' }, 'We emailed a code to ' + em + '. It may take a minute; check spam too.'),
+        h('div', { class: 'row' }, code, go, again));
+      code.focus();
+    }
+    if (list.length >= 3) form.replaceChildren(h('p', { class: 'muted' }, 'That is the most you can add.')); else stepEmail();
     box.append.apply(box, [
-      h('h3', null, 'Other emails you can sign in with'),
-      h('p', { class: 'muted' }, 'Useful if you leave NTU and lose your NTU email. Add another address, then sign out and sign in with it once (use “Create account”, with the same email). It asks you to confirm, and from then on either email opens this same record.'),
-      list.length ? h('ul', { class: 'pp-list' }, list.map(function (a) {
-        return h('li', null, h('strong', null, a.email), ' ', h('span', { class: 'pill ' + (a.confirmed ? 'ok' : '') }, a.confirmed ? 'Confirmed' : 'Waiting for you to sign in with it'), ' ',
-          h('button', { class: 'ghost sm', type: 'button', onclick: async function () {
-            if (!confirm('Remove ' + a.email + '?')) return;
-            var ok = await run(async function () { must(await sb.rpc('alias_remove', { p_email: a.email })); return true; }, 'Removed');
-            if (ok) reload();
-          } }, 'Remove'));
+      h('h3', null, 'Accounts'),
+      h('div', { class: 'ac-row' },
+        h('div', { class: 'ac-id' }, h('strong', null, me.email), h('span', { class: 'pill ok' }, 'Main sign-in')),
+        h('div', { class: 'ac-actions' },
+          (!window.LKCSignIn || LKCSignIn.hasPassword()) ? h('button', { class: 'ghost sm', type: 'button', onclick: newPasswordView }, 'Change password') : h('span', { class: 'muted' }, 'Signed in with Google'),
+          h('button', { class: 'ghost sm', type: 'button', onclick: async function () { await sb.auth.signOut(); me = null; loginView(); } }, 'Sign out'))),
+      h('p', { class: 'muted ac-note' }, 'For changes to your email account, please inform the General Secretary to ensure you retain access to the site.'),
+      h('h4', { class: 'ac-sub' }, 'Other emails you can sign in with'),
+      list.length ? h('div', { class: 'ac-list' }, list.map(function (a) {
+        var gm = isGmail(a.email);
+        return h('div', { class: 'ac-row' },
+          h('div', { class: 'ac-id' }, h('strong', null, a.email), h('span', { class: 'pill ' + (a.confirmed ? 'ok' : 'bad') }, a.confirmed ? 'Confirmed' : 'Not confirmed yet')),
+          h('div', { class: 'ac-actions' },
+            a.confirmed ? null : gm
+              ? [gbtn(a.email),
+                 h('button', { class: 'link', type: 'button', onclick: function () { stepPassword(a.email); } }, 'Use a password instead')]
+              : h('button', { class: 'btn sm', type: 'button', onclick: function () { stepPassword(a.email); } }, 'Confirm'),
+            h('button', { class: 'ghost sm', type: 'button', onclick: async function () {
+              if (!confirm('Remove ' + a.email + '?')) return;
+              var ok = await run(async function () { must(await sb.rpc('alias_remove', { p_email: a.email })); return true; }, 'Removed');
+              if (ok) reload();
+            } }, 'Remove')));
       })) : null,
-      list.length >= 3 ? h('p', { class: 'muted' }, 'That is the most you can add.') : h('div', { class: 'row' }, input, add)].filter(Boolean));
+      form].filter(Boolean));
     return box;
   }
 
@@ -810,6 +894,7 @@
     load();
   }
 
+  window.addEventListener('hashchange', function () { if (/^#\/account/.test(location.hash || '') && me) { tab = 'record'; boot(); } });
   sb.auth.onAuthStateChange(function (ev) {
     if (ev === 'SIGNED_OUT') { me = null; loginView(); }
     else if (ev === 'PASSWORD_RECOVERY') setTimeout(newPasswordView, 0);

@@ -25,7 +25,7 @@ const dry = process.argv.includes('--dry-run');
 // --replace "Name" (repeatable) overwrites that CCA's existing logo and header instead of skipping them.
 const replace = new Set(process.argv.flatMap((a, i, all) => (a === '--replace' ? [all[i + 1]] : [])));
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i > -1 ? process.argv[i + 1] : d; };
-const LEVEL = arg('--level', 'CCA/Project');
+const LEVEL = arg('--level', 'Student group');
 const ONLY = arg('--only', ''); // --only logo: skip the header and gallery; --only gallery: only the gallery
 const NAMES = new Set(process.argv.flatMap((a, i, all) => (a === '--name' ? [all[i + 1]] : [])));
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;

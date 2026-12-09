@@ -22,3 +22,8 @@ sql/policy_seed.sql
 site/scripts/policy-seed.json
 .cca-images-preview/
 .rep-photos-preview/
+
+# Student data imports: matric numbers must never be committed
+sql/ay2021_2122_roles.sql
+sql/house_rep_photos.sql
+tools/house-rep-photos.json

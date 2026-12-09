@@ -57,7 +57,7 @@ export type Group = { slug: string; title: string; committee: string; color: str
 export const slugify = (s: string) => s.toLowerCase().replace(/ committee$/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 export function groupsOf(bodies: Body[]): Group[] {
-  const ccas = bodies.filter((b) => b.level === 'CCA/Project' && b.status === 'Active');
+  const ccas = bodies.filter((b) => (b.level === 'CCA/Project' || b.level === 'Student group') && b.status === 'Active');
   const byCommittee = new Map<string, Body[]>();
   ccas.forEach((c) => byCommittee.set(c.parent, [...(byCommittee.get(c.parent) ?? []), c]));
   const sort = (l: Body[]) => l.sort((a, b) => a.name.localeCompare(b.name));
@@ -69,14 +69,14 @@ export function groupsOf(bodies: Body[]): Group[] {
 /** Every committee, with or without CCAs (each gets a page). */
 export function committeesOf(bodies: Body[]): (Body & { slug: string; ccas: Body[] })[] {
   return bodies.filter((b) => b.level === 'Committee' && b.status === 'Active')
-    .map((c) => ({ ...c, slug: slugify(c.name), ccas: bodies.filter((x) => x.level === 'CCA/Project' && x.parent === c.name).sort((a, b) => a.name.localeCompare(b.name)) }))
+    .map((c) => ({ ...c, slug: slugify(c.name), ccas: bodies.filter((x) => (x.level === 'CCA/Project' || x.level === 'Student group') && x.parent === c.name).sort((a, b) => a.name.localeCompare(b.name)) }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /** body name (a CCA) -> its parent committee, used to filter news and events by committee. */
 export function committeeMap(bodies: Body[]): Record<string, string> {
   const m: Record<string, string> = {};
-  bodies.forEach((b) => { if (b.level === 'CCA/Project' && b.parent) m[b.name] = b.parent; if (b.level === 'Committee') m[b.name] = b.name; });
+  bodies.forEach((b) => { if ((b.level === 'CCA/Project' || b.level === 'Student group') && b.parent) m[b.name] = b.parent; if (b.level === 'Committee') m[b.name] = b.name; });
   return m;
 }
 

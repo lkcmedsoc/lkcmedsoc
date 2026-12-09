@@ -4,7 +4,7 @@
 // that the caller is ExCo on every call, so hiding the tab is only a courtesy.
 (function () {
   'use strict';
-  var FILTERS = [['all', 'Everyone'], ['in', 'Signed up'], ['out', 'Not signed up yet'], ['odd', 'Not on the list'], ['absent', 'Absent'], ['special', 'Exchange / retainee'], ['alumni', 'Alumni']];
+  var FILTERS = [['all', 'Everyone'], ['in', 'Signed up'], ['out', 'Not signed up yet (current)'], ['odd', 'Not on the list'], ['absent', 'Absent'], ['special', 'Exchange / retainee'], ['alumni', 'Alumni']];
   var STATUSES = [['Active', 'Active'], ['Absent', 'Absent (off the lists)'], ['Graduated', 'Alumni']];
   var KINDS = [['Regular', 'Regular'], ['Retainee', 'Retainee'], ['Exchange', 'Exchange']];
   var SHOW = 300;
@@ -47,14 +47,17 @@
     }
 
     // ---------- table ----------
+    function matchFilter(r, f) {
+      if (f === 'in') return !!r.signed_up;
+      if (f === 'out') return !(r.signed_up || r.alumni || !r.approved);
+      if (f === 'odd') return !!(r.signed_up && !r.approved);
+      if (f === 'absent') return r.status === 'Absent';
+      if (f === 'special') return !!(r.kind && r.kind !== 'Regular');
+      if (f === 'alumni') return !!(r.alumni || r.alumni_due);
+      return true;
+    }
     function match(r) {
-      if (st.c !== 'all' && category(r) !== st.c) return false;
-      if (st.f === 'in' && !r.signed_up) return false;
-      if (st.f === 'out' && (r.signed_up || r.alumni || !r.approved)) return false;
-      if (st.f === 'odd' && !(r.signed_up && !r.approved)) return false;
-      if (st.f === 'absent' && r.status !== 'Absent') return false;
-      if (st.f === 'special' && !(r.kind && r.kind !== 'Regular')) return false;
-      if (st.f === 'alumni' && !(r.alumni || r.alumni_due)) return false;
+      if (!matchFilter(r, st.f)) return false;
       var q = st.q.trim().toLowerCase();
       return !q || (r.email + ' ' + (r.name || '') + ' ' + (r.full_name || '') + ' ' + (r.matric || '')).toLowerCase().indexOf(q) >= 0;
     }
@@ -66,21 +69,21 @@
         (r.roles || []).filter(function (x) { return x === 'admin' || x === 'manager'; }).map(function (x) { return [' ', h('span', { class: 'pill' }, x === 'manager' ? 'access' : x)]; }));
     }
     function accountCell(r) {
-      if (!r.signed_up) return h('span', { class: 'muted' }, r.alumni ? '' : 'Not yet');
+      if (!r.signed_up) return h('span', { class: 'muted' }, 'Not yet');
       return h('span', null,
         !r.approved ? h('span', { class: 'pill bad' }, 'Not on the list') : r.confirmed ? h('span', { class: 'pill ok' }, 'Signed up') : h('span', { class: 'pill' }, 'Not confirmed'),
         h('span', { class: 'acct-sub' }, r.last_sign_in ? 'Last in ' + date(r.last_sign_in) : 'Never signed in'));
     }
     function draw() {
-      var approved = rows.filter(function (r) { return r.approved && !r.alumni && category(r) === 'student'; });
-      var signedUp = approved.filter(function (r) { return r.signed_up; }).length;
+      var students = rows.filter(function (r) { return r.matric; });
+      var signedUp = students.filter(function (r) { return r.signed_up; }).length;
       var odd = rows.filter(function (r) { return r.signed_up && !r.approved; }).length;
       var due = rows.filter(function (r) { return r.alumni_due; });
       var search = h('input', { class: 'grow', placeholder: 'Search name, email or matric', value: st.q, oninput: function () { st.q = search.value; drawTable(); } });
-      var catSel = h('select', { 'aria-label': 'Email type', onchange: function () { st.c = catSel.value; drawTable(); } }, CATS.map(function (c) {
-        return h('option', { value: c[0], selected: c[0] === st.c }, c[0] === 'all' ? 'All emails' : c[1]);
+      var fSel = h('select', { 'aria-label': 'Show', onchange: function () { st.f = fSel.value; drawTable(); } }, FILTERS.filter(function (f) { return f[0] === st.f || f[0] === 'all' || rows.some(function (r) { return matchFilter(r, f[0]); }); }).map(function (f) {
+        var n = rows.filter(function (r) { return matchFilter(r, f[0]); }).length;
+        return h('option', { value: f[0], selected: f[0] === st.f }, f[1] + ' (' + n + ')');
       }));
-      var fSel = h('select', { 'aria-label': 'Show', onchange: function () { st.f = fSel.value; drawTable(); } }, FILTERS.map(function (f) { return h('option', { value: f[0], selected: f[0] === st.f }, f[1]); }));
       var tableHolder = h('div');
       function drawTable() {
         var l = rows.filter(match), s = l.slice(0, SHOW);
@@ -101,12 +104,12 @@
       holder.replaceChildren(
         h('div', { class: 'pp-top' },
           h('div', null,
-            h('p', { class: 'pp-summary' }, h('strong', null, signedUp), ' of ', approved.length, ' students have signed up',
+            h('p', { class: 'pp-summary' }, h('strong', null, students.length), ' students · ', h('strong', null, signedUp), ' signed up',
               odd ? [' · ', h('span', { class: 'pill bad' }, odd + ' not on the list')] : null)),
           h('div', { class: 'row' },
             due.length ? h('button', { class: 'btn', title: 'Students whose graduation year is before the oldest open year, and exchange students whose end date has passed', onclick: function () { markAlumni(due.length); } }, 'Mark ' + due.length + ' as alumni') : null,
             h('button', { class: 'ghost', onclick: function () { openAdd(); } }, 'Add a student'))),
-        h('div', { class: 'pp-toolbar' }, search, catSel, fSel),
+        h('div', { class: 'pp-toolbar' }, search, fSel),
         tableHolder);
       drawTable();
     }

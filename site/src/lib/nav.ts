@@ -13,7 +13,9 @@ export const NAV: NavItem[] = menu.items as unknown as NavItem[];
 
 /** Header links: every one leads to the work-in-progress page, except Inventory. */
 export const WIP = '/work-in-progress';
-export const wip = (href: string) => (/\/\/inventory\./.test(href) ? href : WIP);
+/** Set NEXT_PUBLIC_HEADER_LINKS=live (for example in .env.local) to turn every header link back into its real link. Leave it out for the work-in-progress pages. */
+export const LINKS_LIVE = process.env.NEXT_PUBLIC_HEADER_LINKS === 'live';
+export const wip = (href: string) => (LINKS_LIVE || /\/\/inventory\./.test(href) ? href : WIP);
 
 export const RESOURCES = { label: 'Resources', href: '/resources' };
 export const APPLY = { label: 'Apply', href: 'https://www.ntu.edu.sg/medicine/education/bachelor-of-medicine-and-bachelor-of-surgery-%28mbbs%29', external: true };

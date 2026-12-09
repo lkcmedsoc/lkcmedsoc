@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "arial",
+        "createdAt": "2026-11-22T10:46:07.433Z",
+        "reason": "Claude: these HTML files are converted into Google Docs paperwork templates; Arial is a standard Docs font and matches the society's existing forms, not a web UI choice"
+      }
+    ]
+  }
+}

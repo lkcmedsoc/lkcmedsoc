@@ -42,7 +42,7 @@ export function buildGroupPage(o: { bodies: Body[]; leaders: Leader[]; ay: strin
   const b = committee?.ccas.find((x) => slugify(x.name) === o.body);
   if (!committee || !b) return { ...EMPTY, isLoading: !!o.loading, notFound: !o.loading };
   const tone: Tone = b.color ? toneFor(b.color, b.name) : toneFor(committee.color, b.name);
-  const people = sortLeaders(o.leaders.filter((l) => l.level === 'CCA/Project' && l.body === b.name));
+  const people = sortLeaders(o.leaders.filter((l) => (l.level === 'CCA/Project' || l.level === 'Student group') && l.body === b.name));
   const links: GroupLinkItem[] = linksOf(b);
   const events = o.events.filter((e) => e.body === b.name).slice(0, 6).map((e) => {
     const d = ymd(e.start_date);

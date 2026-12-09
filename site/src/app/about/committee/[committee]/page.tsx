@@ -36,7 +36,7 @@ export default async function CommitteePage({ params }: Props) {
           {c.ccas.length ? (
             <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {c.ccas.map((b) => {
-                const chair = sortLeaders(leaders.filter((l) => l.level === 'CCA/Project' && l.body === b.name))[0];
+                const chair = sortLeaders(leaders.filter((l) => (l.level === 'CCA/Project' || l.level === 'Student group') && l.body === b.name))[0];
                 return (
                   <li key={b.name} className="overflow-hidden rounded-xl border border-p900/15 bg-white">
                     <Link href={`/student-groups/${c.slug}/${slugify(b.name)}`} className="row-link flex h-full items-center justify-between gap-3 p-4 no-underline hover:bg-mist md:p-5">

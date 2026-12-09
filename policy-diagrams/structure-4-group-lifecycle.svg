@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 1010" font-family="Helvetica, Arial, sans-serif">
+  <rect width="960" height="1010" fill="#ffffff"/>
+  <style>
+    .box{fill:#ffffff;stroke:#505a5f;stroke-width:1.5}
+    .key{fill:#f3ecf3;stroke:#660066;stroke-width:2}
+    .out{fill:#eef3f8;stroke:#1d70b8;stroke-width:1.8}
+    .warn{fill:#fdf2ef;stroke:#d4351c;stroke-width:1.6}
+    .note{fill:#f8f8f8;stroke:#b1b4b6;stroke-width:1}
+    .dia{fill:#ffffff;stroke:#505a5f;stroke-width:1.5}
+    .ln{stroke:#505a5f;stroke-width:1.5;fill:none}
+    .t{font-size:14px;fill:#0b0c0c;text-anchor:middle}
+    .tb{font-size:15px;font-weight:bold;fill:#0b0c0c;text-anchor:middle}
+    .ts{font-size:12.5px;fill:#0b0c0c;text-anchor:middle}
+    .li{font-size:12.5px;fill:#0b0c0c}
+    .lh{font-size:12.5px;font-weight:bold;fill:#0b0c0c}
+    .lab{font-size:12.5px;fill:#505a5f;font-style:italic}
+    .title{font-size:17px;font-weight:bold;fill:#0b0c0c}
+  </style>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#505a5f"/></marker></defs>
+
+  <text class="title" x="30" y="32">Life of a student group</text>
+
+  <!-- 1 -->
+  <rect class="key" x="330" y="52" width="300" height="56" rx="4"/>
+  <text class="tb" x="480" y="76">Members propose a group</text>
+  <text class="ts" x="480" y="96">Charter: purpose, kind (3.3), leaders, Year Plan</text>
+  <path class="ln" d="M480 108 V138" marker-end="url(#a)"/>
+
+  <!-- 2 -->
+  <rect class="box" x="330" y="140" width="300" height="56" rx="4"/>
+  <text class="tb" x="480" y="164">Committee head and officer approve</text>
+  <text class="ts" x="480" y="184">Checks the conditions and its kind's requirements</text>
+  <path class="ln" d="M480 196 V226" marker-end="url(#a)"/>
+
+  <!-- SWC -->
+  <rect class="out" x="330" y="228" width="300" height="56" rx="4"/>
+  <text class="tb" x="480" y="252">SWC approves the group</text>
+  <text class="ts" x="480" y="272">Every new group, by presentation (3.5(c))</text>
+  <path class="ln" d="M480 284 V358" marker-end="url(#a)"/>
+  <text class="lab" x="492" y="326">covers its first charter's activities for one year</text>
+
+  <!-- 3 -->
+  <rect class="key" x="330" y="360" width="300" height="50" rx="4"/>
+  <text class="tb" x="480" y="381">Registered</text>
+  <text class="ts" x="480" y="399">The General Secretary keeps the register</text>
+  <path class="ln" d="M480 410 V440" marker-end="url(#a)"/>
+
+  <!-- 4 -->
+  <rect class="box" x="330" y="442" width="300" height="56" rx="4"/>
+  <text class="tb" x="480" y="466">Runs its activities</text>
+  <text class="ts" x="480" y="486">SWC only for triggers its approval doesn't cover</text>
+  <path class="ln" d="M480 498 V528" marker-end="url(#a)"/>
+
+  <!-- 5 -->
+  <rect class="box" x="330" y="530" width="300" height="56" rx="4"/>
+  <text class="tb" x="480" y="554">Each year, by 30 September</text>
+  <text class="ts" x="480" y="574">Renews its charter; committee head reviews it</text>
+  <path class="ln" d="M480 586 V614" marker-end="url(#a)"/>
+
+  <!-- D2 standing -->
+  <path class="dia" d="M480 616 L590 656 L480 696 L370 656 Z"/>
+  <text class="t" x="480" y="661">Standing?</text>
+
+  <!-- good -->
+  <path class="ln" d="M370 656 H262" marker-end="url(#a)"/>
+  <rect class="box" x="60" y="632" width="200" height="48" rx="4"/>
+  <text class="tb" x="160" y="652">Good standing</text>
+  <text class="ts" x="160" y="670">Lighter routes where allowed</text>
+  <path class="ln" d="M160 632 V470 H328" marker-end="url(#a)"/>
+
+  <!-- monitoring -->
+  <path class="ln" d="M590 656 H698" marker-end="url(#a)"/>
+  <rect class="box" x="700" y="632" width="230" height="48" rx="4"/>
+  <text class="tb" x="815" y="652">Monitoring</text>
+  <text class="ts" x="815" y="670">Officer reviews again mid-year</text>
+  <path class="ln" d="M815 632 V470 H632" marker-end="url(#a)"/>
+
+  <!-- probation -->
+  <path class="ln" d="M480 696 V730" marker-end="url(#a)"/>
+  <rect class="warn" x="330" y="732" width="300" height="56" rx="4"/>
+  <text class="tb" x="480" y="756">Probation</text>
+  <text class="ts" x="480" y="776">Improvement plan; only plan activities approved</text>
+  <path class="ln" d="M480 788 V814" marker-end="url(#a)"/>
+
+  <!-- D3 -->
+  <path class="dia" d="M480 816 L630 860 L480 904 L330 860 Z"/>
+  <text class="t" x="480" y="856">Still on probation at</text><text class="t" x="480" y="874">the next review?</text>
+  <path class="ln" d="M630 860 H880 V680" marker-end="url(#a)"/>
+  <text class="lab" x="642" y="850">No: standing set again</text>
+  <path class="ln" d="M480 904 V936" marker-end="url(#a)"/>
+  <text class="lab" x="490" y="926">Yes</text>
+  <rect class="warn" x="330" y="938" width="300" height="44" rx="4"/>
+  <text class="tb" x="480" y="965">Deregistered</text>
+
+  <!-- notes -->
+  <rect class="note" x="20" y="740" width="280" height="160" rx="4"/>
+  <text class="lh" x="34" y="762">Also deregistered if it</text>
+  <text class="li" x="34" y="782">• misses its renewal;</text>
+  <text class="li" x="34" y="800">• no longer meets the basic</text>
+  <text class="li" x="44" y="816">conditions (3.5(a)(i) to (iii)); or</text>
+  <text class="li" x="34" y="834">• deregisters itself.</text>
+  <text class="lh" x="34" y="860">Change of purpose</text>
+  <text class="li" x="34" y="878">Registers again, with ExCo</text>
+  <text class="li" x="34" y="894">and SWC approval.</text>
+</svg>

@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowUpRight, BookOpen, ChevronDown, ChevronRight, LogIn, LogOut, Menu, Search, X } from 'lucide-react';
-import { WIP, APPLY, QUICK, type NavItem } from '@/lib/nav';
+import { wip, LINKS_LIVE, RESOURCES, APPLY, QUICK, type NavItem } from '@/lib/nav';
 import { SITE } from '@/lib/site';
 import { useSiteMenu } from '@/lib/useSiteMenu';
 import SearchOverlay, { type SearchItem } from '@/components/SearchOverlay';
@@ -113,7 +113,7 @@ export default function MobileMenu({ groups = [], index = [], menuItems, ctaText
                             </div>
                           ) : null}
                         </>
-                      ) : <Link href={WIP} className={`flex items-center justify-between rounded-md py-4 text-lg font-bold text-white no-underline ${ring}`}>{item.label}<ChevronRight aria-hidden className="h-4 w-4 text-p300" /></Link>}
+                      ) : <Link href={wip(item.href)} className={`flex items-center justify-between rounded-md py-4 text-lg font-bold text-white no-underline ${ring}`}>{item.label}<ChevronRight aria-hidden className="h-4 w-4 text-p300" /></Link>}
                     </li>
                   );
                 })}
@@ -122,14 +122,14 @@ export default function MobileMenu({ groups = [], index = [], menuItems, ctaText
               {/* Quick links as small cards */}
               <p className="mt-7 text-xs font-bold uppercase tracking-wider text-p300">Quick links for students</p>
               <ul className="mt-2 grid grid-cols-2 gap-2">
-                {QUICK.map((q) => <li key={q.label}><Link href={WIP} className={`press flex min-h-14 items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm font-bold text-white no-underline transition-colors hover:bg-white/10 ${ring}`}>{q.label}<ArrowUpRight aria-hidden className="h-4 w-4 shrink-0 text-pink" /></Link></li>)}
+                {QUICK.map((q) => <li key={q.label}><Link href={wip(q.href)} {...(LINKS_LIVE ? { target: '_blank', rel: 'noopener' } : {})} className={`press flex min-h-14 items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm font-bold text-white no-underline transition-colors hover:bg-white/10 ${ring}`}>{q.label}<ArrowUpRight aria-hidden className="h-4 w-4 shrink-0 text-pink" /></Link></li>)}
               </ul>
             </nav>
 
             {/* SheetFooter */}
             <div className="grid shrink-0 grid-cols-2 gap-2 border-t border-white/10 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-              <Link href={WIP} className={`${btn} h-11 border border-white/20 text-white hover:bg-white/10`}><BookOpen aria-hidden className="h-4 w-4" />Resources</Link>
-              <Link href={WIP} className={`${btn} h-11 bg-pink text-p950 hover:bg-white`}>{ctaText || APPLY.label}<ArrowUpRight aria-hidden className="h-4 w-4" /></Link>
+              <Link href={wip(RESOURCES.href)} className={`${btn} h-11 border border-white/20 text-white hover:bg-white/10`}><BookOpen aria-hidden className="h-4 w-4" />Resources</Link>
+              <Link href={wip(ctaUrl || APPLY.href)} {...(LINKS_LIVE ? { target: '_blank', rel: 'noopener' } : {})} className={`${btn} h-11 bg-pink text-p950 hover:bg-white`}>{ctaText || APPLY.label}<ArrowUpRight aria-hidden className="h-4 w-4" /></Link>
             </div>
           </div>
         </div>,

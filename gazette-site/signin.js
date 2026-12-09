@@ -14,7 +14,7 @@
 //   LKCSignIn.close()
 //   LKCSignIn.hasPassword()   false for an account made with Continue with Google (it has no password to change)
 //
-// Continue with Google: for the shared Gmail accounts of student groups, committees, houses and years (students use their NTU email).
+// Continue with Google: for the shared Gmail accounts of student groups, committees, houses and years, and for a personal Gmail a student has added to their record as an alternate email.
 // It goes through Supabase's Google sign-in, so the session is the same shared one as an email sign-in. Google's page cannot open inside
 // a frame, so the whole window goes to Google; Google sends it back to the app it came from (inside the website header's frame, that
 // is the app around the frame). Who may sign in is decided by the sign-up list in the database (records.email_allowed).
@@ -124,7 +124,7 @@
     var q = new URLSearchParams(raw), d = q.get('error_description') || '';
     try { history.replaceState(null, '', location.pathname); } catch (e) { /* old browser */ }
     var msg = /Database error saving new user|sign-in list/i.test(d)
-      ? "That Google account can't sign in here. Google sign-in is for bodies with registered Google accounts. Students: sign in with your NTU email."
+      ? "That Google account can't sign in here, because its address isn't registered. Group Gmail accounts are registered by their group; for a personal Gmail, sign in with your NTU email first and add it under My record > Other emails you can sign in with."
       : 'Google sign-in did not finish: ' + d;
     setTimeout(function () { alert(msg); }, 0);
   })();
@@ -292,7 +292,7 @@
       if (mode === 'signin') {
         var gb = el('button', { type: 'button', 'class': 'lkcsi-btn outline' }); gb.innerHTML = G + '<span>Continue with Google</span>';
         gb.addEventListener('click', function () { google(o, gb); });
-        alt = [el('div', { 'class': 'lkcsi-sep', text: 'or' }), gb, el('p', { 'class': 'lkcsi-hint', text: 'For group Gmail accounts. Students and alumni: use your email above.' })];
+        alt = [el('div', { 'class': 'lkcsi-sep', text: 'or' }), gb, el('p', { 'class': 'lkcsi-hint', text: 'For Gmail accounts: a group’s Gmail, or a personal Gmail you added to your record.' })];
       }
       panel.replaceChildren.apply(panel, [close_, head, form].concat(alt, [foot]).filter(Boolean));
       email.value = keep.email || ''; pw.value = keep.pw || ''; pw2.value = keep.pw2 || '';
