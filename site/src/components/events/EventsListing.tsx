@@ -239,7 +239,7 @@ function NextUp({ event: e, away, label }: { event: HubEvent; away: string; labe
       </div>
       <div className="flex min-h-0 flex-col gap-4 overflow-clip p-6 sm:p-8 md:p-9">
         <Tags event={e} onDark />
-        <h2 className="-mt-[.12em] max-h-[2.95em] shrink-0 line-clamp-3 overflow-hidden pt-[.12em] font-display text-4xl leading-[.92] text-balance text-white uppercase sm:text-5xl">{e.title}</h2>
+        <h2 className={cn('-mt-[.12em] max-h-[2.88em] shrink-0 line-clamp-3 overflow-hidden pt-[.12em] font-display leading-[.92] text-balance text-white uppercase', e.title.length > 38 ? 'text-2xl sm:text-3xl' : e.title.length > 26 ? 'text-3xl sm:text-4xl' : 'text-4xl sm:text-5xl')}>{e.title}</h2>
         {e.sessionLabel && <p className="-mt-2 text-lg font-bold text-pink">{e.sessionLabel}</p>}
         <Meta event={e} withDate className="text-mist" />
         {e.summary && <p className="line-clamp-2 max-w-[60ch] text-p50/85">{e.summary.replace(/\s+/g, ' ')}</p>}

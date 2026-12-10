@@ -38,7 +38,7 @@ Committee: `name, short, isSelected, count`. Month: `key, label, short, isSelect
 Actions: `setSearch(query)`, `setCommittee(name)`, `toggleCommittee(name)`, `setMonth(key)`, `toggleMonth(key)`, `setRsvpOnly(on)`, `toggleRsvpOnly()`, `setOpenToEveryone(on)`, `toggleOpenToEveryone()`, `nextPage()`, `prevPage()`, `goToPage(page)`, `clearFilters()`.
 
 ## newsHub
-Settings: `limit` (12), `pageSize`, `defaultCategory`, `defaultCommittee` (one name, or several separated by commas).
+Settings: `limit` (12), `pageSize`, `defaultCategory`, `defaultCommittee` (one name, or several separated by commas), `archive` (loads up to 500 stories and reads `?ay=`, `?category=`, `?committee=`, `?q=` from the address; for /gazette/all). Action `setYear`. Extra fields: `years` (ay, name, label, count, isSelected), `selectedYear`, `hasYears`; each item also has `ay`.
 Fields: `items`, `first`, `totalCount`, `shownCount`, `allCount`, `hasMatches`, `countText`, `categories`, `committees`, `activeSearch`, `selectedCategory`, `selectedCommittee`, `isFiltering`.
 Story: `slug, title, category, categoryLabel, categoryColor, categoryOnColor, categoryTint, categoryOverlay, featured, summary, publishedAt, dateText, author, from, committee, committeeShort, cover, hasCover, link` (`link` is `/gazette/<slug>`; `categoryLabel` reads "Event write-ups" for Events; the category colours are deepened brand purples with white text, `Tint` is a light see-through version and `Overlay` a stronger one for a photo wash).
 Category: `name, label, color, onColor, tint, overlay, isSelected, count`. Committee: `name, short, isSelected, count`.

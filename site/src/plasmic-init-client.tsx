@@ -557,9 +557,11 @@ PLASMIC.registerComponent(NewsHub, {
     pageSize: { type: 'number', defaultValue: 0, displayName: 'Items per page (0 = no pages)', description: 'Turns on paging. Use nextPage, prevPage and goToPage with $ctx page, pageCount, hasNextPage, hasPrevPage and pages. Takes over from "Show at most".' },
     defaultCategory: { type: 'string', defaultValue: '', helpText: 'A category name exactly as it appears in the Gazette, or several separated by commas.', displayName: 'Start with this category' },
     defaultCommittee: { type: 'string', displayName: 'Start with this committee', description: 'A committee name. Leave empty for all.' },
+    archive: { type: 'boolean', defaultValue: false, displayName: 'Archive mode', description: 'Loads every story (up to 500) and reads ?ay=, ?category=, ?committee= and ?q= from the address. For /gazette/all.' },
   },
   providesData: true,
   refActions: {
+    setYear: { description: 'Show one ExCo year, like AY25/26 (empty text = all years)', argTypes: [{ name: 'ay', type: 'string' }] },
     setSearch: { description: 'Set the search words', argTypes: [{ name: 'query', type: 'string' }] },
     setCategory: { description: 'Show one category (empty text = all)', argTypes: [{ name: 'name', type: 'string' }] },
     toggleCategory: { description: 'Pick a category, or unpick it if already picked', argTypes: [{ name: 'name', type: 'string' }] },
