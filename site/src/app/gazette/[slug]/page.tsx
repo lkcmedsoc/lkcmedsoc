@@ -6,6 +6,7 @@ import { categoryBySlug, getCategories, getPost, getPostAy } from '@/lib/posts';
 import { ayToSlug, exco } from '@/lib/ay';
 import { renderMarkdown } from '@/lib/markdown';
 import { postDate } from '@/lib/dates';
+import { plasmicData, PlasmicView } from '@/lib/plasmic-page';
 import Listing, { type ListingSP } from '@/components/gazette/Listing';
 
 export const revalidate = 300;
@@ -24,6 +25,9 @@ export default async function GazetteSlugPage({ params, searchParams }: Props) {
   if (cat) return <Listing sp={await searchParams} basePath={`/gazette/${slug}`} fixedCategory={cat.name} />;
   const post = await getPost(slug).catch(() => null);
   if (!post) notFound();
+  // A page designed in Plasmic at /gazette/[slug] replaces the coded article below.
+  const designed = await plasmicData(`/gazette/${post.slug}`);
+  if (designed) return <PlasmicView data={designed} />;
   const html = renderMarkdown(post.body);
   const ay = post.ay || (await getPostAy(post.slug));
   // Photos placed inside the text are not repeated as a cover or in the gallery underneath

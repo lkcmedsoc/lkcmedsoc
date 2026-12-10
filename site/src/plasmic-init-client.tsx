@@ -11,6 +11,8 @@ import ToneBox from '@/components/ToneBox';
 import EventActions from '@/components/hubs/EventActions';
 import { EventTag, EventDateBadge, EventAccent, EventCover } from '@/components/hubs/EventParts';
 import NewsHub from '@/components/hubs/NewsHub';
+import PostPageHub from '@/components/hubs/PostPageHub';
+import PostBody from '@/components/hubs/PostBody';
 import EventPageHub from '@/components/hubs/EventPageHub';
 import PeopleHub from '@/components/hubs/PeopleHub';
 import HonourHub from '@/components/hubs/HonourHub';
@@ -548,6 +550,16 @@ PLASMIC.registerComponent(EventsHub, {
     clearFilters: { description: 'Reset the search and every filter', argTypes: [] },
   },
   importPath: '@/components/hubs/EventsHub',
+});
+PLASMIC.registerComponent(PostPageHub, {
+  name: 'PostPageHub', displayName: 'Post page hub (one article)',
+  description: 'Loads one Gazette post for a page at /gazette/[slug]. Draws nothing: use $ctx.postPage (title, categoryLabel..., byline, dateText, cover, summary, tags, photos, eventLink, ayText, ayLink) and "Article body" with Html = $ctx.postPage.bodyHtml.',
+  props: { children: hubSlot('$ctx.postPage'), postKey: { type: 'string', displayName: 'Post address', description: 'Bind to $ctx.params.slug.' } },
+  providesData: true, importPath: '@/components/hubs/PostPageHub',
+});
+PLASMIC.registerComponent(PostBody, {
+  name: 'PostBody', displayName: 'Article body', description: 'The written article in the site reading style. Html = $ctx.postPage.bodyHtml.',
+  props: { html: { type: 'string', displayName: 'Html' } }, importPath: '@/components/hubs/PostBody',
 });
 PLASMIC.registerComponent(EventPageHub, {
   name: 'EventPageHub', displayName: 'Event page hub (one event)',

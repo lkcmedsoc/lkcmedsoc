@@ -1,0 +1,31 @@
+<div style="display:flex; flex-direction:column; align-items:center; width:100%; background-color:#f5eff5; color:#2a0f28; font-family:'DIN', Arial, sans-serif; box-sizing:border-box;">
+  <div style="display:flex; flex-direction:column; align-items:center; width:100%; background-color:#2a0628; color:#ffffff; padding:136px 0 0; box-sizing:border-box;">
+    <div style="display:flex; flex-direction:column; width:100%; max-width:820px; margin:0 auto; padding:0 16px 48px; row-gap:16px; box-sizing:border-box;">
+      <div style="display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; column-gap:10px;">
+        <a href="/gazette" style="text-decoration:none; font-size:12px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#ff9fe6;"><span>Gazette</span></a>
+        <span style="color:#c3a1f2; font-size:12px;">/</span>
+        <a href="/gazette/all" style="text-decoration:none; background-color:#ffffff; color:#4d0a49; padding:4px 12px; border-radius:999px; font-size:11px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase;"><span>[BIND: $ctx.postPage.category] (link: $ctx.postPage.categoryLink)</span></a>
+      </div>
+      <span style="font-family:'DIN Engschrift', 'Arial Narrow', sans-serif; text-transform:uppercase; font-weight:400; font-size:64px; line-height:0.95; letter-spacing:0.01em; color:#ffffff;">[BIND: $ctx.postPage.title]</span>
+      <div style="display:flex; flex-direction:row; flex-wrap:wrap; column-gap:20px; row-gap:6px; font-size:15px; color:#ebe1fa;">
+        <span>[BIND: $ctx.postPage.byline (Visibility: !!$ctx.postPage.byline)]</span>
+        <span>[BIND: $ctx.postPage.dateText]</span>
+      </div>
+    </div>
+    <img src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 36' preserveAspectRatio='none'%3E%3Cpolygon points='0,36 1440,0 1440,36' fill='%23f5eff5'/%3E%3C/svg%3E" alt="" style="display:block; width:100%; height:36px;" />
+  </div>
+  <div style="display:flex; flex-direction:column; width:100%; max-width:820px; margin:0 auto; padding:24px 16px 96px; row-gap:28px; box-sizing:border-box;">
+    <div style="position:relative; width:100%; height:420px; border-radius:16px; overflow:hidden; background-color:#4d0a49;">
+      <img src="https://placehold.co/1200x720/4d0a49/ffffff?text=postPage.cover" alt="Cover" style="position:absolute; top:0; left:0; width:100%; height:100%; object-fit:cover;" />
+    </div>
+    <div style="display:flex; flex-direction:column; width:100%; background-color:#ebe1fa; border:1px dashed #8e2a88; border-radius:12px; padding:20px; box-sizing:border-box;">
+      <span style="font-size:13px; font-weight:700; color:#4d0a49;">[REPLACE THIS BOX with the component "Article body", Html = $ctx.postPage.bodyHtml]</span>
+    </div>
+    <div style="display:flex; flex-direction:row; flex-wrap:wrap; column-gap:8px; row-gap:8px;">
+      <span style="background-color:#ebe1fa; color:#4d0a49; padding:4px 12px; border-radius:999px; font-size:13px; font-weight:700;">[tags: repeat $ctx.postPage.tags, text currentItem]</span>
+    </div>
+    <a href="/events" style="text-decoration:none; font-size:14px; font-weight:700; color:#8e2a88;"><span>[BIND: Event: $ctx.postPage.eventTitle (link: $ctx.postPage.eventLink, Visibility: !!$ctx.postPage.eventLink)]</span></a>
+    <a href="/about/honour-roll" style="text-decoration:none; font-size:14px; font-weight:700; color:#8e2a88;"><span>[BIND: From the $ctx.postPage.ayText (link: $ctx.postPage.ayLink, Visibility: !!$ctx.postPage.ayLink)]</span></a>
+    <a href="/gazette" style="text-decoration:none; font-size:14px; font-weight:700; color:#8e2a88;"><span>&#8592; Back to the Gazette</span></a>
+  </div>
+</div>
