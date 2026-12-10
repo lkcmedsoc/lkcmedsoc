@@ -23,6 +23,7 @@ export function browserClient(): SupabaseClient {
 export function photoUrl(path?: string | null) {
   if (!path) return '';
   if (/^https?:\/\//.test(path)) return path;
+  if (path.startsWith('/events/')) return path; // a file served by this site, such as a flagship event's poster in public/events/
   return `${SUPABASE_URL}/storage/v1/object/public/post-photos/${path.replace(/^\/+/, '')}`;
 }
 

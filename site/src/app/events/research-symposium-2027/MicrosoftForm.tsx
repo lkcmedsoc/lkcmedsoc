@@ -1,0 +1,1 @@
+export default function MicrosoftForm({url,title}:{url:string;title:string}){return <div className="formShell"><p><a className="textlink" href={url.replace('&embed=true','')} target="_blank" rel="noopener noreferrer">Open form in a new tab ↗</a></p><iframe src={url} title={title} loading="lazy" allowFullScreen/></div>}

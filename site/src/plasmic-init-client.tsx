@@ -23,6 +23,8 @@ import { GroupsSearch, GroupsCommitteeChips, GroupsRecruitingToggle, GroupsClear
 import { GroupText, GroupImage, GroupBadge, GroupRecruiting, GroupLink } from '@/components/groups/GroupParts';
 import { PersonText, PersonPhoto, PersonLink } from '@/components/PersonParts';
 import Avatar from '@/components/Avatar';
+import FlagshipEvents from '@/components/flagship/FlagshipEvents';
+import EventsListing from '@/components/events/EventsListing';
 
 export function ClientPlasmicRootProvider(props: Omit<React.ComponentProps<typeof PlasmicRootProvider>, 'loader'>) {
   return <PlasmicRootProvider loader={PLASMIC} {...props} />;
@@ -260,6 +262,29 @@ PLASMIC.registerComponent(SlantPhoto, {
     slab: { type: 'boolean', displayName: 'Lilac slab behind' },
   },
   importPath: '@/components/blocks/SlantPhoto',
+});
+PLASMIC.registerComponent(FlagshipEvents, {
+  name: 'FlagshipEvents', displayName: 'Flagship events', description: 'Big events with their own pages (/events/<name>). Coming up, or past. Draws nothing when the list is empty. The list is in src/lib/flagship.ts.',
+  props: {
+    show: { type: 'choice', options: ['current', 'past'], defaultValue: 'current', displayName: 'Which' },
+    title: { type: 'string', displayName: 'Heading (optional)' },
+  },
+  importPath: '@/components/flagship/FlagshipEvents',
+});
+PLASMIC.registerComponent(EventsListing, {
+  name: 'EventsListing', displayName: 'Events listing',
+  description: 'The whole events listing in one piece: next event, search, filters, list or month view, and pages. Built in code (shadcn); set its wording here.',
+  props: {
+    pageSize: { type: 'number', defaultValue: 8, displayName: 'Events per page' },
+    showNextUp: { type: 'boolean', defaultValue: true, displayName: 'Show the next event big' },
+    defaultView: { type: 'choice', options: ['list', 'month'], defaultValue: 'list', displayName: 'Starts in' },
+    defaultCommittee: { type: 'string', displayName: 'Only this committee (optional)' },
+    defaultRsvpOnly: { type: 'boolean', defaultValue: false, displayName: 'Start with RSVP-open only' },
+    searchPlaceholder: { type: 'string', defaultValue: 'Search by event, venue or group', displayName: 'Search box hint' },
+    emptyTitle: { type: 'string', defaultValue: 'Nothing on the calendar yet', displayName: 'No events: heading' },
+    emptyText: { type: 'string', defaultValue: 'Committees add their events here once they are approved. Check back soon.', displayName: 'No events: text' },
+  },
+  importPath: '@/components/events/EventsListing',
 });
 PLASMIC.registerComponent(PageHero, {
   name: 'PageHero', displayName: 'Page title band', description: 'The dark band with a big title at the top of inner pages.',

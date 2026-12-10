@@ -25,7 +25,7 @@ function pageParam(designJson: string, name: string): string {
 
 export async function getHubSeed(designJson: string): Promise<HubSeed | null> {
   const uses = (name: string) => designJson.includes(name);
-  const groups = uses('GroupsHub'), events = uses('EventsHub'), news = uses('NewsHub'), people = uses('PeopleHub');
+  const groups = uses('GroupsHub'), events = uses('EventsHub') || uses('EventsListing'), news = uses('NewsHub'), people = uses('PeopleHub');
   const groupOne = uses('GroupPageHub'), honourUse = uses('HonourHub'), bodyUse = uses('CommitteePageHub') || uses('HousePageHub') || uses('HousesHub'), cupUse = uses('HousePageHub') || uses('HousesHub');
   if (!groups && !events && !news && !people && !groupOne && !honourUse && !bodyUse) return null;
   const [bodies, lead, ev, posts, categories, honour, cups] = await Promise.all([

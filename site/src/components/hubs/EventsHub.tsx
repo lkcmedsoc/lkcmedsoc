@@ -53,8 +53,12 @@ function toEvent(e: PublicEvent, cmap: Record<string, string>, bodies: Body[]) {
 export type EventsHubProps = { children?: ReactNode; className?: string; limit?: number; pageSize?: number; defaultRsvpOnly?: boolean; defaultCommittee?: string };
 const list = (s: string) => s.split(',').map((x) => x.trim()).filter(Boolean);
 
-// Loads the upcoming events and keeps the filters. It draws nothing itself: Studio gets the data ($ctx.eventsHub) and actions to build any layout.
-const EventsHub = forwardRef<EventsHubRef, EventsHubProps>(function EventsHub({ children, className = '', limit = 0, pageSize = 0, defaultRsvpOnly = false, defaultCommittee = '' }, ref) {
+export type EventsHubOptions = { limit?: number; pageSize?: number; defaultRsvpOnly?: boolean; defaultCommittee?: string };
+export type EventsHubData = ReturnType<typeof useEventsHub>['hub'];
+export type HubEvent = ReturnType<typeof toEvent>;
+
+/** The events, filters, month calendar and paging behind the Events hub, for code components that draw their own layout (EventsListing). */
+export function useEventsHub({ limit = 0, pageSize = 0, defaultRsvpOnly = false, defaultCommittee = '' }: EventsHubOptions = {}) {
   const hubSeed = useHubSeed();
   const [state, setState] = useState<{ events: PublicEvent[]; cmap: Record<string, string>; bodies: Body[]; failed: boolean } | null>(() => (hubSeed?.events && hubSeed.bodies ? { events: hubSeed.events, cmap: committeeMap(hubSeed.bodies), bodies: hubSeed.bodies, failed: false } : null));
   const [q, setQ] = useState(''); const [picked, setPicked] = useState<string[]>(() => list(defaultCommittee)); const [month, setMonth] = useState('');
@@ -90,14 +94,14 @@ const EventsHub = forwardRef<EventsHubRef, EventsHubProps>(function EventsHub({ 
   const dirty = !!(q || picked.length || month || rsvp || open);
   const clear = () => { setQ(''); setPicked([]); setMonth(''); setRsvp(false); setOpen(false); };
   const isPicked = (name: string) => picked.some((p) => p.toLowerCase() === name.toLowerCase() || p.toLowerCase() === name.replace(/ Committee$/, '').toLowerCase());
-  useImperativeHandle(ref, () => ({
+  const actions: EventsHubRef = {
     setSearch: (v: string) => setQ(v ?? ''), setCommittee: (n: string) => setPicked(n ? [n] : []), toggleCommittee: (n: string) => setPicked((p) => (p.some((x) => x.toLowerCase() === (n ?? '').toLowerCase()) ? p.filter((x) => x.toLowerCase() !== (n ?? '').toLowerCase()) : [...p, n])),
     setMonth: (k: string) => setMonth(k ?? ''), toggleMonth: (k: string) => setMonth((m) => (m === k ? '' : k)),
     openEvent: (id: string) => setSelectedId(id ?? ''), closeEvent: () => setSelectedId(''),
     prevMonth: () => setCalKey((k) => shiftMonth(k || firstKey, -1)), nextMonth: () => setCalKey((k) => shiftMonth(k || firstKey, 1)), setCalendarMonth: (k: string) => setCalKey(k ?? ''),
     setRsvpOnly: (on: boolean) => setRsvp(!!on), toggleRsvpOnly: () => setRsvp((r) => !r),
     setOpenToEveryone: (on: boolean) => setOpen(!!on), toggleOpenToEveryone: () => setOpen((o) => !o), nextPage: paging.next, prevPage: paging.prev, goToPage: paging.go, clearFilters: clear,
-  }));
+  };
 
   const committees = Array.from(new Set(all.map((e) => e.committee).filter(Boolean))).sort().map((name) => ({ name, short: name.replace(/ Committee$/, ''), isSelected: isPicked(name), count: all.filter((e) => e.committee === name).length }));
   const months = Array.from(new Set(all.map((e) => e.monthKey))).filter((k) => k !== 'tbc').sort().map((key) => ({ key, label: monthLabel(key), short: SHORT[+key.split('-')[1] - 1], isSelected: month === key, count: all.filter((e) => e.monthKey === key).length }));
@@ -134,6 +138,13 @@ const EventsHub = forwardRef<EventsHubRef, EventsHubProps>(function EventsHub({ 
     countText: `${matches.length} event${matches.length === 1 ? '' : 's'}${dirty ? ' match' : ' coming up'}`, monthGroups, committees, months, calendar, selected: all.find((e) => e.id === selectedId) ?? null, hasSelected: !!all.find((e) => e.id === selectedId), next: next ?? null, notice,
     activeSearch: q, ...paging.fields, selectedCommittee: committees.find((c) => c.isSelected)?.name ?? '', selectedCommittees: committees.filter((c) => c.isSelected).map((c) => c.name), selectedCommitteeMap: Object.fromEntries(committees.map((c) => [c.name, c.isSelected])), selectedCommitteeCount: committees.filter((c) => c.isSelected).length, selectedMonth: month, isRsvpOnly: rsvp, isOpenToEveryone: open, isFiltering: dirty,
   };
+  return { hub, actions };
+}
+
+// Loads the upcoming events and keeps the filters. It draws nothing itself: Studio gets the data ($ctx.eventsHub) and actions to build any layout.
+const EventsHub = forwardRef<EventsHubRef, EventsHubProps>(function EventsHub({ children, className = '', ...options }, ref) {
+  const { hub, actions } = useEventsHub(options);
+  useImperativeHandle(ref, () => actions);
   return <DataProvider name="eventsHub" data={hub}><div className={className}>{children}</div></DataProvider>;
 });
 export default EventsHub;
