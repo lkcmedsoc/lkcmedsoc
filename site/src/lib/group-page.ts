@@ -6,6 +6,7 @@ import { fmtTime, postDate, whenText, ymd } from './dates';
 import { photoUrl, storageUrl } from './supabase';
 import { toneFor, type Tone } from './tones';
 import { linksOf, type GroupLinkItem } from './group-links';
+import { eventHref } from './flagship';
 
 const SHORT = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 const img = (v: string | null) => (v ? storageUrl('body-images', v) : '');
@@ -46,7 +47,7 @@ export function buildGroupPage(o: { bodies: Body[]; leaders: Leader[]; ay: strin
   const links: GroupLinkItem[] = linksOf(b);
   const events = o.events.filter((e) => e.body === b.name).slice(0, 6).map((e) => {
     const d = ymd(e.start_date);
-    return { id: e.id, title: e.title, venue: e.venue ?? '', summary: e.summary ?? '', whenText: whenText(e), startTime: fmtTime(e.start_time), day: d ? String(d[2]) : '', monthShort: d ? SHORT[d[1] - 1] : 'TBC', cover: e.cover_url ? photoUrl(e.cover_url) : '', hasCover: !!e.cover_url, link: `/events/${e.id}` };
+    return { id: e.id, title: e.title, venue: e.venue ?? '', summary: e.summary ?? '', whenText: whenText(e), startTime: fmtTime(e.start_time), day: d ? String(d[2]) : '', monthShort: d ? SHORT[d[1] - 1] : 'TBC', cover: e.cover_url ? photoUrl(e.cover_url) : '', hasCover: !!e.cover_url, link: eventHref(e.id, e.slug) };
   });
   const posts = o.posts.filter((p) => p.bodyName === b.name).slice(0, 6).map((p) => ({ slug: p.slug, title: p.title, summary: p.summary, category: p.category, dateText: postDate(p.published_at), cover: p.cover, hasCover: !!p.cover, link: `/gazette/${p.slug}` }));
   const siblings = committee.ccas.filter((x) => x.name !== b.name).map((x) => {

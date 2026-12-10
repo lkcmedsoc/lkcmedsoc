@@ -24,7 +24,7 @@ Rules:
 2. **Build from the kit.** Copy `src/app/events/_template/` to `src/app/events/<slug>/` and give your AI tool the brief in section 6. Pictures and PDFs go in `public/events/<slug>/`.
 3. **Hand over** only those two folders *(to decide: a pull request, or a zip to the reviewer)*.
 4. **Review** with the checklist in section 5.
-5. **Publish and link.** Add the event's `meta` to `FLAGSHIPS` in `src/lib/flagship.ts`. Merge with the next batch of pushes (we have a Vercel deploy limit). Create the event on Activities and put its id in `data.ts` (sign-ups then go to `/events/<id>`). Put the page in the Events menu's highlight card in Plasmic Studio for the season. Gazette posts at each milestone link to the page.
+5. **Publish and link.** Add the event's `meta` to `FLAGSHIPS` in `src/lib/flagship.ts`. Merge with the next batch of pushes (we have a Vercel deploy limit). Create the event on Activities so it shows in the events list. If people sign up through Activities, put its id in `event.activityId` (sign-ups then go to `/events/<id>`). If they sign up with a form instead, put the id in `meta.eventId`: every link to `/events/<id>` then comes to the flagship page. Never set both. Put the page in the Events menu's highlight card in Plasmic Studio for the season. Gazette posts at each milestone link to the page.
 6. **After the event** (within two weeks): replace forms and sign-up buttons with a "closed" line, add a link to the recap post and photos. The page stays as the record and moves to "Past flagship events" on `/events` by itself, the day after `meta.end` (or `meta.start`).
 7. **Next year:** copy last year's folder to a new slug (`…-2028`), keep the same `series`. Never edit an old year's page except to fix mistakes.
 

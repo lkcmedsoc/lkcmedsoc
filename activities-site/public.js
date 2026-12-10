@@ -11,21 +11,22 @@
   }
   function eventCard(ev) {
     return h('a', { class: 'item', href: '#/e/' + ev.id },
-      h('div', { class: 't' }, ev.title),
-      h('div', { class: 's' }, L.whenText(ev) + (ev.venue ? ' · ' + ev.venue : '')),
+      h('div', { class: 't' }, ev.title + (ev.session_label ? ': ' + ev.session_label : '')),
+      h('div', { class: 's' }, L.whenText(ev) + (ev.venue ? ' · ' + ev.venue : '') + (ev.series_pos === 1 && ev.series_left > 1 ? ' · +' + (ev.series_left - 1) + ' more dates' : '')),
       h('div', { class: 'meta' },
         h('span', { class: 'sub' }, ev.body || ''),
         spotsPill(ev),
-        ev.visibility === 'Members' ? P.pill('NTU students') : null,
+        ev.team_only ? P.pill('Team only') : ev.visibility === 'Members' ? P.pill('Students only') : null,
         ev.my_rsvp ? P.pill('You: ' + ev.my_rsvp.status, ev.my_rsvp.status === 'Going' ? 'dark' : 'warn') : null));
   }
 
   // ---------- upcoming events ----------
   async function eventsList() {
     P.loading();
-    var rows = P.must(await P.act.rpc('upcoming_events'));
+    // A repeating series is one card (its next date); the website calendar shows every date.
+    var rows = P.must(await P.act.rpc('upcoming_events')).filter(function (r) { return !(r.series_pos > 1); });
     var intro = P.me ? null : h('div', { class: 'card' },
-      h('div', null, 'Sign in with your NTU email to see events for NTU students and to RSVP in one tap.'),
+      h('div', null, 'Sign in with your NTU email to see events for students and to RSVP in one tap.'),
       h('div', { class: 'row' }, h('button', { class: 'btn', onclick: function () { P.askSignIn(); } }, 'Sign in')));
     P.show(h('div', null, h('h2', null, 'Upcoming events'), intro,
       rows.length ? h('div', { class: 'list' }, rows.map(eventCard)) : h('p', { class: 'muted' }, 'No upcoming events are open right now. Check back soon.')));
@@ -77,7 +78,7 @@
     var ev = P.must(await P.act.rpc('public_event', { aid: p.id }));
     if (!ev) {
       P.show(h('div', { class: 'card stack' }, h('h2', null, 'Event not found'),
-        h('p', { class: 'muted' }, P.me ? 'This event is not open, or the link is wrong.' : 'This event may be for NTU students only. Sign in with your NTU email to see it.'),
+        h('p', { class: 'muted' }, P.me ? 'This event is not open, or the link is wrong.' : 'This event may be for students only. Sign in with your NTU email to see it.'),
         P.me ? null : h('div', { class: 'row' }, h('button', { class: 'btn', onclick: function () { P.askSignIn(); } }, 'Sign in')),
         h('div', { class: 'row' }, P.link('#/events', 'All events'))));
       return;
@@ -148,7 +149,11 @@
         h('h1', null, ev.title),
         h('div', null, L.whenText(ev)),
         ev.venue ? h('div', { class: 'muted' }, ev.venue) : null,
-        ev.visibility === 'Members' ? h('div', { style: 'margin-top:8px' }, P.pill('For NTU students')) : null),
+        ev.team_only ? h('div', { style: 'margin-top:8px' }, P.pill('Team only: follow along here')) : ev.visibility === 'Members' ? h('div', { style: 'margin-top:8px' }, P.pill('For Students only')) : null),
+      (ev.sessions || []).length ? h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Sessions'),
+        h('div', { class: 'list' }, ev.sessions.map(function (x) {
+          return h('div', { class: 'item' }, h('div', { class: 't' }, x.label || L.whenText(x)), h('div', { class: 's' }, (x.label ? L.whenText(x) : '') + (x.venue ? (x.label ? ' · ' : '') + x.venue : '')));
+        }))) : null,
       ev.summary ? h('p', { style: 'white-space:pre-wrap' }, ev.summary) : null,
       /^https?:\/\//i.test(ev.photos_url || '') ? h('div', { class: 'row' }, h('a', { class: 'btn', id: 'photos-btn', href: ev.photos_url, target: '_blank', rel: 'noopener' }, 'See the photos')) : null,
       done ? null : calendarButtons(ev),

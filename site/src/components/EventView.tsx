@@ -1,14 +1,16 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { CalendarPlus, MapPin } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
-import { browserClient, friendly } from '@/lib/supabase';
+import { browserClient, friendly, photoUrl } from '@/lib/supabase';
 import { whenText } from '@/lib/dates';
 import { eventICS, googleCalUrl } from '@/lib/calendar';
 import type { PublicEvent } from '@/lib/events';
 import AuthBox from './AuthBox';
 import { SpotsPill } from './EventCard';
 import { Button } from './ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 
 const NOTICE = 'We use your name and email only to run this event: registration, attendance and safety. Guest details are deleted after the event. By ticking this box you agree.';
 const input = 'w-full rounded-lg border border-p300 bg-white px-3 py-2.5';
@@ -27,6 +29,20 @@ export default function EventView({ id, initial, bare = false }: { id: string; i
   const [needName, setNeedName] = useState(false);
   const [g, setG] = useState({ name: '', email: '', consent: false });
   const [loaded, setLoaded] = useState(false);
+  // Upcoming and earlier dates are split after the page loads, so the server and browser agree on first paint.
+  const [today, setToday] = useState('');
+  useEffect(() => { setToday(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Singapore' })); }, []);
+  // A link like /events/<id>#s-<session> opens that session: scrolled to and highlighted (its "earlier dates" list opens too).
+  const [focusId, setFocusId] = useState('');
+  useEffect(() => {
+    const read = () => setFocusId(/^#s-(.+)$/.exec(window.location.hash)?.[1] ?? '');
+    read(); window.addEventListener('hashchange', read); return () => window.removeEventListener('hashchange', read);
+  }, []);
+  useEffect(() => {
+    if (!focusId || !today) return;
+    const t = setTimeout(() => document.getElementById('s-' + focusId)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 200);
+    return () => clearTimeout(t);
+  }, [focusId, today, loaded]);
 
   // Reload with the student's session so we see members-only events and "my RSVP".
   const load = useCallback(async () => {
@@ -80,14 +96,14 @@ export default function EventView({ id, initial, bare = false }: { id: string; i
     return (
       <div className="mx-auto max-w-3xl space-y-4 px-4 py-12">
         <h1 className="display text-4xl">{loaded ? 'Event not found' : 'Loading…'}</h1>
-        {loaded ? <p className="text-muted">{signedIn ? 'This event is not open, or the link is wrong.' : 'This event may be for NTU students only. Sign in with your NTU email to see it.'}</p> : null}
+        {loaded ? <p className="text-muted">{signedIn ? 'This event is not open, or the link is wrong.' : 'This event may be for students only. Sign in with your NTU email to see it.'}</p> : null}
         {loaded && !signedIn ? <AuthBox onSignedIn={load} /> : null}
         <p><Link className="underline" href="/events">All events</Link></p>
       </div>
     );
   }
 
-  const url = typeof window !== 'undefined' ? window.location.origin + '/events/' + ev.id : '';
+  const url = typeof window !== 'undefined' ? window.location.origin + '/events/' + (ev.slug || ev.id) : '';
   const done = ev.status === 'Completed';
   const ticketFor = guest ?? (ev.my_rsvp ? { status: ev.my_rsvp.status, code: ev.my_rsvp.code, name: '' } : null);
 
@@ -98,27 +114,46 @@ export default function EventView({ id, initial, bare = false }: { id: string; i
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
 
+  const allSessions = ev.sessions ?? [];
+  const past = today ? allSessions.filter((x) => (x.end_date ?? x.start_date ?? '') < today) : [];
+  const upcoming = today ? allSessions.filter((x) => (x.end_date ?? x.start_date ?? '') >= today) : allSessions;
+
   return (
     <article>
       {bare ? null : <div className="bg-p900 text-white">
-        <div className="mx-auto max-w-3xl px-4 py-10">
+        <div className="mx-auto max-w-3xl px-4 pt-8 pb-10">
+          {ev.cover_url ? <img src={photoUrl(ev.cover_url)} alt="" className="mb-6 aspect-[16/9] w-full rounded-xl object-cover" /> : null}
           <div className="text-sm text-p300">{ev.body}</div>
           <h1 className="display mt-1 text-5xl text-white">{ev.title}</h1>
           <div className="mt-3 text-lg">{whenText(ev)}</div>
           {ev.venue ? <div className="text-p300">{ev.venue}</div> : null}
-          {ev.visibility === 'Members' ? <span className="mt-3 inline-block rounded-full bg-mist px-2 py-0.5 text-xs text-p900">Students only</span> : null}
+          {ev.team_only ? <span className="mt-3 inline-block rounded-full bg-mist px-2 py-0.5 text-xs text-p900">Team only: follow along here</span>
+            : ev.visibility === 'Members' ? <span className="mt-3 inline-block rounded-full bg-mist px-2 py-0.5 text-xs text-p900">Students only</span> : null}
         </div>
       </div>}
       <div className={bare ? 'space-y-5' : 'mx-auto max-w-3xl space-y-5 px-4 py-8'}>
         {ev.summary && !bare ? <p className="whitespace-pre-wrap">{ev.summary}</p> : null}
 
-        {!done && ev.start_date ? (
-          <div className="flex flex-wrap gap-2">
-            <Button asChild variant="outline"><a href={googleCalUrl(ev, url)} target="_blank" rel="noopener">Google Calendar</a></Button>
-            <Button variant="outline" onClick={downloadIcs}>Apple / Outlook (.ics)</Button>
-            <Button variant="outline" onClick={() => void navigator.clipboard?.writeText(url)}>Copy link</Button>
-          </div>
+        {ev.sessions?.length ? (
+          <section aria-labelledby="sessions-h" className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="sessions-h" className="text-sm font-bold tracking-[.12em] text-muted uppercase">Sessions</h2>
+            </div>
+            <ul className="divide-y divide-line border-y border-line">
+              {upcoming.map((x) => <SessionRow key={x.id} x={x} ev={ev} url={url} done={done} focus={focusId === x.id} />)}
+            </ul>
+            {past.length ? (
+              <details className="text-sm text-muted" open={past.some((x) => x.id === focusId) || undefined}>
+                <summary className="cursor-pointer py-1 font-bold marker:text-p300 hover:text-p900">{past.length} earlier date{past.length === 1 ? '' : 's'}</summary>
+                <ul className="mt-1 divide-y divide-line border-y border-line">
+                  {past.map((x) => <SessionRow key={x.id} x={x} ev={ev} url={url} done focus={focusId === x.id} />)}
+                </ul>
+              </details>
+            ) : null}
+          </section>
         ) : null}
+
+        {!done && ev.start_date && !ev.sessions?.length ? <div><AddToCalendar cal={ev} url={url} name={ev.title} compactOnPhone={false} /></div> : null}
 
         {msg ? <p role="status" className={`rounded-lg px-3 py-2 text-sm ${msg.ok ? 'bg-green-100 text-ok' : 'bg-red-100 text-bad'}`}>{msg.text}</p> : null}
 
@@ -132,7 +167,7 @@ export default function EventView({ id, initial, bare = false }: { id: string; i
             <Button variant="danger" onClick={guest ? cancelGuest : cancelMine} disabled={busy}>Cancel my place</Button>
           </div>
         ) : !ev.rsvp_open ? (
-          <div className="rounded-xl border border-line bg-p50 p-4">{done ? 'This event has finished.' : 'RSVP is closed for this event.'}</div>
+          done ? <p className="text-sm text-muted">This event has finished.</p> : null
         ) : signedIn ? (
           <div className="space-y-3 rounded-xl border border-line bg-p50 p-4">
             <SpotsPill ev={ev} />
@@ -159,9 +194,9 @@ export default function EventView({ id, initial, bare = false }: { id: string; i
           </div>
         )}
 
-        {signedIn ? <p><Button variant="outline" size="sm" onClick={() => void sb.auth.signOut()}>Sign out</Button></p> : null}
+        {signedIn && !bare ? <p><Button variant="outline" size="sm" onClick={() => void sb.auth.signOut()}>Sign out</Button></p> : null}
         {bare ? null : <p><Link className="underline" href="/events">All events</Link></p>}
-        <p className="text-xs text-muted">Checking in on the day is done at the portal (scan the organisers&rsquo; QR code).</p>
+        {ev.rsvp_open || ticketFor ? <p className="text-xs text-muted">Checking in on the day is done at the portal (scan the organisers&rsquo; QR code).</p> : null}
       </div>
     </article>
   );
@@ -170,3 +205,39 @@ export default function EventView({ id, initial, bare = false }: { id: string; i
 function safeGet(k: string) { try { return localStorage.getItem('site_' + k); } catch { return null; } }
 function safeSet(k: string, v: string) { try { localStorage.setItem('site_' + k, v); } catch { /* private window */ } }
 function safeDel(k: string) { try { localStorage.removeItem('site_' + k); } catch { /* ignore */ } }
+
+function SessionRow({ x, ev, url, done, focus }: { x: NonNullable<PublicEvent['sessions']>[number]; ev: PublicEvent; url: string; done: boolean; focus?: boolean }) {
+  return (
+    <li id={'s-' + x.id} aria-current={focus ? 'true' : undefined} className={`flex items-start justify-between gap-4 py-3.5 transition-colors ${focus ? '-mx-3 rounded-lg bg-mist/60 px-3' : ''}`}>
+      <div className="min-w-0 space-y-0.5">
+        {x.label ? <div className={`leading-snug font-bold ${done ? 'text-muted' : 'text-p900'}`}>{x.label}</div> : null}
+        <div className={`text-sm ${done ? 'text-muted' : 'text-ink'}`}>{whenText(x)}</div>
+        {x.venue ? <div className="flex items-start gap-1.5 text-sm text-muted"><MapPin aria-hidden className="mt-0.5 size-3.5 shrink-0" />{x.venue}</div> : null}
+      </div>
+      {!done && x.start_date ? <AddToCalendar cal={{ ...x, title: x.label ? `${ev.title}: ${x.label}` : ev.title, summary: ev.summary }} url={url} name={x.label || 'this date'} /> : null}
+    </li>
+  );
+}
+
+/** One "Add to calendar" button with a small menu: Google Calendar, or a .ics file for Apple and Outlook. */
+function AddToCalendar({ cal, url, name, compactOnPhone = true }: { cal: Parameters<typeof googleCalUrl>[0] & { title: string }; url: string; name: string; compactOnPhone?: boolean }) {
+  const item = 'flex w-full items-center rounded-lg px-3 py-2 text-left text-sm font-bold text-p900 transition-colors hover:bg-p50';
+  const download = () => {
+    const blob = new Blob([eventICS(cal, url)], { type: 'text/calendar' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = cal.title.replace(/[^\w]+/g, '-').toLowerCase() + '.ics'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+  return (
+    <Popover>
+      <PopoverTrigger
+        className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1.5 text-sm font-bold text-p900 transition-colors hover:border-p500 hover:bg-p50"
+        aria-label={`Add ${name} to calendar`}
+      ><CalendarPlus aria-hidden className="size-4" /><span className={compactOnPhone ? 'max-sm:sr-only' : ''}>Add to calendar</span></PopoverTrigger>
+      <PopoverContent className="w-56 p-1.5" align="start">
+        <a className={item} href={googleCalUrl(cal, url)} target="_blank" rel="noopener">Google Calendar</a>
+        <button type="button" className={item} onClick={download}>Apple / Outlook (.ics)</button>
+      </PopoverContent>
+    </Popover>
+  );
+}

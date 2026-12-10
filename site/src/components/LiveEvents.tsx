@@ -21,5 +21,5 @@ export default function LiveEvents({ count = 10, className }: { count?: number; 
   if (failed) return <p className={className}>Events could not be loaded right now.</p>;
   if (!events) return <p className={`text-muted ${className ?? ''}`}>Loading events…</p>;
   if (!events.length) return <p className={`text-muted ${className ?? ''}`}>No upcoming events are open right now. Check back soon.</p>;
-  return <div className={`grid gap-3 ${className ?? ''}`}>{events.map((ev) => <EventCard key={ev.id} ev={ev} />)}</div>;
+  return <div className={`grid gap-3 ${className ?? ''}`}>{events.map((ev) => <EventCard key={ev.session_id || ev.id} ev={ev} />)}</div>;
 }

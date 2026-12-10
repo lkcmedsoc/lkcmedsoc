@@ -15,4 +15,5 @@ export const meta: FlagshipMeta = {
   venue: 'LKCMedicine Auditorium',
   blurb: 'Share your research, exchange ideas and learn together. Abstracts close 14 February.',
   image: '/events/research-symposium-2027/photo-1.webp',
+  eventId: 'e60a479c-0bbc-4f08-8e50-04221d33d0bb',
 };

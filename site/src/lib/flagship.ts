@@ -18,6 +18,9 @@ export type FlagshipMeta = {
   blurb: string;
   /** Card picture, a path in public/. */
   image?: string;
+  /** The event's id in Activities, if it is listed there too: links to /events/<id> then go to this page instead.
+   *  Leave it out when sign-ups happen on /events/<id> (event.activityId in data.ts), or that page would send people straight back here. */
+  eventId?: string;
 };
 
 export const FLAGSHIPS: FlagshipMeta[] = [
@@ -25,6 +28,15 @@ export const FLAGSHIPS: FlagshipMeta[] = [
 ];
 
 export const flagshipHref = (m: FlagshipMeta) => `/events/${m.slug}`;
+
+/** The flagship page that stands for an Activities event, if there is one. */
+export const flagshipForEvent = (id: string) => FLAGSHIPS.find((m) => m.eventId === id) ?? null;
+
+/** Where a link to an Activities event goes: its flagship page if it has one, otherwise /events/<id>. */
+export function eventHref(id: string, slug?: string | null) {
+  const f = flagshipForEvent(id);
+  return f ? flagshipHref(f) : `/events/${slug || id}`;
+}
 
 /** Today in Singapore, YYYY-MM-DD. */
 function todaySG() {

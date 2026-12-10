@@ -91,7 +91,7 @@ export default async function Home() {
         <section className="band band-grey" style={z(3)}>
           <div className={wrap}>
             <SectionHead title="Coming up" linkLabel="All events" linkHref="/events" />
-            <div className="mt-6 border-b border-p900/20 md:mt-8">{events.map((e) => <EventRow key={e.id} ev={e} />)}</div>
+            <div className="mt-6 border-b border-p900/20 md:mt-8">{events.map((e) => <EventRow key={e.session_id || e.id} ev={e} />)}</div>
           </div>
         </section>
       ) : null}

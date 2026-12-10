@@ -15,7 +15,8 @@ as $function$
 declare a activities%rowtype; signed boolean := records.me_email() <> ''; going int;
 begin
   select * into a from activities where id = aid;
-  if not found or not event_visible(a, signed) then return null; end if;
+  -- Students-only (Members) events are listed for everyone; only RSVP and check-in need an NTU sign-in (rsvp() and the check-in functions still check).
+  if not found or not event_visible(a, true) then return null; end if;
   select count(*) into going from rsvps where activity_id = aid and status = 'Going';
   return jsonb_build_object(
     'id', a.id, 'title', a.title, 'summary', a.public_summary, 'kind', a.kind,

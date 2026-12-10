@@ -4,11 +4,13 @@ import { DataProvider } from '@plasmicapp/loader-nextjs';
 import { browserClient, photoUrl } from '@/lib/supabase';
 import { fetchBodies } from '@/lib/records-client';
 import { committeeMap, type Body } from '@/lib/records';
-import { toneFor } from '@/lib/tones';
+import { eventTone } from '@/lib/tones';
 import type { PublicEvent } from '@/lib/events';
 import { fmtTime, whenText, ymd } from '@/lib/dates';
 import { useHubSeed } from './HubSeed';
 import { usePaging } from './paging';
+// Every event opens in the dialog from the list; a flagship event's own page is the dialog's "Full event page" link.
+const eventHref = (id: string, slug?: string | null) => `/events/${slug || id}`;
 
 const SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -35,18 +37,22 @@ const todayKey = () => { const n = new Date(); return `${n.getFullYear()}-${Stri
 function toEvent(e: PublicEvent, cmap: Record<string, string>, bodies: Body[]) {
   const d = ymd(e.start_date); const committee = e.body ? cmap[e.body] ?? '' : '';
   const committeeBody = bodies.find((b) => b.level === 'Committee' && b.name === committee);
-  const tone = toneFor(committeeBody?.color, committee || e.title);
+  const organiserBody = e.body ? bodies.find((b) => b.name === e.body) : undefined;
+  const byGroup = !!organiserBody && organiserBody.level !== 'Committee';
+  // Run by a group (a CCA, project or student group): show and colour it as the group, falling back to its committee's colour.
+  const tone = eventTone((byGroup ? organiserBody?.color : null) || committeeBody?.color);
   const endDate = e.end_date && e.end_date > (e.start_date ?? '') ? e.end_date : (e.start_date ?? '');
   const dayCount = e.start_date && endDate ? daysBetween(e.start_date, endDate) + 1 : 1;
   const spotsText = !e.rsvp_open ? '' : e.spots_left == null ? 'RSVP open' : e.spots_left === 0 ? 'Full: waitlist open' : `${e.spots_left} spot${e.spots_left === 1 ? '' : 's'} left`;
   return {
     color: tone.bg, onColor: tone.fg, tint: tone.tint, overlay: tone.overlay, isMultiDay: dayCount > 1, dayCount, multiDayText: dayCount > 1 ? `${dayCount}-day event` : '', organiserText: e.body ? `Organised by ${e.body}` : '', lastDate: endDate,
-    id: e.id, title: e.title, venue: e.venue ?? '', summary: e.summary ?? '', organiser: e.body ?? '', committee, committeeShort: committee.replace(/ Committee$/, ''),
+    id: e.id, key: e.session_id || e.id, sessionLabel: e.session_label ?? '', seriesPos: e.series_pos ?? 0, moreDates: e.series_pos === 1 && (e.series_left ?? 0) > 1 ? (e.series_left ?? 1) - 1 : 0, title: e.title, venue: e.venue ?? '', summary: e.summary ?? '', organiser: e.body ?? '', committee, committeeShort: committee.replace(/ Committee$/, ''), groupLabel: byGroup ? (e.body ?? '') : committee.replace(/ Committee$/, ''),
     startDate: e.start_date ?? '', endDate: e.end_date ?? '', startTime: fmtTime(e.start_time), endTime: fmtTime(e.end_time), whenText: whenText(e),
-    day: d ? String(d[2]) : '', monthShort: d ? SHORT[d[1] - 1] : 'TBC', monthKey: monthKey(e), monthLabel: monthLabel(monthKey(e)),
+    day: d ? String(d[2]) : '', dayRange: (() => { const z = ymd(endDate); return d && z && dayCount > 1 && z[1] === d[1] ? `${d[2]}–${z[2]}` : ''; })(), tileMonth: (() => { const z = ymd(endDate); return d && z && dayCount > 1 && z[1] !== d[1] ? `${SHORT[d[1] - 1]}–${SHORT[z[1] - 1]}` : ''; })(), monthShort: d ? SHORT[d[1] - 1] : 'TBC', monthKey: monthKey(e), monthLabel: monthLabel(monthKey(e)),
     cover: e.cover_url ? photoUrl(e.cover_url) : '', hasCover: !!e.cover_url,
-    link: `/events/${e.id}`, rsvpOpen: !!e.rsvp_open, guestRsvpOpen: !!e.guest_rsvp_open, checkinOpen: !!e.checkin_open,
-    spotsLeft: e.spots_left ?? null, spotsText, isFull: e.rsvp_open ? e.spots_left === 0 : false, ntuOnly: e.visibility === 'Members',
+    link: eventHref(e.id, e.slug), sessionLink: e.session_id ? `${eventHref(e.id, e.slug)}#s-${e.session_id}` : eventHref(e.id, e.slug), featured: !!e.featured, large: !!e.large, takesRsvp: !!e.takes_rsvp, rsvpOpen: !!e.rsvp_open, guestRsvpOpen: !!e.guest_rsvp_open, checkinOpen: !!e.checkin_open,
+    spotsLeft: e.spots_left ?? null, spotsText, isFull: e.rsvp_open ? e.spots_left === 0 : false, ntuOnly: !e.team_only && e.visibility === 'Members', teamOnly: !!e.team_only,
+    joinText: e.team_only ? 'Team only' : e.visibility === 'Members' ? 'Students only' : 'Open to all',
   };
 }
 
@@ -63,6 +69,15 @@ export function useEventsHub({ limit = 0, pageSize = 0, defaultRsvpOnly = false,
   const [state, setState] = useState<{ events: PublicEvent[]; cmap: Record<string, string>; bodies: Body[]; failed: boolean } | null>(() => (hubSeed?.events && hubSeed.bodies ? { events: hubSeed.events, cmap: committeeMap(hubSeed.bodies), bodies: hubSeed.bodies, failed: false } : null));
   const [q, setQ] = useState(''); const [picked, setPicked] = useState<string[]>(() => list(defaultCommittee)); const [month, setMonth] = useState('');
   const [rsvp, setRsvp] = useState(() => !!defaultRsvpOnly); const [open, setOpen] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+  // The month view also shows what already happened, so it has its own feed (the list stays upcoming-only).
+  const [calRaw, setCalRaw] = useState<PublicEvent[] | null>(null);
+  useEffect(() => {
+    let off = false;
+    void (async () => { try { const r = await browserClient().schema('activities').rpc('calendar_events'); if (!off && !r.error) setCalRaw((r.data ?? []) as PublicEvent[]); } catch { /* fall back to the upcoming feed */ } })();
+    return () => { off = true; };
+  }, []);
+  useEffect(() => { void browserClient().auth.getSession().then(({ data }) => setSignedIn(!!data.session)).catch(() => {}); }, []);
   useEffect(() => {
     if (state) return; // already seeded by the server
     let off = false;
@@ -78,15 +93,18 @@ export function useEventsHub({ limit = 0, pageSize = 0, defaultRsvpOnly = false,
   useEffect(() => { setRsvp(!!defaultRsvpOnly); setPicked(list(defaultCommittee)); }, [defaultRsvpOnly, defaultCommittee, state]);
 
   const all = useMemo(() => (state?.events ?? []).map((e) => toEvent(e, state?.cmap ?? {}, state?.bodies ?? [])), [state]);
+  const calAll = useMemo(() => (calRaw ? calRaw.map((e) => toEvent(e, state?.cmap ?? {}, state?.bodies ?? [])) : all), [calRaw, state, all]);
   const pass = (e: (typeof all)[number], useMonth: boolean) => {
     if (q && !`${e.title} ${e.venue} ${e.organiser}`.toLowerCase().includes(q.toLowerCase())) return false;
     if (picked.length && !picked.some((p) => p.toLowerCase() === e.committee.toLowerCase() || p.toLowerCase() === e.committeeShort.toLowerCase())) return false;
     if (useMonth && month && e.monthKey !== month) return false;
     if (rsvp && !e.rsvpOpen) return false;
-    if (open && e.ntuOnly) return false;
+    // "Ones I can join": team-only things are never joinable; NTU-student ones are, once signed in.
+    if (open && (e.teamOnly || (e.ntuOnly && !signedIn))) return false;
     return true;
   };
-  const matches = all.filter((e) => pass(e, true));
+  // The list shows one card for a repeating series (its next date); the month view below keeps every date.
+  const matches = all.filter((e) => pass(e, true) && e.seriesPos <= 1);
   const [calKey, setCalKey] = useState('');
   const [selectedId, setSelectedId] = useState('');
   const paging = usePaging(matches.length, pageSize, [q, picked.join('|'), month, rsvp, open].join('~'));
@@ -113,9 +131,23 @@ export function useEventsHub({ limit = 0, pageSize = 0, defaultRsvpOnly = false,
 
   // Month view: the chosen month (default: the month of the next event, else this month) as weeks of days. Filters apply except the month filter.
   const nowKey = todayKey();
+  // The slides above the list. Any listed event qualifies unless its RSVP is closed (it takes RSVPs but they are shut or it is full) or it is team-only:
+  //   Happening now: of those running today, the one that started most recently.  Next up: the soonest one still to start.
+  //   Featured: the ones ExCo has pinned.  An event shows once, under the first label it earns.
+  const spotlight = (() => {
+    const ok = all.filter((e) => !(e.takesRsvp && (!e.rsvpOpen || e.isFull)) && !e.teamOnly && e.seriesPos <= 1 && e.startDate);
+    const slides: { kind: 'now' | 'next' | 'featured'; label: string; days: number; event: (typeof all)[number] }[] = [];
+    const add = (kind: 'now' | 'next' | 'featured', label: string, e?: (typeof all)[number]) => { if (e && !slides.some((s) => s.event.id === e.id)) slides.push({ kind, label, days: daysBetween(nowKey, e.startDate.slice(0, 10)), event: e }); };
+    const running = ok.filter((e) => e.startDate.slice(0, 10) <= nowKey && e.lastDate >= nowKey).sort((a, b) => b.startDate.localeCompare(a.startDate));
+    const coming = ok.filter((e) => e.startDate.slice(0, 10) > nowKey).sort((a, b) => a.startDate.localeCompare(b.startDate));
+    add('now', 'Happening now', running[0]);
+    add('next', 'Next up', coming[0]);
+    ok.filter((e) => e.featured).sort((a, b) => a.startDate.localeCompare(b.startDate)).slice(0, 3).forEach((e) => add('featured', 'Featured', e));
+    return slides;
+  })();
   const firstKey = all[0]?.monthKey && all[0].monthKey !== 'tbc' ? all[0].monthKey : nowKey.slice(0, 7);
   const cKey = calKey || firstKey;
-  const calEvents = all.filter((e) => pass(e, false));
+  const calEvents = calAll.filter((e) => pass(e, false));
   const [cy, cm] = cKey.split('-').map(Number);
   const lead = new Date(Date.UTC(cy, cm - 1, 1)).getUTCDay();
   const dim = new Date(Date.UTC(cy, cm, 0)).getUTCDate();
@@ -123,7 +155,7 @@ export function useEventsHub({ limit = 0, pageSize = 0, defaultRsvpOnly = false,
   const calDays = Array.from({ length: cells }, (_, i) => {
     const d = new Date(Date.UTC(cy, cm - 1, 1 - lead + i));
     const date = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
-    const events = calEvents.filter((e) => e.startDate && date >= e.startDate.slice(0, 10) && date <= e.lastDate).map((e) => { const n = daysBetween(e.startDate.slice(0, 10), date) + 1; const wd = new Date(date + 'T00:00:00Z').getUTCDay(); return { ...e, dayNumber: n, isFirstDay: n === 1, showLabel: n === 1 || wd === 0, spanText: e.isMultiDay ? `Day ${n} of ${e.dayCount}` : '' }; });
+    const events = calEvents.filter((e) => e.startDate && date >= e.startDate.slice(0, 10) && date <= e.lastDate).map((e) => { const n = daysBetween(e.startDate.slice(0, 10), date) + 1; const wd = new Date(date + 'T00:00:00Z').getUTCDay(); return { ...e, isPast: e.lastDate < nowKey, dayNumber: n, isFirstDay: n === 1, showLabel: n === 1 || wd === 0, spanText: e.isMultiDay ? `Day ${n} of ${e.dayCount}` : '' }; });
     return { date, day: d.getUTCDate(), inMonth: d.getUTCMonth() === cm - 1, isToday: date === nowKey, hasEvents: events.length > 0, events };
   });
   const calendar = {
@@ -135,7 +167,7 @@ export function useEventsHub({ limit = 0, pageSize = 0, defaultRsvpOnly = false,
 
   const hub = {
     isLoading: !state, hasError: !!state?.failed, items: shown, totalCount: matches.length, shownCount: shown.length, allCount: all.length, hasMatches: shown.length > 0,
-    countText: `${matches.length} event${matches.length === 1 ? '' : 's'}${dirty ? ' match' : ' coming up'}`, monthGroups, committees, months, calendar, selected: all.find((e) => e.id === selectedId) ?? null, hasSelected: !!all.find((e) => e.id === selectedId), next: next ?? null, notice,
+    countText: `${matches.length} event${matches.length === 1 ? '' : 's'}${dirty ? ' match' : ' coming up'}`, monthGroups, committees, months, calendar, selected: all.find((e) => e.id === selectedId) ?? null, hasSelected: !!all.find((e) => e.id === selectedId), next: next ?? null, spotlight, notice,
     activeSearch: q, ...paging.fields, selectedCommittee: committees.find((c) => c.isSelected)?.name ?? '', selectedCommittees: committees.filter((c) => c.isSelected).map((c) => c.name), selectedCommitteeMap: Object.fromEntries(committees.map((c) => [c.name, c.isSelected])), selectedCommitteeCount: committees.filter((c) => c.isSelected).length, selectedMonth: month, isRsvpOnly: rsvp, isOpenToEveryone: open, isFiltering: dirty,
   };
   return { hub, actions };

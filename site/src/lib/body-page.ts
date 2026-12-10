@@ -7,6 +7,7 @@ import { photoUrl, storageUrl } from './supabase';
 import { assignTones, toneFor, type Tone } from './tones';
 import { breakdownOf, currentYear, EMPTY_PLACING, gapTextOf, placingOf, pointsText, rankLabel, updatedText, type HouseCupYear, type Placing } from './house-cup';
 import { clip } from './text';
+import { eventHref } from './flagship';
 
 const SHORT = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 const img = (v: string | null) => (v ? storageUrl('body-images', v) : '');
@@ -15,7 +16,7 @@ const colours = (t: Tone) => ({ color: t.bg, onColor: t.fg, tint: t.tint, overla
 const personOf = (l: Leader) => ({ name: l.name, title: l.title, photo: l.photo ? storageUrl('body-images', l.photo) : '', hasPhoto: !!l.photo, initials: initialsOf(l.name) });
 const eventItem = (e: PublicEvent) => {
   const d = ymd(e.start_date);
-  return { id: e.id, title: e.title, venue: e.venue ?? '', summary: e.summary ?? '', whenText: whenText(e), startTime: fmtTime(e.start_time), day: d ? String(d[2]) : '', monthShort: d ? SHORT[d[1] - 1] : 'TBC', cover: e.cover_url ? photoUrl(e.cover_url) : '', hasCover: !!e.cover_url, link: `/events/${e.id}` };
+  return { id: e.id, title: e.title, venue: e.venue ?? '', summary: e.summary ?? '', whenText: whenText(e), startTime: fmtTime(e.start_time), day: d ? String(d[2]) : '', monthShort: d ? SHORT[d[1] - 1] : 'TBC', cover: e.cover_url ? photoUrl(e.cover_url) : '', hasCover: !!e.cover_url, link: eventHref(e.id, e.slug) };
 };
 const postItem = (p: Post) => ({ slug: p.slug, title: p.title, summary: p.summary, category: p.category, dateText: postDate(p.published_at), cover: p.cover, hasCover: !!p.cover, link: `/gazette/${p.slug}` });
 

@@ -52,6 +52,10 @@ function fallbackSlot(name: string): ToneSlot {
   return SLOT_NAMES[h % SLOT_NAMES.length];
 }
 
+/** Events from ExCo, or from a committee with no colour set, wear the society's own plum instead of a name-based pick. */
+export const PLUM_TONE: Tone = makeHex('#4d0a49');
+export const eventTone = (color?: string | null): Tone => fromStored(color) ?? PLUM_TONE;
+
 /**
  * The colour for a body. Pass the body's own stored colour first, then the parent committee's, then its name for the fallback:
  * toneFor(cca.color, committee.color, cca.name).

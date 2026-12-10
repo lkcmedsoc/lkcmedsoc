@@ -65,7 +65,7 @@ export default function EventsBrowser({ events, committees }: { events: PublicEv
       {shown.length ? Array.from(groups.entries()).sort(([a], [b]) => a.localeCompare(b)).map(([k, list]) => (
         <section key={k} className="mt-6">
           <h2 className="display text-3xl text-p500 md:text-4xl">{k === 'tbc' ? 'Date to be confirmed' : `${MONTHS[+k.split('-')[1] - 1]} ${k.split('-')[0]}`}</h2>
-          <div className="mt-2 border-b border-p900/20">{list.map((e) => <EventRow key={e.id} ev={e} />)}</div>
+          <div className="mt-2 border-b border-p900/20">{list.map((e) => <EventRow key={e.session_id || e.id} ev={e} />)}</div>
         </section>
       )) : <p className="mt-8 max-w-md text-lg text-muted">{events.length ? 'No events match those filters. Try clearing one.' : 'No upcoming events are open right now. Check back soon.'}</p>}
     </div>

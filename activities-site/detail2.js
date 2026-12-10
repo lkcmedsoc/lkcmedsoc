@@ -219,7 +219,11 @@
     var counts = P.must(await P.act.from('attendance_counts').select('*').eq('activity_id', id).maybeSingle()) || {};
     var approved = a.status === 'Approved';
     var sphere = h('input', { id: 'p-sphere', placeholder: 'e.g. the ID shown in SPHERE', value: a.sphere_event_id || '', class: 'grow' });
-    var vis = P.select([['Hidden', 'No public page'], ['Members', 'NTU students (sign in)'], ['Public', 'Anyone with the link']], a.visibility, { id: 'p-vis' });
+    // One choice covers two settings: whether it is on the calendar (visibility) and who can join (team_only).
+    var vis = P.select([['Hidden', 'Not on the calendar'], ['Public', 'Listed: anyone can join'], ['Members', 'Listed: Students only'],
+                        ['Team', 'Listed: team only (trips, ward visits; no sign-ups)']], a.visibility !== 'Hidden' && a.team_only ? 'Team' : a.visibility, { id: 'p-vis' });
+    var slug = h('input', { id: 'p-slug', placeholder: a.slug ? '' : 'Made when the activity is approved', value: a.slug || '', disabled: !a.slug, class: 'grow', autocapitalize: 'off', spellcheck: 'false' });
+    var featuredBox = h('input', { id: 'p-featured', type: 'checkbox', checked: !!a.featured });
     var summary = h('textarea', { id: 'p-summary', placeholder: 'A short blurb for the event page' }, a.public_summary || '');
     var st = h('input', { id: 'p-start', type: 'time', value: a.start_time ? a.start_time.slice(0, 5) : '' });
     var en = h('input', { id: 'p-end', type: 'time', value: a.end_time ? a.end_time.slice(0, 5) : '' });
@@ -227,6 +231,7 @@
     var dl = h('input', { id: 'p-deadline', type: 'datetime-local', value: L.toSgLocalInput(a.rsvp_deadline) });
     var rsvp = h('input', { id: 'p-rsvp', type: 'checkbox', checked: a.rsvp_open, disabled: !approved && !a.rsvp_open });
     var photos = h('input', { id: 'p-photos', type: 'url', placeholder: 'https://… (SharePoint link)', value: a.photos_url || '', class: 'grow' });
+    var takes = h('input', { id: 'p-takes', type: 'checkbox', checked: !!a.takes_rsvp || !!a.rsvp_open });
     var guests = h('input', { id: 'p-guests', type: 'checkbox', checked: a.guest_rsvp_open });
     // Cover picture: uploaded straight away, but only attached to the event when the page is saved. Pictures uploaded and then replaced or
     // removed are deleted after a successful save so nothing is left behind.
@@ -252,7 +257,9 @@
       }, 'Picture added. Press Save to keep it.');
       coverFile.value = '';
     });
-    vis.addEventListener('change', function () { if (vis.value !== 'Public') guests.checked = false; });
+    vis.addEventListener('change', function () { if (vis.value !== 'Public') guests.checked = false; if (vis.value === 'Team') rsvp.checked = false; });
+    rsvp.addEventListener('change', function () { if (rsvp.checked) takes.checked = true; });
+    takes.addEventListener('change', function () { if (!takes.checked) { rsvp.checked = false; guests.checked = false; } });
     guests.addEventListener('change', function () { if (guests.checked) { vis.value = 'Public'; rsvp.checked = true; } });
     var link = a.visibility !== 'Hidden' ? P.eventUrl(id) : null;
     return h('div', { class: 'stack' },
@@ -262,17 +269,21 @@
         h('div', { class: 'stat' }, h('b', null, counts.came || 0), h('span', null, 'came'))),
       approved || a.rsvp_open ? null : h('p', { class: 'pill warn' }, 'RSVP can open once the activity is approved. You can prepare the page now.'),
       P.field('SPHERE event ID', sphere, 'Paste it here after you create the event in SPHERE, so the two stay linked.'),
-      P.field('Who can see the page', vis),
+      P.field('Calendar and who can join', vis, 'Everything listed appears on the website calendar for everyone. This says who can sign up and turn up.'),
+      P.field('Web address', h('div', { class: 'row' }, h('span', { class: 'muted' }, 'lkcmedsoc.com/events/'), slug),
+        a.slug ? 'Made from the title when the activity was approved. Lower-case letters, numbers and dashes. Change it before you share the link: links already shared stop working if you change it later.' : 'A short address is made from the title when the activity is approved.'),
       P.field('Blurb', summary),
       P.field('Cover picture', h('div', { class: 'stack' }, coverImg, h('div', { class: 'row' }, coverFile, coverRemove)),
         'Optional. A banner for the event on the website and the home page. Any photo works: the middle is cropped to a wide 16:9 shape.'),
       P.field('Photo album link', photos, 'Paste the SharePoint link after the event. A "See the photos" button then appears on the event page.'),
       h('div', { class: 'row' }, P.field('Starts at', st), P.field('Ends at', en)),
       h('div', { class: 'row' }, P.field('Places (empty for no limit)', cap), P.field('RSVP closes (empty: end of the event day)', dl)),
+      P.exco ? h('label', { class: 'chk' }, featuredBox, 'Feature on the events page (ExCo only). Shows in the top slides, unless its RSVP is closed.') : null,
+      h('label', { class: 'chk' }, takes, 'This event takes RSVPs (the website says "RSVP closed" until you open it)'),
       h('label', { class: 'chk' }, rsvp, 'RSVP is open'),
       h('label', { class: 'chk' }, guests, 'Let external guests register (people without an NTU sign-in). Needs a public page.'),
       h('div', { class: 'sticky' }, h('button', { class: 'btn', id: 'p-save', onclick: async function () {
-        var s = { sphere_event_id: sphere.value, visibility: vis.value, public_summary: summary.value, start_time: st.value, end_time: en.value,
+        var s = { sphere_event_id: sphere.value, featured: P.exco ? featuredBox.checked : undefined, takes_rsvp: takes.checked || rsvp.checked, slug: a.slug ? slug.value : undefined, visibility: vis.value === 'Team' ? 'Public' : vis.value, team_only: vis.value === 'Team', public_summary: summary.value, start_time: st.value, end_time: en.value,
                   rsvp_capacity: cap.value, rsvp_deadline: L.fromSgLocalInput(dl.value), rsvp_open: rsvp.checked, guest_rsvp_open: guests.checked, photos_url: photos.value, cover_url: coverNow };
         if (await P.run(async function () { P.must(await P.act.rpc('set_event_page', { aid: id, s: s })); }, 'Saved')) {
           // tidy up: delete pictures that are no longer the cover (replaced ones, removed ones, and the old cover)
@@ -281,10 +292,98 @@
           ctx.reload();
         }
       } }, 'Save')),
+      await sessionsCard(ctx),
       link ? h('div', { class: 'card stack' }, h('h3', { style: 'margin-top:0' }, 'Share it'),
         h('div', { class: 'row' }, h('input', { value: link, readonly: true, class: 'grow', id: 'p-link' }), h('button', { class: 'ghost', onclick: function () { P.copy(link); } }, 'Copy')),
         h('div', null, P.qr(link)), h('div', { class: 'row' }, h('a', { href: '#/e/' + id }, 'Open the page'))) : null);
   } };
+
+  // ---------- sessions ----------
+  // A session is one time and place people can turn up to. One proposal (this activity) can have several: the M1 and M2
+  // lunchtime sessions of a celebration, each night of a festival. Each session gets its own card on the website calendar.
+  // With no sessions, the activity's own dates, times and venue are the one occasion.
+  async function sessionsCard(ctx) {
+    var id = ctx.id, a = ctx.a;
+    var rows = P.must(await P.act.from('sessions').select('*').eq('activity_id', id).order('start_date').order('start_time', { nullsFirst: true }).order('sort'));
+    var t = function (v) { return v ? String(v).slice(0, 5) : ''; };
+    var when = function (r) {
+      return L.fmtDate(r.start_date) + (r.end_date ? ' to ' + L.fmtDate(r.end_date) : '') + (r.start_time ? ', ' + t(r.start_time) + (r.end_time ? ' to ' + t(r.end_time) : '') : '');
+    };
+    var nl = h('input', { id: 'ss-label', placeholder: 'e.g. M1s, Night Festival', class: 'grow' });
+    var ns = h('input', { id: 'ss-start', type: 'date', value: a.start_date || '' });
+    var ne = h('input', { id: 'ss-end', type: 'date' });
+    var nt = h('input', { id: 'ss-from', type: 'time' });
+    var nu = h('input', { id: 'ss-to', type: 'time' });
+    var nv = h('input', { id: 'ss-venue', placeholder: a.venue ? 'Empty: ' + a.venue : 'Venue', class: 'grow' });
+    return h('div', { class: 'card stack', id: 'sessions' },
+      h('h3', { style: 'margin-top:0' }, 'Sessions'),
+      h('p', { class: 'sub' }, 'Does this happen more than once, or in different places for different groups? Add a session for each: each one gets its own card on the calendar. A drop-in over several days, like a display or a tree, is one session with an end date. Leave this empty if it is one occasion.'),
+      rows.length ? P.table(['Session', 'When', 'Where', ''], rows.map(function (r) {
+        return [(r.label || '(no name)') + (r.series_id ? ' (repeats)' : ''), when(r), r.venue || a.venue || '',
+          h('div', { class: 'row' },
+            h('button', { class: 'ghost', onclick: async function () {
+              if (await P.run(async function () { P.must(await P.act.from('sessions').delete().eq('id', r.id).select('id')); }, 'Removed')) ctx.reload();
+            } }, 'Remove'),
+            r.series_id ? h('button', { class: 'ghost', onclick: async function () {
+              if (!confirm('Remove every date in this repeat?')) return;
+              if (await P.run(async function () { P.must(await P.act.from('sessions').delete().eq('series_id', r.series_id).select('id')); }, 'Removed all dates')) ctx.reload();
+            } }, 'Remove all dates') : null)];
+      })) : null,
+      h('div', { class: 'row' }, P.field('Name', nl)),
+      h('div', { class: 'row' }, P.field('Date', ns), P.field('Until (for a drop-in over several days)', ne), P.field('From', nt), P.field('To', nu)),
+      h('div', { class: 'row' }, P.field('Venue', nv)),
+      h('div', { class: 'row' }, h('button', { class: 'btn', id: 'ss-add', onclick: async function () {
+        if (!ns.value) { P.toast('Pick the date', true); return; }
+        if (ne.value && ne.value < ns.value) { P.toast('The end date is before the start', true); return; }
+        if (await P.run(async function () {
+          P.must(await P.act.from('sessions').insert({ activity_id: id, label: P.blank(nl.value), start_date: ns.value, end_date: P.blank(ne.value),
+            start_time: P.blank(nt.value), end_time: P.blank(nu.value), venue: P.blank(nv.value), sort: rows.length + 1 }).select('id'));
+        }, 'Session added')) ctx.reload();
+      } }, 'Add session')),
+      repeatForm());
+
+    // A repeat makes ordinary sessions that share a series id: each date can still be moved, renamed or removed on its own.
+    function repeatForm() {
+      var rl = h('input', { id: 'rp-label', placeholder: 'e.g. Weekly class', class: 'grow' });
+      var rs = h('input', { id: 'rp-start', type: 'date' });
+      var re = h('input', { id: 'rp-until', type: 'date' });
+      var rn = P.select([['1', 'Every week'], ['2', 'Every 2 weeks'], ['4', 'Every 4 weeks']], '1', { id: 'rp-every' });
+      var rt = h('input', { id: 'rp-from', type: 'time' });
+      var ru = h('input', { id: 'rp-to', type: 'time' });
+      var rv = h('input', { id: 'rp-venue', placeholder: a.venue ? 'Empty: ' + a.venue : 'Venue', class: 'grow' });
+      var note = h('div', { class: 'sub', id: 'rp-note' });
+      function dates() {
+        var out = [];
+        if (!rs.value || !re.value || re.value < rs.value) return out;
+        var step = Number(rn.value) * 7, d = new Date(rs.value + 'T00:00:00Z'), end = new Date(re.value + 'T00:00:00Z');
+        while (d <= end && out.length < 60) { out.push(d.toISOString().slice(0, 10)); d = new Date(d.getTime() + step * 864e5); }
+        return out;
+      }
+      function preview() {
+        var ds = dates();
+        note.textContent = !ds.length ? '' : ds.length + ' dates, ' + L.fmtDate(ds[0]) + ' to ' + L.fmtDate(ds[ds.length - 1]) + (ds.length >= 60 ? ' (60 is the most in one go)' : '');
+      }
+      [rs, re, rn].forEach(function (e) { e.addEventListener('input', preview); e.addEventListener('change', preview); });
+      return h('div', { class: 'card stack', id: 'repeat' },
+        h('h3', { style: 'margin-top:0' }, 'Repeat'),
+        h('p', { class: 'sub' }, 'For something that happens on a regular day, like a weekly class. This adds one session for each date, so you can still move or remove a single one afterwards, and people can add just one date to their calendar.'),
+        h('div', { class: 'row' }, P.field('Name', rl)),
+        h('div', { class: 'row' }, P.field('Repeats', rn), P.field('First date', rs), P.field('Last date', re)),
+        h('div', { class: 'row' }, P.field('From', rt), P.field('To', ru)),
+        h('div', { class: 'row' }, P.field('Venue', rv)),
+        note,
+        h('div', { class: 'row' }, h('button', { class: 'btn', id: 'rp-add', onclick: async function () {
+          var ds = dates();
+          if (!ds.length) { P.toast('Pick the first and last date', true); return; }
+          var sid = crypto.randomUUID();
+          if (await P.run(async function () {
+            P.must(await P.act.from('sessions').insert(ds.map(function (d, i) {
+              return { activity_id: id, series_id: sid, label: P.blank(rl.value), start_date: d, start_time: P.blank(rt.value), end_time: P.blank(ru.value), venue: P.blank(rv.value), sort: rows.length + i + 1 };
+            })).select('id'));
+          }, ds.length + ' dates added')) ctx.reload();
+        } }, 'Add dates')));
+    }
+  }
 
   // ---------- day-of ----------
   // Reads QR codes from the camera: the browser's own detector where there is one, otherwise jsQR from a CDN.
