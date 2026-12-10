@@ -1,0 +1,36 @@
+<div style="display:flex; flex-direction:column; align-items:center; width:100%; background-color:#f5eff5; color:#2a0f28; font-family:'DIN', Arial, sans-serif; box-sizing:border-box;">
+  <div style="display:flex; flex-direction:column; align-items:center; width:100%; background-color:#2a0628; color:#ffffff; position:relative; overflow:hidden; padding:136px 0 0; box-sizing:border-box;">
+    <div style="display:flex; flex-direction:column; width:100%; max-width:1152px; margin:0 auto; padding:0 16px 56px; row-gap:16px; box-sizing:border-box;">
+      <a href="/events" style="text-decoration:none; font-size:12px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#ff9fe6;"><span>&#8592; All events</span></a>
+      <div style="display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; column-gap:10px; row-gap:8px;">
+        <span style="background-color:#ffffff; color:#4d0a49; padding:4px 12px; border-radius:999px; font-size:11px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase;">[BIND: $ctx.eventPage.groupLabel]</span>
+        <span style="background-color:#4d0a49; color:#ebe1fa; padding:4px 12px; border-radius:999px; font-size:11px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase;">[BIND: $ctx.eventPage.joinText]</span>
+      </div>
+      <span style="font-family:'DIN Engschrift', 'Arial Narrow', sans-serif; text-transform:uppercase; font-weight:400; font-size:84px; line-height:0.9; letter-spacing:0.01em; color:#ffffff; max-width:900px;">[BIND: $ctx.eventPage.title]</span>
+      <div style="display:flex; flex-direction:row; flex-wrap:wrap; column-gap:28px; row-gap:6px; font-size:16px; color:#ebe1fa;">
+        <span>[BIND: $ctx.eventPage.whenText]</span>
+        <span>[BIND: $ctx.eventPage.venue (Visibility: !!$ctx.eventPage.venue)]</span>
+      </div>
+    </div>
+    <img src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 36' preserveAspectRatio='none'%3E%3Cpolygon points='0,36 1440,0 1440,36' fill='%23f5eff5'/%3E%3C/svg%3E" alt="" style="display:block; width:100%; height:36px;" />
+  </div>
+  <div style="display:flex; flex-direction:row; flex-wrap:wrap; width:100%; max-width:1152px; margin:0 auto; padding:24px 16px 96px; column-gap:40px; row-gap:32px; align-items:flex-start; box-sizing:border-box;">
+    <div style="display:flex; flex-direction:column; flex:2 1 460px; min-width:0; row-gap:24px;">
+      <div style="position:relative; width:100%; height:360px; border-radius:12px; overflow:hidden; background-color:#4d0a49;">
+        <img src="https://placehold.co/1200x720/4d0a49/ffffff?text=eventPage.cover" alt="Event cover" style="position:absolute; top:0; left:0; width:100%; height:100%; object-fit:cover;" />
+      </div>
+      <span style="font-size:17px; line-height:1.65; color:#2a0f28; white-space:pre-wrap;">[BIND: $ctx.eventPage.summary]</span>
+      <div style="display:flex; flex-direction:column; width:100%; background-color:#ebe1fa; border:1px dashed #8e2a88; border-radius:12px; padding:20px; box-sizing:border-box;">
+        <span style="font-size:13px; font-weight:700; color:#4d0a49;">[REPLACE THIS BOX with the component "Event: calendar, RSVP and ticket", event = $ctx.eventPage.item]</span>
+      </div>
+    </div>
+    <div style="display:flex; flex-direction:column; flex:1 1 280px; min-width:0; row-gap:18px; background-color:#ffffff; border-radius:12px; padding:24px; box-sizing:border-box;">
+      <span style="font-family:'DIN Engschrift', 'Arial Narrow', sans-serif; text-transform:uppercase; font-weight:400; font-size:28px; line-height:0.95; color:#4d0a49;">The details</span>
+      <div style="display:flex; flex-direction:column; row-gap:4px;"><span style="font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#8e2a88;">When</span><span style="font-size:15px; line-height:1.45; color:#2a0f28;">[BIND: $ctx.eventPage.whenText]</span></div>
+      <div style="display:flex; flex-direction:column; row-gap:4px;"><span style="font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#8e2a88;">Where</span><span style="font-size:15px; line-height:1.45; color:#2a0f28;">[BIND: $ctx.eventPage.venue]</span></div>
+      <div style="display:flex; flex-direction:column; row-gap:4px;"><span style="font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#8e2a88;">Organised by</span><span style="font-size:15px; line-height:1.45; color:#2a0f28;">[BIND: $ctx.eventPage.organiser]</span></div>
+      <div style="display:flex; flex-direction:column; row-gap:4px;"><span style="font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#8e2a88;">Who can join</span><span style="font-size:15px; line-height:1.45; color:#2a0f28;">[BIND: $ctx.eventPage.joinText]</span></div>
+      <div style="display:flex; flex-direction:column; row-gap:4px;"><span style="font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#8e2a88;">Places</span><span style="font-size:15px; line-height:1.45; color:#2a0f28;">[BIND: $ctx.eventPage.spotsText (Visibility: !!$ctx.eventPage.spotsText)]</span></div>
+    </div>
+  </div>
+</div>

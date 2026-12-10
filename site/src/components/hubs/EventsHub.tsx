@@ -34,7 +34,7 @@ const daysBetween = (a: string, b: string) => Math.round((Date.UTC(+b.slice(0, 4
 const shiftMonth = (k: string, by: number) => { const [y, m] = k.split('-').map(Number); const d = new Date(Date.UTC(y, m - 1 + by, 1)); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
 const todayKey = () => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`; };
 
-function toEvent(e: PublicEvent, cmap: Record<string, string>, bodies: Body[]) {
+export function toEvent(e: PublicEvent, cmap: Record<string, string>, bodies: Body[]) {
   const d = ymd(e.start_date); const committee = e.body ? cmap[e.body] ?? '' : '';
   const committeeBody = bodies.find((b) => b.level === 'Committee' && b.name === committee);
   const organiserBody = e.body ? bodies.find((b) => b.name === e.body) : undefined;

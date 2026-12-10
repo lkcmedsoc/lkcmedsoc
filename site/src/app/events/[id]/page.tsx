@@ -4,6 +4,7 @@ import EventView from '@/components/EventView';
 import type { PublicEvent } from '@/lib/events';
 import { whenText } from '@/lib/dates';
 import { redirect } from 'next/navigation';
+import { plasmicData, PlasmicView } from '@/lib/plasmic-page';
 import { flagshipForEvent, flagshipHref, latestInSeries } from '@/lib/flagship';
 
 export const revalidate = 300;
@@ -43,5 +44,7 @@ export default async function EventPage({ params }: Props) {
   if (flagship) redirect(flagshipHref(flagship));
   // An old /events/<id> link moves to the short address once the event has one.
   if (ev?.slug && id !== ev.slug) redirect(`/events/${ev.slug}`);
+  // A page designed in Plasmic at /events/[slug] replaces the coded one below.
+  if (ev) { const designed = await plasmicData(`/events/${ev.slug || ev.id}`); if (designed) return <PlasmicView data={designed} />; }
   return <EventView id={ev?.id ?? id} initial={ev} />;
 }

@@ -11,6 +11,7 @@ import ToneBox from '@/components/ToneBox';
 import EventActions from '@/components/hubs/EventActions';
 import { EventTag, EventDateBadge, EventAccent, EventCover } from '@/components/hubs/EventParts';
 import NewsHub from '@/components/hubs/NewsHub';
+import EventPageHub from '@/components/hubs/EventPageHub';
 import PeopleHub from '@/components/hubs/PeopleHub';
 import HonourHub from '@/components/hubs/HonourHub';
 import { HonourWriteup, BodyAbout } from '@/components/hubs/HonourParts';
@@ -547,6 +548,16 @@ PLASMIC.registerComponent(EventsHub, {
     clearFilters: { description: 'Reset the search and every filter', argTypes: [] },
   },
   importPath: '@/components/hubs/EventsHub',
+});
+PLASMIC.registerComponent(EventPageHub, {
+  name: 'EventPageHub', displayName: 'Event page hub (one event)',
+  description: 'Loads one event for a page at /events/[slug]. Draws nothing: use $ctx.eventPage (title, whenText, venue, summary, cover, color, organiser, joinText...) and "Event: calendar, RSVP and ticket" with event = $ctx.eventPage.item.',
+  props: {
+    children: hubSlot('$ctx.eventPage'),
+    eventKey: { type: 'string', displayName: 'Event address', description: 'Bind to $ctx.params.slug (the short name or the id).' },
+  },
+  providesData: true,
+  importPath: '@/components/hubs/EventPageHub',
 });
 PLASMIC.registerComponent(NewsHub, {
   name: 'NewsHub', displayName: 'News hub (data and filters)',
