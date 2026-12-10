@@ -326,7 +326,12 @@
         if (mode === 'newpw') {
           if (pw.value.length < MIN_PW) return again('Use at least ' + MIN_PW + ' characters');
           if (pw.value !== pw2.value) return again('The two passwords differ');
-          auth.updateUser({ password: pw.value }).then(function (r) { if (r.error) return again(say(r.error)); done(); });
+          auth.updateUser({ password: pw.value }).then(function (r) {
+            if (r.error) return again(say(r.error));
+            // the same new password for their other linked sign-in emails (Records, sql/sync_password.sql); a failure here never blocks the reset
+            var sync; try { sync = o.sb.schema('records').rpc('sync_password'); } catch (e) { sync = null; }
+            Promise.resolve(sync).then(done, done);
+          });
           return;
         }
         var e = email.value.trim().toLowerCase();

@@ -354,3 +354,38 @@ button.btn.sm:hover:not(:disabled) { background: var(--p900); border-color: tran
 #accounts h4.ac-sub + .ac-list { margin-top: 2px; }
 button.gbtn { color: var(--ink); font-weight: 700; gap: 8px; }
 button.gbtn .glogo { display: inline-flex; } button.gbtn svg { width: 18px; height: 18px; flex: none; }
+
+/* Inline step panel inside the Accounts card (Alert-style: tinted surface, title + help, buttons at the end) */
+.ac-step { margin-top: 12px; padding: 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--p50); display: grid; gap: 14px; }
+.ac-step-head strong { display: block; font-size: 15px; overflow-wrap: anywhere; }
+.ac-step-head p { margin: 4px 0 0; font-size: 14px; color: var(--muted); max-width: 62ch; text-wrap: pretty; }
+.ac-step-body { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.ac-step-foot { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+input.ac-code { width: 13ch; height: 44px; font-size: 20px; letter-spacing: .3em; font-variant-numeric: tabular-nums; text-align: center; padding: 0 12px; }
+input.ac-code::placeholder { letter-spacing: .15em; color: var(--p300); }
+@media (max-width: 480px) { .ac-step-foot { justify-content: stretch; } .ac-step-foot button { flex: 1; } }
+
+/* My record: flat sections divided by hairlines (the page is a settings/profile sheet, not a stack of boxes) */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.me { max-width: 880px; }
+.me-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+.me-head h2 { margin: 0; }
+.me-total { margin: 0; color: var(--muted); font-size: 15px; font-variant-numeric: tabular-nums; }
+.me-total strong { color: var(--p900); font-size: 18px; }
+.me-sec { padding: 24px 0; border-top: 1px solid var(--border); }
+.me-sec > h3 { margin: 0 0 14px; font-size: 16px; }
+.me-photo { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+.me-photo .imgprev.round { width: 104px; height: 104px; margin: 0; flex: none; }
+.me-photo-side { display: grid; gap: 4px; min-width: 0; }
+.me-photo-side .row { margin: 0; }
+.me label.check { min-height: 40px; margin: 4px 0; }
+.me label.check input { width: 20px; height: 20px; accent-color: var(--primary); box-shadow: none; }
+@media (max-width: 560px) {
+  .me button.btn, .me button.ghost, .me button.sm, .me button.danger { height: 40px; }
+  .me button.link { min-height: 36px; }
+  .me-photo { gap: 16px; }
+}
+/* Section headings read as headings: larger, and set apart from the bold values below them (emails, names) */
+.me-sec > h3 { font-size: 21px; line-height: 1.2; font-weight: 700; color: var(--p900); letter-spacing: -.01em; margin: 0 0 16px; }
+.me-sec .ac-id strong { font-size: 15px; font-weight: 600; color: var(--ink); }
+#accounts h4.ac-sub { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 18px 0 0; padding-top: 18px; }

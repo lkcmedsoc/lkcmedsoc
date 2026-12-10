@@ -98,10 +98,11 @@
     if (!input.files || !input.files[0]) return null;
     return L.toObjects(L.parseCSV(await readFile(input.files[0]))).data;
   }
-  function table(headers, rows, numCols) {
+  function table(headers, rows, numCols, caption) {
     numCols = numCols || [];
     return h('div', { class: 'scroll' }, h('table', null,
-      h('thead', null, h('tr', null, headers.map(function (x, i) { return h('th', { class: numCols.indexOf(i) >= 0 ? 'num' : '' }, x); }))),
+      caption ? h('caption', { class: 'sr-only' }, caption) : null,
+      h('thead', null, h('tr', null, headers.map(function (x, i) { return h('th', { scope: 'col', class: numCols.indexOf(i) >= 0 ? 'num' : '' }, x); }))),
       h('tbody', null, rows.map(function (r) {
         return h('tr', null, r.map(function (c, i) { return h('td', { class: numCols.indexOf(i) >= 0 ? 'num' : '' }, c); }));
       }))));
@@ -134,7 +135,8 @@
       var r = await sb.auth.updateUser({ password: pw.value });
       btn.disabled = false;
       if (r.error) { toast(friendly(r.error), true); return; }
-      toast('Password saved'); boot();
+      var sy = await sb.rpc('sync_password');   // the same password for their other linked sign-in emails (sql/sync_password.sql)
+      toast(sy.data > 0 ? 'Password saved. It now works for your other sign-in emails too.' : 'Password saved'); boot();
     } }, 'Save password');
     authBox('Set a new password', [h('div', { class: 'row' }, pw), h('div', { class: 'row' }, btn)]);
   }
@@ -268,11 +270,12 @@
       if (ok !== undefined) { row.photo_url = url; pending = false; msg.textContent = ''; }
     } }, 'Save');
     paint();
-    return h('div', { class: 'card' }, h('strong', null, 'My photo'),
-      h('p', { class: 'muted' }, 'Photos are for ExCo members, committee heads, year and house representatives, and chairs and vice-chairs of student groups. Yours appears on the LKCMedSoc website (Meet the Team and your committee page) only if you tick the box below. You can change or remove it any time.'),
-      prev, h('div', { class: 'row' }, pick, rm, msg), file,
-      h('label', { class: 'check' }, show, ' Show my photo on the LKCMedSoc website'),
-      h('div', { class: 'row' }, save));
+    return h('section', { class: 'me-sec' }, h('h3', null, 'My photo'),
+      h('div', { class: 'me-photo' }, prev,
+        h('div', { class: 'me-photo-side' },
+          h('div', { class: 'row' }, pick, rm, msg), file,
+          h('label', { class: 'check' }, show, ' Show my photo on the LKCMedSoc website'),
+          h('div', { class: 'row' }, save))));
   }
 
   // ---------- my record ----------
@@ -284,14 +287,14 @@
     var photo = await photoCard();
     var pending = me.matric ? null : (await sb.rpc('alias_pending')).data;   // signed in with an alternate email that is waiting to be linked
     var alt = me.matric ? await altEmails() : null;
-    show(h('div', null,
-      h('h2', null, 'My record'),
+    show(h('div', { class: 'me' },
+      h('div', { class: 'me-head' }, h('h2', null, 'My record'), h('p', { class: 'me-total' }, h('strong', null, total), ' points')),
       pending ? linkCard(pending) : null,
       me.matric || pending ? null : h('p', { class: 'muted' }, 'Your email is not linked to a student record yet. If this is wrong, ask an admin to check the roster.'),
-      h('div', { class: 'card' }, h('div', { class: 'muted' }, 'Total points'), h('div', { class: 'total' }, total)),
       photo, alt,
-      rows.length ? table(['Year', 'Level', 'Body', 'Position', 'Points'], rows.map(function (r) { return [r.ay, r.level, r.body, r.title, r.points]; }), [4])
-                  : h('p', { class: 'muted' }, 'No positions recorded yet.')));
+      h('section', { class: 'me-sec' }, h('h3', null, 'Positions'),
+        rows.length ? table(['Year', 'Level', 'Body', 'Position', 'Points'], rows.map(function (r) { return [r.ay, r.level, r.body, r.title, r.points]; }), [4], 'Positions held')
+                    : h('p', { class: 'muted' }, 'No positions recorded yet.'))));
     if (/^#\/account/.test(location.hash || '')) setTimeout(function () { var a = document.getElementById('accounts'); if (a) a.scrollIntoView({ block: 'start' }); }, 0);
   }
 
@@ -302,14 +305,14 @@
     var list = (await sb.rpc('alias_list')).data;
     if (!list) return null;   // sql/student_emails.sql not run yet
     var CODE = 8, MIN_PW = 8;
-    var box = h('div', { class: 'card', id: 'accounts' });
+    var box = h('section', { class: 'me-sec', id: 'accounts' });
     function reload() { altEmails().then(function (n) { if (n) box.replaceWith(n); }); }
     function temp() {
       return window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { db: { schema: 'records' }, auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
     }
     var form = h('div');   // the add / confirm steps live here
     function stepEmail() {
-      var input = h('input', { type: 'email', class: 'grow', placeholder: 'Another email, such as a personal Gmail', autocomplete: 'off' });
+      var input = h('input', { type: 'email', class: 'grow', placeholder: 'Another email, such as a personal Gmail', autocomplete: 'off', 'aria-label': 'Another email address' });
       var add = h('button', { class: 'btn', type: 'button', onclick: async function () {
         var em = input.value.trim().toLowerCase();
         var ok = await run(async function () { must(await sb.rpc('alias_add', { p_email: em })); return true; });
@@ -331,28 +334,35 @@
       if (r.error || !r.data || !r.data.url) { toast('Google sign-in is not available right now.', true); return; }
       location.href = r.data.url;
     }
-    // Step 2 (any other address, or a Gmail by choice): a password for it, then we email it a code.
+    // The inline step panel (an Alert-style block with a title, one line of help and a right-aligned button pair).
+    function panel(title, help, body, actions) {
+      return h('div', { class: 'ac-step', role: 'group', 'aria-label': title },
+        h('div', { class: 'ac-step-head' }, h('strong', null, title), h('p', null, help)),
+        body || null,
+        h('div', { class: 'ac-step-foot' }, actions));
+    }
+    // Step 2 (any address that is not confirmed through Google): we email it a code. It gets the same password as this login, copied across
+    // after the code is confirmed (sql/sync_password.sql); nobody types or reads it.
     function stepPassword(em) {
-      var pw = h('input', { type: 'password', class: 'grow', placeholder: 'Choose a password for ' + em, autocomplete: 'new-password' });
+      var hasPw = !window.LKCSignIn || LKCSignIn.hasPassword();
       var send = h('button', { class: 'btn', type: 'button', onclick: async function () {
-        if (pw.value.length < MIN_PW) { toast('Use at least ' + MIN_PW + ' characters', true); return; }
         var c = temp();
         var ok = await run(async function () {
-          var r = await c.auth.signUp({ email: em, password: pw.value });
+          var r = await c.auth.signUp({ email: em, password: Array.from(crypto.getRandomValues(new Uint8Array(24)), function (b) { return b.toString(16).padStart(2, '0'); }).join('') + 'aA1' });   // placeholder until the real password is copied over
           if (r.error) throw r.error;
           return true;
         });
-        if (ok) stepCode(em, c);
+        if (ok) stepCode(em, c, hasPw);
       } }, 'Send code');
-      pw.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); send.click(); } });
-      form.replaceChildren(
-        h('p', null, 'Choose a password for ', h('strong', null, em), '. We then email it a code to prove it is yours.'),
-        h('div', { class: 'row' }, pw, send, h('button', { class: 'ghost', type: 'button', onclick: reload }, 'Not now')));
-      pw.focus();
+      form.replaceChildren(panel('Confirm ' + em,
+        hasPw ? 'We email a code to this address to prove it is yours. It then uses the same password as ' + me.email + '.'
+              : 'We email a code to this address to prove it is yours. Set its password afterwards with “Forgot password” on the sign-in screen.',
+        null, [h('button', { class: 'ghost', type: 'button', onclick: reload }, 'Not now'), send]));
+      send.focus();
     }
     // Step 3: the code from that inbox. Right code = it is theirs: confirm the link as that address, then drop its session.
-    function stepCode(em, c) {
-      var code = h('input', { class: 'grow', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: String(CODE), placeholder: CODE + '-digit code' });
+    function stepCode(em, c, same) {
+      var code = h('input', { class: 'ac-code', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: String(CODE), placeholder: '•'.repeat(CODE), 'aria-label': CODE + '-digit code' });
       var go = h('button', { class: 'btn', type: 'button', onclick: async function () {
         var digits = code.value.replace(/\D/g, '');
         if (digits.length < CODE) { toast('Type all ' + CODE + ' digits of the code', true); return; }
@@ -362,17 +372,17 @@
           var r = await c.rpc('alias_confirm');
           if (r.error) throw r.error;
           await c.auth.signOut();
+          if (same) { var sy = await sb.rpc('sync_password'); if (sy.error) throw sy.error; }   // copy this login's password to the new one
           return true;
-        }, em + ' confirmed. You can sign in with it from now on.');
+        }, em + ' confirmed. You can sign in with it from now on' + (same ? ', with the same password.' : '.'));
         if (ok) reload();
       } }, 'Confirm');
-      var again = h('button', { class: 'ghost', type: 'button', onclick: async function () {
+      var again = h('button', { class: 'link', type: 'button', onclick: async function () {
         await run(async function () { var r = await c.auth.resend({ type: 'signup', email: em }); if (r.error) throw r.error; return true; }, 'A new code is on its way. Only the newest one works.');
       } }, 'Send a new code');
       code.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go.click(); } });
-      form.replaceChildren(
-        h('p', { class: 'muted' }, 'We emailed a code to ' + em + '. It may take a minute; check spam too.'),
-        h('div', { class: 'row' }, code, go, again));
+      form.replaceChildren(panel('Enter the code', 'We emailed ' + CODE + ' digits to ' + em + '. It can take a minute; check spam too.',
+        h('div', { class: 'ac-step-body' }, code, again), [h('button', { class: 'ghost', type: 'button', onclick: reload }, 'Cancel'), go]));
       code.focus();
     }
     if (list.length >= 3) form.replaceChildren(h('p', { class: 'muted' }, 'That is the most you can add.')); else stepEmail();
@@ -392,7 +402,7 @@
           h('div', { class: 'ac-actions' },
             a.confirmed ? null : gm
               ? [gbtn(a.email),
-                 h('button', { class: 'link', type: 'button', onclick: function () { stepPassword(a.email); } }, 'Use a password instead')]
+                 h('button', { class: 'link', type: 'button', onclick: function () { stepPassword(a.email); } }, 'Use an emailed code instead')]
               : h('button', { class: 'btn sm', type: 'button', onclick: function () { stepPassword(a.email); } }, 'Confirm'),
             h('button', { class: 'ghost sm', type: 'button', onclick: async function () {
               if (!confirm('Remove ' + a.email + '?')) return;
