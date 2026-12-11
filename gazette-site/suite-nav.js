@@ -139,7 +139,7 @@
     var tryEmbed = function (i) {
       embedIx = i; embedOrigin = originOf(EMBEDS[i]); frame.src = EMBEDS[i];
       clearTimeout(embedTimer);
-      if (i + 1 < EMBEDS.length) embedTimer = setTimeout(function () { if (!embedReady) tryEmbed(i + 1); }, 3000);
+      if (i + 1 < EMBEDS.length) embedTimer = setTimeout(function () { if (!embedReady) tryEmbed(i + 1); }, 8000); // 8 s: a freshly deployed header is slow once, and moving on early left apps on the fallback
     };
     var startAt = 0;
     try { var memo = JSON.parse(localStorage.getItem(EKEY) || 'null'); if (memo && Date.now() - memo.t < 36e5 && EMBEDS[memo.i]) startAt = memo.i; } catch (e) { /* private mode */ }
@@ -177,8 +177,9 @@
       if (typeof d.height === 'number' && d.height > 0) { wrap.style.height = d.height + 'px'; if (!hid) document.documentElement.style.setProperty('--lkc-top', d.height + 'px'); }
       if (d.ready && !embedReady) {
         embedReady = true; clearTimeout(embedTimer);
-        try { localStorage.setItem(EKEY, JSON.stringify({ t: Date.now(), i: embedIx })); } catch (e2) { /* private mode */ }
         var shared = /(^|\.)lkcmedsoc\.com$/.test(new URL(embedOrigin).hostname);
+        // Only an address that can see the shared sign-in is remembered: remembering the Vercel fallback kept every app on it (no account button, second bar back) for an hour.
+        try { if (shared) localStorage.setItem(EKEY, JSON.stringify({ t: Date.now(), i: embedIx })); else localStorage.removeItem(EKEY); } catch (e2) { /* private mode */ }
         document.documentElement.classList.add('lkc-embedded');
         document.documentElement.classList.toggle('lkc-embed-nosession', !shared && EMBEDS.length > 1);
       }
