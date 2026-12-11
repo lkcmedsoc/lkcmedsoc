@@ -1,197 +1,7 @@
-// One activity, continued: budget, spending, the event page settings, and the day-of screen.
+// One activity, continued: the event page settings, sessions, and the day-of screen.
 (function () {
   'use strict';
   var P = window.P, h = P.h, L = P.L;
-  var CAP_UNIT = { per_pax: 'per person', per_item: 'per item', per_event: 'per event' };
-  var DENIED_BASE = "You don't have permission for that, or it is locked at this stage.";
-  var DENIED = window.LKCAccess ? window.LKCAccess.add(DENIED_BASE) : DENIED_BASE;
-
-  function updater(table, matchFn, ctx, reloadAfter) {
-    return function (row, patch, okMsg) {
-      return P.run(async function () {
-        var rows = P.must(await matchFn(P.act.from(table).update(patch), row).select('*'));
-        if (!rows.length) throw new Error(DENIED);
-      }, okMsg || 'Saved').then(function (ok) { if (ok && reloadAfter) ctx.reload(); return ok; });
-    };
-  }
-  function numInput(val, onchange, attrs) {
-    var i = h('input', Object.assign({ type: 'number', step: '0.01', min: 0, value: val === null || val === undefined ? '' : val }, attrs || {}));
-    i.addEventListener('change', function () { onchange(i.value); });
-    return i;
-  }
-  function textInput(val, onchange, attrs) {
-    var i = h('input', Object.assign({ value: val || '' }, attrs || {}));
-    i.addEventListener('change', function () { onchange(i.value); });
-    return i;
-  }
-
-  // ---------- budget ----------
-  P.tabs.budget = { label: 'Budget', show: async function (ctx) {
-    var id = ctx.id, a = ctx.a;
-    var data = await Promise.all([
-      P.act.from('budget_lines_checked').select('*').eq('activity_id', id).order('sort').order('description'),
-      P.act.from('budget_categories').select('*').order('ord'),
-      P.act.from('pots').select('*').order('ord'),
-      P.act.from('pot_balance').select('*').eq('body_id', a.body_id).eq('ay', a.ay),
-      P.act.from('applications_flat').select('*').eq('activity_id', id).order('requested_at', { ascending: false })
-    ]);
-    var lines = P.must(data[0]), cats = P.must(data[1]), pots = P.must(data[2]), bal = P.must(data[3]), apps = P.must(data[4]);
-    var upd = updater('budget_lines', function (q, r) { return q.eq('id', r.id); }, ctx, true);
-    var total = lines.reduce(function (s, l) { return s + Number(l.amount); }, 0);
-
-    var rows = lines.map(function (l) {
-      var cat = P.select(cats.map(function (c) { return c.name; }), l.category, { onchange: function (e) { upd(l, { category: e.target.value }); } });
-      var pot = P.select(pots.map(function (p) { return p.name; }), l.pot, { onchange: function (e) { upd(l, { pot: e.target.value }); } });
-      return h('tr', { 'data-line': l.description },
-        h('td', null, textInput(l.description, function (v) { upd(l, { description: v }); })),
-        h('td', null, cat), h('td', null, pot),
-        h('td', null, numInput(l.quantity, function (v) { upd(l, { quantity: Number(v) }); })),
-        h('td', null, numInput(l.unit_cost, function (v) { upd(l, { unit_cost: Number(v) }); })),
-        h('td', { class: 'num' }, L.money(l.amount), l.over_cap ? h('div', null, P.pill('Over cap ' + L.money(l.cap_amount) + ' ' + (CAP_UNIT[l.cap_unit] || ''), 'bad')) : null),
-        h('td', null, ctx.editable ? h('button', { class: 'danger', onclick: async function () {
-          if (!confirm('Remove this line?')) return;
-          if (await P.run(async function () { P.must(await P.act.from('budget_lines').delete().eq('id', l.id).select('id')); }, 'Removed')) ctx.reload();
-        } }, 'Remove') : null));
-    });
-
-    // money by pot, with what is left after every plan this body has made
-    var usedPots = Array.from(new Set(lines.map(function (l) { return l.pot; }).concat((a.funding_pots || [])))).filter(Boolean);
-    var balBy = {}; bal.forEach(function (b) { balBy[b.pot] = b; });
-    var here = {}; lines.forEach(function (l) { here[l.pot] = (here[l.pot] || 0) + Number(l.amount); });
-    var potRows = usedPots.map(function (p) {
-      var b = balBy[p] || { allocated: 0, approved: 0, planned: 0, pending: 0 };
-      var spendable = Number(b.allocated) + Number(b.approved), left = spendable - Number(b.planned);
-      return [p, L.money(b.allocated), L.money(b.approved), L.money(here[p] || 0), L.money(b.planned),
-        h('span', { class: left < 0 ? 'neg' : 'good' }, L.money(left)), Number(b.pending) ? L.money(b.pending) : '–'];
-    });
-
-    // add line
-    var nd = h('input', { id: 'b-desc', placeholder: 'What is it for', class: 'grow' });
-    var nc = P.select(cats.map(function (c) { return c.name; }), '', { id: 'b-cat' });
-    var np = P.select(pots.map(function (p) { return p.name; }), (a.funding_pots || [])[0] || pots[0].name, { id: 'b-pot' });
-    var nq = h('input', { id: 'b-qty', type: 'number', min: 0, step: '0.01', value: 1 });
-    var nu = h('input', { id: 'b-unit', type: 'number', min: 0, step: '0.01', placeholder: 'Unit cost' });
-    var live = h('div', { class: 'muted', id: 'b-live' });
-    function showLive() {
-      var amt = (Number(nq.value) || 0) * (Number(nu.value) || 0), pb = balBy[np.value] || { allocated: 0, approved: 0, planned: 0 };
-      var left = Number(pb.allocated) + Number(pb.approved) - Number(pb.planned) - amt;
-      live.replaceChildren('This line: ' + L.money(amt) + '. ' + np.value + ' would have ', h('span', { class: left < 0 ? 'neg' : 'good' }, L.money(left)), ' left after all plans.');
-    }
-    [nq, nu].forEach(function (i) { i.addEventListener('input', showLive); }); np.addEventListener('change', showLive); showLive();
-
-    // funds requests
-    var ap = P.select(pots.map(function (p) { return p.name; }), (pots.filter(function (p) { return !p.guaranteed; })[0] || pots[0]).name, { id: 'ap-pot' });
-    var aa = h('input', { id: 'ap-amt', type: 'number', min: 0, step: '0.01', placeholder: 'Amount' });
-    var an = h('input', { id: 'ap-note', placeholder: 'Why (optional)', class: 'grow' });
-
-    return h('div', { class: 'stack' },
-      h('div', { class: 'card' }, h('div', { class: 'muted' }, 'Planned total'), h('div', { class: 'total', id: 'b-total' }, L.money(total))),
-      lines.length ? h('div', { class: 'scroll' }, h('table', null,
-        h('thead', null, h('tr', null, ['Item', 'Category', 'Pot', 'Qty', 'Unit cost', 'Amount', ''].map(function (x, i) { return h('th', { class: i === 5 ? 'num' : '' }, x); }))),
-        h('tbody', null, rows))) : h('p', { class: 'muted' }, 'No budget lines yet.'),
-      ctx.editable ? h('div', { class: 'card stack' }, h('h3', { style: 'margin-top:0' }, 'Add a line'),
-        h('div', { class: 'row' }, nd), h('div', { class: 'row' }, P.field('Category', nc), P.field('Pot', np)),
-        h('div', { class: 'row' }, P.field('Quantity', nq), P.field('Unit cost ($)', nu)), live,
-        h('div', { class: 'row' }, h('button', { class: 'btn', id: 'b-add', onclick: async function () {
-          if (!nd.value.trim()) { P.toast('Say what the line is for', true); return; }
-          if (!(Number(nq.value) > 0)) { P.toast('Quantity must be more than zero', true); return; }
-          if (await P.run(async function () {
-            P.must(await P.act.from('budget_lines').insert({ activity_id: id, category: nc.value, pot: np.value, description: nd.value.trim(), quantity: Number(nq.value), unit_cost: Number(nu.value) || 0 }).select('id'));
-          }, 'Added')) ctx.reload();
-        } }, 'Add line'))) : h('p', { class: 'muted' }, 'The budget is locked while the activity is ' + a.status.toLowerCase() + '.'),
-      potRows.length ? h('div', null, h('h3', null, 'Money by pot'),
-        P.table(['Pot', 'Allocated', 'Approved', 'This activity', 'All plans', 'Left', 'Pending'], potRows, [1, 2, 3, 4, 5, 6]),
-        h('p', { class: 'muted' }, 'Left = allocated plus approved, minus everything planned by ' + (ctx.l.body || 'this body') + ' this year.')) : null,
-      h('div', { class: 'card stack' }, h('h3', { style: 'margin-top:0' }, 'Funding requests'),
-        apps.length ? P.table(['Pot', 'Requested', 'Status', 'Approved'], apps.map(function (x) { return [x.pot, L.money(x.amount_requested), P.pill(x.status, x.status === 'Approved' ? 'ok' : x.status === 'Rejected' ? 'bad' : ''), x.amount_approved ? L.money(x.amount_approved) : '–']; }), [1, 3])
-             : h('p', { class: 'muted' }, 'None yet. Guaranteed pots come from your allocation; ask for the others here.'),
-        h('div', { class: 'row' }, ap, aa), h('div', { class: 'row' }, an),
-        h('div', { class: 'row' }, h('button', { class: 'ghost', id: 'ap-go', onclick: async function () {
-          if (!(Number(aa.value) > 0)) { P.toast('Enter an amount', true); return; }
-          if (await P.run(async function () {
-            P.must(await P.act.from('applications').insert({ body_id: a.body_id, ay: a.ay, activity_id: id, pot: ap.value, amount_requested: Number(aa.value), note: P.blank(an.value) }).select('id'));
-          }, 'Request sent')) ctx.reload();
-        } }, 'Request funds'))));
-  } };
-
-  // ---------- spending ----------
-  P.tabs.spending = { label: 'Spending', show: async function (ctx) {
-    var id = ctx.id, a = ctx.a;
-    var data = await Promise.all([
-      P.act.from('spending_entries').select('*').eq('activity_id', id).order('spent_on').order('description'),
-      P.act.from('budget_lines').select('id,description,pot,amount').eq('activity_id', id).order('sort'),
-      P.act.from('pots').select('*').order('ord')
-    ]);
-    var ents = P.must(data[0]), lines = P.must(data[1]), pots = P.must(data[2]);
-    var upd = updater('spending_entries', function (q, r) { return q.eq('id', r.id); }, ctx, false);
-    var actual = ents.reduce(function (s, e) { return s + Number(e.amount_actual); }, 0);
-    var planned = lines.reduce(function (s, l) { return s + Number(l.amount); }, 0);
-    var missing = ents.filter(function (e) { return !e.receipt_in_folder && Number(e.amount_actual) > 0; }).length;
-
-    function card(e) {
-      var keepsBox = h('div', { class: 'stack', hidden: !e.keeps });
-      var kn = h('input', { placeholder: 'Item name', value: e.keeps_name || '', class: 'grow' });
-      var kq = h('input', { type: 'number', min: 1, placeholder: 'Qty', value: e.keeps_qty || '' });
-      var kr = h('input', { placeholder: 'Room', value: e.keeps_room || '', class: 'grow' });
-      var kl = h('input', { placeholder: 'Shelf / location', value: e.keeps_location || '', class: 'grow' });
-      var keeps = h('input', { type: 'checkbox', checked: e.keeps, onchange: function () {
-        if (keeps.checked) keepsBox.hidden = false;
-        else upd(e, { keeps: false }, 'Saved').then(function () { keepsBox.hidden = true; });
-      } });
-      keepsBox.replaceChildren(h('div', { class: 'row' }, kn, kq), h('div', { class: 'row' }, kr, kl),
-        h('div', { class: 'row' }, h('button', { class: 'ghost', onclick: function () {
-          if (!kn.value.trim() || !(Number(kq.value) > 0)) { P.toast('Give the item a name and a quantity', true); return; }
-          upd(e, { keeps: true, keeps_name: kn.value.trim(), keeps_qty: Number(kq.value), keeps_room: P.blank(kr.value), keeps_location: P.blank(kl.value) }, 'Sent to inventory drafts');
-        } }, 'Save inventory details')));
-      var claim = P.select(['Not claimed', 'Claim submitted', 'Reimbursed', 'Paid by SLS'], e.claim_status, { onchange: function (ev) { upd(e, { claim_status: ev.target.value }); } });
-      var pot = P.select(pots.map(function (p) { return p.name; }), e.pot, { onchange: function (ev) { upd(e, { pot: ev.target.value }); } });
-      var rec = h('input', { type: 'checkbox', checked: e.receipt_in_folder, onchange: function () { upd(e, { receipt_in_folder: rec.checked }); } });
-      return h('div', { class: 'item', 'data-entry': e.description },
-        h('div', { class: 'row', style: 'margin-top:0' }, textInput(e.description, function (v) { upd(e, { description: v }); }, { class: 'grow' }),
-          numInput(e.amount_actual, function (v) { upd(e, { amount_actual: Number(v) }).then(function (ok) { if (ok) ctx.reload(); }); }, { style: 'max-width:120px' })),
-        h('div', { class: 'row' }, pot, h('input', { type: 'date', value: e.spent_on || '', onchange: function (ev) { upd(e, { spent_on: P.blank(ev.target.value) }); } }), claim),
-        h('label', { class: 'chk' }, rec, 'Receipt is in the folder'),
-        h('label', { class: 'chk' }, keeps, 'We keep this after the event (adds a draft inventory item)'), keepsBox,
-        h('div', { class: 'row' }, h('button', { class: 'danger', onclick: async function () {
-          if (!confirm('Remove this entry?')) return;
-          if (await P.run(async function () { P.must(await P.act.from('spending_entries').delete().eq('id', e.id).select('id')); }, 'Removed')) ctx.reload();
-        } }, 'Remove')));
-    }
-
-    var nd = h('input', { id: 's-desc', placeholder: 'What was bought', class: 'grow' });
-    var np = P.select(pots.map(function (p) { return p.name; }), (a.funding_pots || [])[0] || pots[0].name, { id: 's-pot' });
-    var na = h('input', { id: 's-amt', type: 'number', min: 0, step: '0.01', placeholder: 'Amount ($)' });
-    var nt = h('input', { id: 's-date', type: 'date' });
-    var nl = P.select([['', 'Not linked to a budget line']].concat(lines.map(function (l) { return [l.id, l.description + ' (' + l.pot + ')']; })), '', { id: 's-line', class: 'grow' });
-
-    var byPot = {};
-    lines.forEach(function (l) { (byPot[l.pot] = byPot[l.pot] || { p: 0, a: 0 }).p += Number(l.amount); });
-    ents.forEach(function (e) { (byPot[e.pot] = byPot[e.pot] || { p: 0, a: 0 }).a += Number(e.amount_actual); });
-
-    return h('div', { class: 'stack' },
-      h('div', { class: 'cols' },
-        h('div', { class: 'stat' }, h('b', null, L.money(planned)), h('span', null, 'planned')),
-        h('div', { class: 'stat' }, h('b', { id: 's-actual' }, L.money(actual)), h('span', null, 'spent so far')),
-        h('div', { class: 'stat' }, h('b', { class: missing ? 'neg' : '' }, missing), h('span', null, 'missing receipts'))),
-      a.drive_folder_url ? h('div', null, h('a', { href: a.drive_folder_url, target: '_blank', rel: 'noopener' }, 'Open the Drive folder (keep receipts here)')) : h('p', { class: 'muted' }, 'No Drive folder yet. Set it up on the Paperwork tab.'),
-      ctx.spendable ? null : h('p', { class: 'pill warn' }, 'Spending can be recorded once the activity is approved.'),
-      ents.length ? h('div', { class: 'list' }, ents.map(card)) : h('p', { class: 'muted' }, 'Nothing recorded yet.'),
-      ctx.spendable ? h('div', { class: 'card stack' }, h('h3', { style: 'margin-top:0' }, 'Record spending'),
-        h('div', { class: 'row' }, nd), h('div', { class: 'row' }, P.field('Pot', np), P.field('Amount', na), P.field('Date', nt)), h('div', { class: 'row' }, nl),
-        h('div', { class: 'row' }, h('button', { class: 'btn', id: 's-add', onclick: async function () {
-          if (!nd.value.trim()) { P.toast('Say what was bought', true); return; }
-          if (!(Number(na.value) >= 0) || na.value === '') { P.toast('Enter the amount', true); return; }
-          if (await P.run(async function () {
-            P.must(await P.act.from('spending_entries').insert({ activity_id: id, pot: np.value, description: nd.value.trim(), amount_actual: Number(na.value), spent_on: P.blank(nt.value), budget_line_id: P.blank(nl.value) }).select('id'));
-          }, 'Recorded')) ctx.reload();
-        } }, 'Add spending'))) : null,
-      Object.keys(byPot).length ? h('div', null, h('h3', null, 'Planned against actual'),
-        P.table(['Pot', 'Planned', 'Spent', 'Difference'], Object.keys(byPot).map(function (p) {
-          var d = byPot[p].p - byPot[p].a;
-          return [p, L.money(byPot[p].p), L.money(byPot[p].a), h('span', { class: d < 0 ? 'neg' : '' }, L.money(d))];
-        }), [1, 2, 3])) : null);
-  } };
-
   // ---------- event cover picture ----------
   // The cover is a 16:9 banner: crop the middle of any photo to that shape, at most 1600 px wide, as a JPEG.
   var COVER_BUCKET = 'event-covers';
@@ -218,7 +28,6 @@
     var id = ctx.id, a = ctx.a;
     var counts = P.must(await P.act.from('attendance_counts').select('*').eq('activity_id', id).maybeSingle()) || {};
     var approved = a.status === 'Approved';
-    var sphere = h('input', { id: 'p-sphere', placeholder: 'e.g. the ID shown in SPHERE', value: a.sphere_event_id || '', class: 'grow' });
     // One choice covers two settings: whether it is on the calendar (visibility) and who can join (team_only).
     var vis = P.select([['Hidden', 'Not on the calendar'], ['Public', 'Listed: anyone can join'], ['Members', 'Listed: Students only'],
                         ['Team', 'Listed: team only (trips, ward visits; no sign-ups)']], a.visibility !== 'Hidden' && a.team_only ? 'Team' : a.visibility, { id: 'p-vis' });
@@ -268,7 +77,6 @@
         h('div', { class: 'stat' }, h('b', null, counts.waitlist || 0), h('span', null, 'on the waitlist')),
         h('div', { class: 'stat' }, h('b', null, counts.came || 0), h('span', null, 'came'))),
       approved || a.rsvp_open ? null : h('p', { class: 'pill warn' }, 'RSVP can open once the activity is approved. You can prepare the page now.'),
-      P.field('SPHERE event ID', sphere, 'Paste it here after you create the event in SPHERE, so the two stay linked.'),
       P.field('Calendar and who can join', vis, 'Everything listed appears on the website calendar for everyone. This says who can sign up and turn up.'),
       P.field('Web address', h('div', { class: 'row' }, h('span', { class: 'muted' }, 'lkcmedsoc.com/events/'), slug),
         a.slug ? 'Made from the title when the activity was approved. Lower-case letters, numbers and dashes. Change it before you share the link: links already shared stop working if you change it later.' : 'A short address is made from the title when the activity is approved.'),
@@ -283,7 +91,7 @@
       h('label', { class: 'chk' }, rsvp, 'RSVP is open'),
       h('label', { class: 'chk' }, guests, 'Let external guests register (people without an NTU sign-in). Needs a public page.'),
       h('div', { class: 'sticky' }, h('button', { class: 'btn', id: 'p-save', onclick: async function () {
-        var s = { sphere_event_id: sphere.value, featured: P.exco ? featuredBox.checked : undefined, takes_rsvp: takes.checked || rsvp.checked, slug: a.slug ? slug.value : undefined, visibility: vis.value === 'Team' ? 'Public' : vis.value, team_only: vis.value === 'Team', public_summary: summary.value, start_time: st.value, end_time: en.value,
+        var s = { featured: P.exco ? featuredBox.checked : undefined, takes_rsvp: takes.checked || rsvp.checked, slug: a.slug ? slug.value : undefined, visibility: vis.value === 'Team' ? 'Public' : vis.value, team_only: vis.value === 'Team', public_summary: summary.value, start_time: st.value, end_time: en.value,
                   rsvp_capacity: cap.value, rsvp_deadline: L.fromSgLocalInput(dl.value), rsvp_open: rsvp.checked, guest_rsvp_open: guests.checked, photos_url: photos.value, cover_url: coverNow };
         if (await P.run(async function () { P.must(await P.act.rpc('set_event_page', { aid: id, s: s })); }, 'Saved')) {
           // tidy up: delete pictures that are no longer the cover (replaced ones, removed ones, and the old cover)

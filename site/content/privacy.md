@@ -7,12 +7,12 @@ This page explains what personal information the LKCMedSoc websites and apps (lk
 
 - **Student records.** For students on the society's roster: name, preferred name, matriculation number, NTU email, year and status, the positions held in the society and its student groups, and a photo if you choose to add one.
 - **Your account.** The email you sign in with, a password (stored only as a one-way hash, never readable by us), and when you last signed in. If you add alternate sign-in emails, we store those too.
-- **What you submit.** Event and activity details, claims and receipts, Gazette write-ups, feedback and inventory entries that you or your group enter.
+- **What you submit.** Event and activity details and budgets, Gazette write-ups, feedback and inventory entries that you or your group enter.
 - **A log of changes.** Who changed which record and when, so mistakes can be traced.
 
 ## Why we use it
 
-To run the society: to know who leads and takes part in what, to give each person access only to what their role needs, to organise events and claims, and to keep an honour roll of past leaders. We do not sell your information and do not use it for advertising.
+To run the society: to know who leads and takes part in what, to give each person access only to what their role needs, to organise events and their budgets, and to keep an honour roll of past leaders. We do not sell your information and do not use it for advertising.
 
 ## What is public
 

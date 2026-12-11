@@ -18,7 +18,7 @@
     {
       "label": "Resources", "href": "/resources", "note": "Tools and documents for students and CCAs. One sign-in works on all of them.",
       "children": [
-        { "label": "Activities", "href": "https://activities.lkcmedsoc.com", "note": "Events, write-ups and approvals", "external": true },
+        { "label": "Activities", "href": "https://activities.lkcmedsoc.com", "note": "Events, budgets and write-ups", "external": true },
         { "label": "Gazette", "href": "https://gazette.lkcmedsoc.com", "note": "Write, review and publish posts", "external": true },
         { "label": "Feedback", "href": "https://feedback.lkcmedsoc.com", "note": "Suggestions, issues and SSLG meetings", "external": true },
         { "label": "Records", "href": "https://records.lkcmedsoc.com", "note": "Leadership and participation records", "external": true },

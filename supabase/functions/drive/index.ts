@@ -254,7 +254,7 @@ function placeholders(a: any, b: any, folderUrl: string): Record<string, string>
     KIND: a.kind ?? "",
     DATES: dates,
     VENUE: a.venue || "To be confirmed",
-    AUDIENCE: [a.audience === "Open" ? "Open to all" : a.audience, a.participants_text || (a.expected_pax ? `about ${a.expected_pax} people` : "")].filter(Boolean).join(", ") || "",
+    AUDIENCE: "",   // the audience columns were removed; the placeholder is filled with nothing
     FOLDER_LINK: folderUrl,
     SITE_LINK: `${SITE_URL}/#/a/${a.id}`,
   };
@@ -277,6 +277,9 @@ async function fill(f: any, vals: Record<string, string>): Promise<string | null
   console.error("fill", f.id, j);
   return `Copied "${f.name}" but could not fill in its details (${j?.error?.message ?? r.status}). Is the ${f.mimeType === MIME.document ? "Docs" : "Sheets"} API switched on?`;
 }
+
+// The documents every activity gets a copy of. Others (risk assessment, visitor lists...) can be added by hand in Drive.
+const STANDARD_DOCS = ["A1", "A2", "B1", "B2", "B4"];
 
 async function sync(aid: string) {
   const warn: string[] = [];
@@ -312,11 +315,16 @@ async function sync(aid: string) {
 
   // Copies of the templates this activity's checklist needs, all made now (closing ones too).
   // Several checklist items can share one template (B1 and B4 are both in the closing report): one copy, shared.
-  const [{ data: items }, { data: tpls }] = await Promise.all([
-    act.from("checklist_items").select("doc_code,doc_url,drive_file_id").eq("activity_id", aid),
-    act.from("drive_templates").select("*"),
-  ]);
+  // The checklist is no longer filled in by the database: this table is now just the list of documents copied
+  // into the folder. Make sure the standard documents have a row, then copy any that still lack a file.
+  const { data: tpls } = await act.from("drive_templates").select("*");
   const tpl = new Map((tpls ?? []).map((t: any) => [t.doc_code, t]));
+  const want = STANDARD_DOCS.filter((c) => tpl.has(c));
+  if (want.length) {
+    const { error: ie } = await act.from("checklist_items").upsert(want.map((c) => ({ activity_id: aid, doc_code: c })), { onConflict: "activity_id,doc_code", ignoreDuplicates: true });
+    if (ie) warn.push(`Could not list the standard documents: ${ie.message}`);
+  }
+  const { data: items } = await act.from("checklist_items").select("doc_code,doc_url,drive_file_id").eq("activity_id", aid);
   const byTemplate = new Map<string, { id: string; url: string }>();   // template file -> this activity's copy
   for (const it of items ?? []) {
     const t: any = tpl.get(it.doc_code);
@@ -388,82 +396,6 @@ async function edits(asUser: any, ids: string[]) {
   return out;
 }
 
-// ---------- claims: files into the activity's folder, and the Treasurer's sheet ----------
-async function childFolder(parent: string, name: string): Promise<string> {
-  const f = await findChildFolder(parent, name);
-  return (f ?? await createFolder(parent, name)).id;
-}
-
-async function uploadClaimFile(asUser: any, email: string, b: any) {
-  const aid = String(b.aid ?? "");
-  const { data: ok } = await asUser.schema("activities").rpc("can_see_activity", { aid });
-  if (!ok) throw new Fail("You can't add files to this activity.");
-  const kind = b.kind === "LOA" ? "LOA" : "Receipts";
-  const bytes = Uint8Array.from(atob(String(b.data ?? "")), (c) => c.charCodeAt(0));
-  if (!bytes.length) throw new Fail("The file is empty.");
-  if (bytes.length > 8 * 1024 * 1024) throw new Fail("That file is over 8 MB. Compress it or split it, then try again.");
-  const mime = /^(application\/pdf|image\/[\w.+-]+)$/.test(String(b.mime)) ? String(b.mime) : "application/pdf";
-  let { data: a } = await act.from("activities").select("id,drive_folder_id").eq("id", aid).maybeSingle();
-  if (!a?.drive_folder_id) { await sync(aid); ({ data: a } = await act.from("activities").select("id,drive_folder_id").eq("id", aid).maybeSingle()); }
-  if (!a?.drive_folder_id) throw new Fail("This activity has no Drive folder yet.");
-  const folder = await childFolder(a.drive_folder_id, "Claims");
-  const today = new Date().toISOString().slice(0, 10);
-  const name = `${today} ${kind} - ${email.split("@")[0]} - ${safeName(String(b.name ?? "file"))}`.slice(0, 200);
-  const boundary = "lkc" + crypto.randomUUID();
-  const head = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name, parents: [folder] })}\r\n--${boundary}\r\nContent-Type: ${mime}\r\n\r\n`;
-  const tail = `\r\n--${boundary}--`;
-  const h = new TextEncoder().encode(head), t = new TextEncoder().encode(tail);
-  const body = new Uint8Array(h.length + bytes.length + t.length);
-  body.set(h, 0); body.set(bytes, h.length); body.set(t, h.length + bytes.length);
-  const r = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,webViewLink", {
-    method: "POST", headers: { Authorization: `Bearer ${await token()}`, "Content-Type": `multipart/related; boundary=${boundary}` }, body,
-  });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) { console.error("upload", j); throw new Fail("Could not save the file to Drive: " + (j?.error?.message ?? r.status)); }
-  return { id: j.id, url: j.webViewLink };
-}
-
-const SHEETS = "https://sheets.googleapis.com/v4/spreadsheets";
-async function sheetsCall(method: string, url: string, body?: unknown) {
-  const r = await fetch(url, { method, headers: { Authorization: `Bearer ${await token()}`, "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) { console.error("sheets", j); throw new Fail("Could not update the claims sheet: " + (j?.error?.message ?? r.status) + ". Is the Sheets API switched on?"); }
-  return j;
-}
-
-/** Rewrites "<AY> Claims (from the site)" in the shared drive's Finance folder. The Treasurer pulls it in with IMPORTRANGE. */
-async function claimsSheet(ay: string) {
-  if (!/^AY\d{2}\/\d{2}$/.test(ay)) throw new Fail("Bad year.");
-  if (!DRIVE_ID) throw new Fail("Drive is not connected yet.");
-  const finance = await childFolder(DRIVE_ID, "Finance");
-  const title = `${ay} Claims (from the site)`;
-  const found = await drive("GET", "/files", { q: `'${finance}' in parents and name = '${q(title)}' and mimeType = '${MIME.spreadsheet}' and trashed = false`, fields: "files(id)", corpora: "drive", driveId: DRIVE_ID, includeItemsFromAllDrives: "true" });
-  const id = found.files?.[0]?.id ?? (await drive("POST", "/files", { fields: "id" }, { name: title, mimeType: MIME.spreadsheet, parents: [finance] })).id;
-
-  const { data: acts } = await act.from("activities").select("id,title,body_id,start_date").eq("ay", ay);
-  const ids = (acts ?? []).map((x: any) => x.id);
-  const { data: bodies } = await rec.from("bodies").select("id,name,parent_committee");
-  const byBody = new Map((bodies ?? []).map((x: any) => [x.id, x]));
-  const byAct = new Map((acts ?? []).map((x: any) => [x.id, x]));
-  const claims: any[] = [];
-  for (let i = 0; i < ids.length; i += 200) {
-    const { data } = await act.from("claims").select("*").in("activity_id", ids.slice(i, i + 200));
-    claims.push(...(data ?? []));
-  }
-  claims.sort((x, y) => String(x.created_at).localeCompare(String(y.created_at)));
-  const link = (f: string | null) => (f ? `https://drive.google.com/open?id=${f}` : "");
-  const values = [["Submitted", "Claimant", "Email", "Committee", "Body", "Activity", "Activity date", "Amount", "Paid from", "Status", "Treasurer's note", "LOA", "Receipts", "Claim ID"]];
-  for (const c of claims) {
-    const a: any = byAct.get(c.activity_id), b: any = byBody.get(a?.body_id);
-    const committee = b?.parent_committee && b.parent_committee !== "N/A" ? b.parent_committee : b?.name ?? "";
-    values.push([String(c.created_at).slice(0, 10), c.claimant_name ?? "", c.claimant_email, committee, b?.name ?? "", a?.title ?? "", a?.start_date ?? "",
-      Number(c.amount), c.source, c.status, c.treasurer_note ?? "", link(c.loa_file_id), link(c.receipts_file_id), c.id] as any);
-  }
-  await sheetsCall("POST", `${SHEETS}/${id}/values/A:N:clear`, {});
-  await sheetsCall("PUT", `${SHEETS}/${id}/values/A1?valueInputOption=RAW`, { values });
-  return { sheet_id: id, rows: claims.length };
-}
-
 // ---------- search inside the documents ----------
 async function search(asUser: any, isExco: boolean, text: string) {
   if (!DRIVE_ID) throw new Fail("Drive is not connected yet.");
@@ -475,7 +407,7 @@ async function search(asUser: any, isExco: boolean, text: string) {
     fields: "files(id,name,webViewLink,modifiedTime,parents)",
   });
   const files: any[] = r.files ?? [];
-  // which activity each file belongs to: its folder, or the Claims folder inside it
+  // which activity each file belongs to: its folder
   const parents = Array.from(new Set(files.flatMap((f) => f.parents ?? [])));
   const { data: direct } = parents.length ? await act.from("activities").select("id,title,ay,drive_folder_id").in("drive_folder_id", parents) : { data: [] };
   const byFolder = new Map((direct ?? []).map((a: any) => [a.drive_folder_id, a]));
@@ -536,8 +468,6 @@ Deno.serve(async (req) => {
     const isExco = !!(await asUser.schema("activities").rpc("is_exco")).data;
     if (body?.action === "edits") return reply({ data: await edits(asUser, Array.isArray(body.ids) ? body.ids.map(String) : []) });
     if (body?.action === "search") return reply({ data: await search(asUser, isExco, String(body.q ?? "")) });
-    if (body?.action === "upload") return reply({ data: await uploadClaimFile(asUser, email, body) });
-    if (body?.action === "claims_sheet") return reply({ data: await claimsSheet(String(body.ay ?? "")) });
     if (body?.action === "writeup") {
       if (!isExco) return reply({ error: "Only ExCo can make Gazette drafts." }, 403);
       const { data: who } = await asUser.schema("records").rpc("whoami");

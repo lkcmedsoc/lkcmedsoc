@@ -1,4 +1,4 @@
-// Write-ups: students write and submit them, approvers review them, ExCo appoints approvers.
+// Write-ups: students write and submit them. Reviewing and approvers are on the Gazette site.
 // All writes go through the database functions in activities_posts.sql (and activities.set_post_ay from ay_layer.sql).
 (function () {
   'use strict';
@@ -58,7 +58,7 @@
     if (!isNew) {
       post = P.must(await P.act.from('posts').select('*').eq('id', p.id).maybeSingle());
       if (!post) { P.show(h('p', { class: 'pill bad' }, 'Write-up not found.')); return; }
-      if (post.author_email !== P.me.email) { P.nav('#/review/' + p.id); return; }
+      if (post.author_email !== P.me.email) { location.href = (P.cfg.GAZETTE_URL || '') + '/#/review/' + p.id; return; }   // reviewing is done on the Gazette site
       photos = P.must(await P.act.from('post_photos').select('*').eq('post_id', p.id).order('ord'));
     }
     var editable = isNew || EDITABLE.indexOf(post.status) >= 0;
@@ -213,81 +213,6 @@
     startEditor();
   }
 
-  // ---------- review ----------
-  async function reviewList() {
-    P.loading();
-    var q = P.act.from('posts_flat').select('*').eq('status', 'Submitted'); if (!P.exco) q = q.neq('author_email', P.me.email);
-    var rows = P.must(await q.order('submitted_at'));
-    P.show(h('div', null, h('h2', null, 'Review'),
-      rows.length ? h('div', { class: 'list' }, rows.map(function (r) {
-        return h('a', { class: 'item', href: '#/review/' + r.id }, h('div', { class: 't' }, r.title),
-          h('div', { class: 's' }, r.category + (r.body ? ' · ' + r.body : '') + ' · by ' + (r.author_name || r.author_email) + ' · submitted ' + when(r.submitted_at)));
-      })) : h('p', { class: 'muted' }, 'Nothing is waiting for you.')));
-  }
-
-  async function reviewDetail(p) {
-    P.loading();
-    var post = P.must(await P.act.from('posts').select('*').eq('id', p.id).maybeSingle());
-    if (!post) { P.show(h('p', { class: 'pill bad' }, 'Write-up not found, or it is not yours to review.')); return; }
-    var photos = P.must(await P.act.from('post_photos').select('*').eq('post_id', p.id).order('ord'));
-    var flat = P.must(await P.act.from('posts_flat').select('body').eq('id', p.id).maybeSingle()) || {};
-    var note = h('textarea', { id: 'r-note', placeholder: 'Say what needs to change (needed for Request changes and Reject)' });
-    function decide(label, decision, cls) {
-      return h('button', { class: cls, onclick: async function () {
-        if (await P.run(async function () { P.must(await P.act.rpc('decide_post', { p_id: post.id, p_decision: decision, p_note: P.blank(note.value) })); }, label + ': done')) P.nav('#/review');
-      } }, label);
-    }
-    var bodyBox = h('div', { class: 'card' });
-    var gallery = photos.filter(function (f) { return (post.body_md || '').indexOf(f.path) < 0; });   // photos not already inside the text
-    var parts = [h('h2', null, post.title),
-      h('div', { class: 'row' }, statusPill(post.status), P.pill(post.category), post.ay ? P.pill(post.ay) : null, flat.body ? P.pill(flat.body) : null),
-      h('div', { class: 'sub' }, 'By ' + (post.author_name || post.author_email) + (post.show_author ? ' (name will be shown)' : ' (name hidden)') + ' · submitted ' + when(post.submitted_at)),
-      post.summary ? h('p', { style: 'font-weight:700' }, post.summary) : null,
-      bodyBox,
-      gallery.length ? h('div', { class: 'row' }, gallery.map(function (f) { return h('img', { src: photoUrl(f.path), style: 'width:140px;height:140px;object-fit:cover;border-radius:8px', alt: '' }); })) : null];
-    if (post.status === 'Submitted' && (post.author_email !== P.me.email || P.exco)) {
-      parts.push(note, h('div', { class: 'row' }, decide('Publish', 'Published', 'btn'), decide('Request changes', 'Changes requested', 'ghost'), decide('Reject', 'Rejected', 'danger')));
-    } else if (post.status === 'Published') {
-      parts.push(h('div', { class: 'row' }, h('button', { class: 'danger', onclick: async function () {
-        var why = prompt('Why is it being taken down?'); if (!why) return;
-        if (await P.run(async function () { P.must(await P.act.rpc('unpublish_post', { p_id: post.id, p_note: why })); }, 'Taken down')) P.nav('#/review');
-      } }, 'Take down')));
-    }
-    parts.push(h('div', { class: 'row' }, P.link('#/review', 'Back to the list')));
-    P.show(h('div', { class: 'stack' }, parts));
-    viewer(bodyBox, post.body_md);
-  }
-
-  // ---------- approvers (ExCo) ----------
-  async function approvers() {
-    P.loading();
-    var rows = P.must(await P.act.from('approvers_flat').select('*').order('active', { ascending: false }).order('appointed_at', { ascending: false }));
-    var bodies = P.must(await P.rec.rpc('my_bodies')), ays = await P.years();
-    var email = h('input', { id: 'ap-email', type: 'email', class: 'grow', placeholder: 'person@e.ntu.edu.sg' });
-    var scope = P.select([['All', 'All write-ups'], ['Body', 'One body (and the CCAs under it, if a committee)']], 'All', { id: 'ap-scope' });
-    var body = P.select(bodies.map(function (b) { return [b.id, b.name + ' (' + b.level + ')']; }), (bodies[0] || {}).id, { id: 'ap-body', hidden: true });
-    var ay = P.select(ays.filter(function (y) { return y.is_open; }).map(function (y) { return [y.ay, y.ay]; }), P.defaultAy(ays), { id: 'ap-ay' });
-    var note = h('input', { id: 'ap-note', class: 'grow', placeholder: 'Note (optional)' });
-    scope.addEventListener('change', function () { body.hidden = scope.value !== 'Body'; });
-    var add = h('button', { class: 'btn', id: 'ap-add', onclick: async function () {
-      if (email.value.indexOf('@') < 0) { P.toast('Enter their email', true); return; }
-      if (await P.run(async function () { P.must(await P.act.rpc('appoint_approver', { p_email: email.value, p_scope: scope.value, p_body: scope.value === 'Body' ? body.value : null, p_ay: ay.value, p_note: P.blank(note.value) })); }, 'Appointed')) P.dispatch();
-    } }, 'Appoint');
-    P.show(h('div', { class: 'stack' }, h('h2', null, 'Approvers'),
-      h('p', { class: 'muted' }, 'Approvers publish student write-ups. An appointment belongs to a term and ends when that term is closed. Nobody can approve their own write-up.'),
-      h('div', { class: 'card stack' }, h('h3', { style: 'margin-top:0' }, 'Appoint someone'), h('div', { class: 'row' }, email), h('div', { class: 'row' }, scope, body, ay), h('div', { class: 'row' }, note), h('div', { class: 'row' }, add)),
-      rows.length ? P.table(['Person', 'Covers', 'Term', 'Status', ''], rows.map(function (r) {
-        return [(r.name ? r.name + ' ' : '') + r.email, r.scope === 'All' ? 'All write-ups' : r.body, r.ay, r.active ? P.pill('Active', 'ok') : P.pill(r.revoked_at ? 'Ended' : 'Term closed'),
-          r.active ? h('button', { class: 'danger', onclick: async function () {
-            if (!confirm('End this appointment?')) return;
-            if (await P.run(async function () { P.must(await P.act.rpc('revoke_approver', { p_id: r.id })); }, 'Ended')) P.dispatch();
-          } }, 'End') : ''];
-      })) : h('p', { class: 'muted' }, 'No approvers appointed yet. ExCo can always approve.')));
-  }
-
   P.route('/posts', { public: false, nav: 'posts', fn: myPosts });
   P.route('/post/:id', { public: false, nav: 'posts', fn: editor });
-  P.route('/review', { public: false, nav: 'review', fn: reviewList });
-  P.route('/review/:id', { public: false, nav: 'review', fn: reviewDetail });
-  P.route('/approvers', { public: false, nav: 'approvers', exco: true, fn: approvers });
 })();

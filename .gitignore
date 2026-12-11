@@ -27,3 +27,6 @@ site/scripts/policy-seed.json
 sql/ay2021_2122_roles.sql
 sql/house_rep_photos.sql
 tools/house-rep-photos.json
+
+# Database backups: may hold personal data, keep local only
+sql/backups/activities-slim-*/

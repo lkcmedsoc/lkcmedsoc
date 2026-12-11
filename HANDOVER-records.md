@@ -10,7 +10,7 @@ The work is committed and pushed as `fe433ef` on `main`. Every SQL file listed b
 
 - **Never commit personal data.** The repo is public, so no student names, matric numbers, emails or class lists in the repo. Load personal data into the database with the Supabase MCP `execute_sql` tool, and keep any working copies in your scratchpad only. Placeholder matrics starting `NOMATRIC-` are fine for alumni.
 - **Batch your pushes.** Vercel has a deploy limit, so hold pushes and push in batches. Push only when the user asks.
-- **Leave other sessions' work alone.** The working tree holds a lot of it, uncommitted: `activities-app/`, `activities-site/`, `site/`, `policy-*`, `tools/drive-templates`, `tools/workplan`, `supabase/functions/drive`, and some `sql/` files (`activities_v2`, `drive_*`, `student_group_level`, `ay2021_2122_roles`). Don't commit it with your work. Before pushing, check that each piece is safe to publish (`ay2021_2122_roles.sql` may contain role data).
+- **Leave other sessions' work alone.** The working tree holds a lot of it, uncommitted: `activities-site/`, `site/`, `policy-*`, `tools/drive-templates`, `tools/workplan`, `supabase/functions/drive`, and some `sql/` files (`activities_v2`, `drive_*`, `student_group_level`, `ay2021_2122_roles`). Don't commit it with your work. Before pushing, check that each piece is safe to publish (`ay2021_2122_roles.sql` may contain role data).
 - **Election Committee is on hold.**
 - **Ask before decisions the user hasn't made.** The user is terse and decides quickly. Show them the choice.
 
@@ -98,6 +98,6 @@ The database checks covered:
 
 - **Signed in as a non-admin ExCo member.** No screen was checked this way; only the database checks were done.
 - **The live site after this push.** The Vercel deploy of `records/` wasn't checked.
-- **`activities-site/` and `activities-app/`.** Their uncommitted changes may expect `body_access.sql`'s `my_caps` and `cap_*` functions, which are now live. They haven't been tested against them.
+- **`activities-site/`.** Its uncommitted changes may expect `body_access.sql`'s `my_caps` and `cap_*` functions, which are now live. They haven't been tested against them. (`activities-app/`, the React rebuild, was deleted on 2026-12-11.)
 - **The Manage body tab.** ExCo members who lead no other body no longer see it. Before, the old ExCo list entries gave it to them, but it never listed the ExCo body anyway, so nothing they used is lost.
 - **Year directory permissions.** It is admin-only because `roster_view`'s permissions weren't changed. Opening it to all of ExCo would need that view's permissions checked.

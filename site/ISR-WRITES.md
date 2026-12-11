@@ -79,7 +79,7 @@ Baseline is ~13,000/month. That leaves ~185,000 units: room for **400+ posts, ed
 ### How the limit works
 
 - Hobby allows about **100 deployments a day, across the whole Vercel account** (not per project). Check the current figure on Vercel's limits page.
-- This repo has **8 Vercel projects**: `site`, `records`, `activities-site`, `activities-app`, `gazette-site`, `feedback-site`, `inventory-site`, `policy-site`. **Every push to GitHub starts a deploy attempt on all 8.**
+- This repo has **7 Vercel projects**: `site`, `records`, `activities-site`, `gazette-site`, `feedback-site`, `inventory-site`, `policy-site`. **Every push to GitHub starts a deploy attempt on all 7.**
 - Each project's `vercel.json` has an `ignoreCommand` that skips the build when its folder didn't change. But skipped builds still appear to count: on 2026-11-18 the limit refused **all** projects, unchanged ones too.
 - So the practical budget is roughly **12 pushes a day**. Past it, nothing can go live for 24 hours, not even an urgent fix. Vercel doesn't retry by itself: press **Redeploy** on each affected project afterwards.
 

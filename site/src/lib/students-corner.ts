@@ -19,7 +19,7 @@ export const TILE_GROUPS: TileGroup[] = [
   {
     title: 'Run your CCA or committee',
     tiles: [
-      { label: 'Our activities', note: 'Track every event, its approvals and paperwork.', href: `${PORTAL}/#/activities` },
+      { label: 'Our activities', note: 'Plan every event, its budget and paperwork.', href: `${PORTAL}/#/activities` },
       { label: 'Write-ups', note: 'Write up a past event, with photos, for the News page.', href: `${PORTAL}/#/posts` },
       { label: 'Leadership records', note: 'Check and update who leads and takes part.', href: 'https://records.lkcmedsoc.com' },
     ],

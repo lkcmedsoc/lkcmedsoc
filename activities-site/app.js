@@ -6,6 +6,8 @@
   var REDIRECT = location.origin + location.pathname;
   // Feedback has its own site now (LKCMedSoc Feedback). Old links and bookmarks to it land there.
   if (/^#\/(suggest|said|feedback|thread|shared|issue|assigned|inbox|meetings?)(\/|$)/.test(location.hash) && P.cfg.FEEDBACK_URL) { location.replace(P.cfg.FEEDBACK_URL + '/' + location.hash); return; }
+  // Write-up review and approvers moved to the Gazette site. Old links and bookmarks land there.
+  if (/^#\/(review|approvers)(\/|$)/.test(location.hash) && P.cfg.GAZETTE_URL) { location.replace(P.cfg.GAZETTE_URL + '/' + location.hash); return; }
   var ready = false;
 
   function authBox(title, children) {
@@ -57,12 +59,8 @@
     if (P.me && (P.me.can_manage || P.me.is_admin || P.exco || P.filer)) tabs.push(['docs', 'Documents', '#/docs']);
     tabs.push(['events', 'Events', '#/events']);
     tabs.push(['housecup', 'House Cup', '#/house-cup']);
-    if (P.me && (P.me.can_manage || P.exco || P.approver)) tabs.push(['todo', 'To do' + (P.badge ? ' (' + P.badge + ')' : ''), '#/todo']);
     if (P.me) tabs.push(['mine', 'My events', '#/mine']);
     if (P.me) tabs.push(['posts', 'Write-ups', '#/posts']);
-    if (P.approver || P.exco) tabs.push(['review', 'Review', '#/review']);
-    if (P.exco) tabs.push(['approvers', 'Approvers', '#/approvers']);
-    if (P.exco) tabs.push(['finance', 'Finance', '#/finance']);
     var cur = P.current && P.current.opts && P.current.opts.nav;
     $tabs.hidden = !P.me;
     $tabs.replaceChildren(tabs.map(function (t) { return h('a', { class: t[0] === cur ? 'on' : '', href: t[2] }, t[1]); }));
@@ -71,20 +69,16 @@
 
   async function boot() {
     var s = await sb.auth.getSession();
-    P.me = null; P.exco = false; P.approver = false; P.filer = false;
+    P.me = null; P.exco = false; P.filer = false;
     if (s.data.session) {
       try {
         P.me = P.must(await P.rec.rpc('whoami'));
         P.exco = !!P.must(await P.act.rpc('is_exco'));
-        try { P.approver = !!P.must(await P.act.rpc('is_approver')); } catch (e) { /* write-up functions not installed yet */ }
         try { P.filer = !!P.must(await P.act.rpc('can_file_events')); } catch (e) { /* event team access not installed yet */ }
       } catch (e) { P.toast(P.friendly(e), true); P.me = null; }
     }
     ready = true;
     drawChrome();
-    if (P.me && P.loadWaiting && (P.me.can_manage || P.exco || P.approver)) {
-      P.loadWaiting().then(function (w) { P.badge = w.acts.length + w.posts; drawTabs(); }).catch(function () { /* the tab still works without a count */ });
-    }
     var ret = P.prefs.get('return');
     if (P.me && ret) { P.prefs.del('return'); P.nav(ret); return; }
     P.dispatch();
