@@ -13,6 +13,8 @@ import { EventTag, EventDateBadge, EventAccent, EventCover } from '@/components/
 import NewsHub from '@/components/hubs/NewsHub';
 import PostPageHub from '@/components/hubs/PostPageHub';
 import PostBody from '@/components/hubs/PostBody';
+import UpcomingEventCards from '@/components/events/UpcomingEventCards';
+import HeroPhotoFan from '@/components/blocks/HeroPhotoFan';
 import UpcomingEvents from '@/components/events/UpcomingEvents';
 import EventPageHub from '@/components/hubs/EventPageHub';
 import PeopleHub from '@/components/hubs/PeopleHub';
@@ -295,6 +297,17 @@ PLASMIC.registerComponent(UpcomingEvents, {
   description: 'The next few events as the same rows the Events page uses. Built in code (shadcn); for the home page. Loads its own events.',
   props: { count: { type: 'number', defaultValue: 5, displayName: 'How many' }, committee: { type: 'string', displayName: 'Only this committee (optional)' } },
   importPath: '@/components/events/UpcomingEvents',
+});
+PLASMIC.registerComponent(UpcomingEventCards, {
+  name: 'UpcomingEventCards', displayName: 'Upcoming events (cards)',
+  description: 'The next few events as photo cards with a date tab. Short and visual; for the home page. Loads its own events.',
+  props: { count: { type: 'number', defaultValue: 4, displayName: 'How many' }, committee: { type: 'string', displayName: 'Only this committee (optional)' } },
+  importPath: '@/components/events/UpcomingEventCards',
+});
+PLASMIC.registerComponent(HeroPhotoFan, {
+  name: 'HeroPhotoFan', displayName: 'Hero photo fan (Gazette photos)',
+  description: 'A fan of five photo cards from the latest Gazette stories, for the home hero. Fans open once on load; straighten and rise on hover; a swipe row on phones. Loads its own stories; broken photos drop out.',
+  props: {}, importPath: '@/components/blocks/HeroPhotoFan',
 });
 PLASMIC.registerComponent(PageHero, {
   name: 'PageHero', displayName: 'Page title band', description: 'The dark band with a big title at the top of inner pages.',

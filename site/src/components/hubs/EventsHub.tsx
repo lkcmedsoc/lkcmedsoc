@@ -50,7 +50,7 @@ export function toEvent(e: PublicEvent, cmap: Record<string, string>, bodies: Bo
     startDate: e.start_date ?? '', endDate: e.end_date ?? '', startTime: fmtTime(e.start_time), endTime: fmtTime(e.end_time), whenText: whenText(e),
     day: d ? String(d[2]) : '', dayRange: (() => { const z = ymd(endDate); return d && z && dayCount > 1 && z[1] === d[1] ? `${d[2]}–${z[2]}` : ''; })(), tileMonth: (() => { const z = ymd(endDate); return d && z && dayCount > 1 && z[1] !== d[1] ? `${SHORT[d[1] - 1]}–${SHORT[z[1] - 1]}` : ''; })(), monthShort: d ? SHORT[d[1] - 1] : 'TBC', monthKey: monthKey(e), monthLabel: monthLabel(monthKey(e)),
     cover: e.cover_url ? photoUrl(e.cover_url) : '', hasCover: !!e.cover_url,
-    link: eventHref(e.id, e.slug), sessionLink: e.session_id ? `${eventHref(e.id, e.slug)}#s-${e.session_id}` : eventHref(e.id, e.slug), featured: !!e.featured, large: !!e.large, takesRsvp: !!e.takes_rsvp, rsvpOpen: !!e.rsvp_open, guestRsvpOpen: !!e.guest_rsvp_open, checkinOpen: !!e.checkin_open,
+    link: eventHref(e.id, e.slug), sessionLink: e.session_id ? `${eventHref(e.id, e.slug)}#s-${e.session_id}` : eventHref(e.id, e.slug), featured: !!e.featured, takesRsvp: !!e.takes_rsvp, rsvpOpen: !!e.rsvp_open, guestRsvpOpen: !!e.guest_rsvp_open, checkinOpen: !!e.checkin_open,
     spotsLeft: e.spots_left ?? null, spotsText, isFull: e.rsvp_open ? e.spots_left === 0 : false, ntuOnly: !e.team_only && e.visibility === 'Members', teamOnly: !!e.team_only,
     joinText: e.team_only ? 'Team only' : e.visibility === 'Members' ? 'Students only' : 'Open to all',
   };
