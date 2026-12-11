@@ -11,15 +11,13 @@
     var data = await Promise.all([
       P.act.from('budget_cats').select('name,kind,ord').order('ord'),
       P.act.from('budget').select('category,planned,spent').eq('activity_id', id),
-      P.act.from('checklist_items').select('doc_code,doc_url').eq('activity_id', id).in('doc_code', ['A2', 'B2']),
       P.years()
     ]);
-    var cats = P.must(data[0]), rows = P.must(data[1]), docs = P.must(data[2]), ays = data[3];
+    var cats = P.must(data[0]), rows = P.must(data[1]), ays = data[2];
     var yr = ays.filter(function (y) { return y.ay === a.ay; })[0];
     var editable = P.exco || !!(yr && yr.is_open);
     var cur = {};
     rows.forEach(function (r) { cur[r.category] = { planned: Number(r.planned) || 0, spent: Number(r.spent) || 0 }; });
-    var sheet = (docs.filter(function (d) { return d.doc_url; })[0] || {}).doc_url;
 
     var totals = {};   // kind -> { planned: el, spent: el }
     var net = h('span', { id: 'bd-net' });
@@ -63,10 +61,22 @@
         h('tfoot', null, h('tr', null, h('th', null, 'Total'), h('th', { class: 'num' }, totals[kind].planned), h('th', { class: 'num' }, totals[kind].spent)))));
     }
 
+    // The budget-and-accounts sheet is the file in the activity's Drive folder named after the A2/B2 template's copy title.
+    var sheetLink = h('span', { id: 'bd-sheet' });
+    if (a.drive_folder_url) {
+      (async function () {
+        var t = await P.act.from('drive_templates').select('copy_title').eq('doc_code', 'A2').maybeSingle();
+        var want = String((t.data && t.data.copy_title) || 'Budget and accounts').toLowerCase();
+        var r = await P.driveFiles(id);
+        var f = r.data && (r.data.files || []).filter(function (x) { return String(x.name).toLowerCase().indexOf(want) === 0; })[0];
+        if (f) sheetLink.replaceChildren(h('a', { href: f.url, target: '_blank', rel: 'noopener', class: 'btn-link solid' }, 'Open the Drive budget sheet'));
+      })().catch(function () {});
+    }
+
     var card = h('div', { class: 'card stack', id: 'budget-card' },
       h('div', { class: 'row', style: 'justify-content:space-between;align-items:center;margin:0' },
         h('h3', { style: 'margin:0' }, 'Budget'),
-        sheet ? h('a', { href: sheet, target: '_blank', rel: 'noopener', class: 'btn-link solid' }, 'Open the Drive budget sheet') : null),
+        sheetLink),
       section('spend', 'Spending', 'Spent'),
       section('income', 'Income', 'Received'),
       h('div', { class: 'row', style: 'justify-content:space-between' }, h('span', null, 'Planned income less planned spending'), net),

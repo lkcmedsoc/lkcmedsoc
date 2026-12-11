@@ -4,7 +4,6 @@
   var P = window.P, h = P.h, L = P.L;
   P.tabs = {};   // tab name -> { label, show(ctx) }
   var ORDER = ['overview', 'paperwork', 'budget', 'page', 'day'];
-  var driveTried = {};   // activity id -> the Paperwork tab already tried a quiet Drive sync
 
   async function load(id) {
     var a = P.must(await P.act.from('activities').select('*').eq('id', id).maybeSingle());
@@ -94,53 +93,47 @@
   } };
 
   // ---------- paperwork ----------
-  // The documents copied into the activity's Drive folder from the templates. Drive is the record: this is the list of links.
+  // The activity's Drive folder is the record. This tab opens it and lists what is in it; nobody types document links here.
+  function sizeNote(n) { return n + (n === 1 ? ' file' : ' files'); }
   P.tabs.paperwork = { label: 'Paperwork', show: async function (ctx) {
-    var id = ctx.id, a = ctx.a;
-    var tpls = {}, sync = null;
-    try { P.must(await P.act.from('drive_templates').select('doc_code')).forEach(function (t) { tpls[t.doc_code] = true; }); } catch (e) { /* Drive not installed yet */ }
+    var id = ctx.id, a = ctx.a, sync = null;
     try { sync = P.must(await P.act.from('drive_sync').select('*').eq('activity_id', id).maybeSingle()); } catch (e) { /* Drive not installed yet */ }
-    var items = P.must(await P.act.from('checklist_items').select('*').eq('activity_id', id)).filter(function (it) { return tpls[it.doc_code]; });
-    var types = P.must(await P.act.from('doc_types').select('*').order('ord'));
-    var byCode = {}; types.forEach(function (t) { byCode[t.code] = t; });
-    // Anything missing (Drive set up after the activity): fill it in quietly the first time someone opens this tab.
-    var missing = items.filter(function (it) { return !it.doc_url; });
-    if ((!items.length || missing.length) && !driveTried[id] && a.status !== 'Cancelled') {
-      driveTried[id] = true;   // once per page load, so a failing copy can't loop
-      if (await P.driveSync(id, { quiet: true })) { ctx.reload(); return h('p', { class: 'muted' }, 'Loading\u2026'); }
-    }
-    items.sort(function (x, y) { return ((byCode[x.doc_code] || {}).ord || 99) - ((byCode[y.doc_code] || {}).ord || 99); });
-    function save(it, patch) {
-      return P.run(async function () {
-        var rows = P.must(await P.act.from('checklist_items').update(patch).eq('activity_id', id).eq('doc_code', it.doc_code).select('doc_code'));
-        if (!rows.length) throw new Error((window.LKCAccess ? window.LKCAccess.add("You don't have permission for that, or it is locked at this stage.") : "You don't have permission for that, or it is locked at this stage."));
-      }, 'Saved');
-    }
-    function row(it) {
-      var t = byCode[it.doc_code] || { code: it.doc_code, title: it.doc_code };
-      var url = h('input', { type: 'url', placeholder: 'Link to your copy', value: it.doc_url || '', class: 'grow', onchange: function () { save(it, { doc_url: P.blank(url.value) }); } });
-      return h('div', { class: 'item', 'data-doc': it.doc_code },
-        h('div', { class: 'row', style: 'justify-content:space-between;margin:0' },
-          h('div', null, h('span', { class: 't' }, t.code.replace(/_/g, ' ') + ' \u00b7 ' + t.title))),
-        h('div', { class: 'row' },
-          it.doc_url ? h('a', { href: it.doc_url, target: '_blank', rel: 'noopener', class: 'btn-link solid' }, 'Open') : null,
-          t.template_url ? h('a', { href: t.template_url, target: '_blank', rel: 'noopener' }, it.drive_file_id ? 'Blank template' : 'Template') : null),
-        it.drive_file_id ? null : h('div', { class: 'row' }, url));
-    }
+
     var driveBtn = h('button', { class: 'ghost', id: 'drive-sync', onclick: async function () {
       driveBtn.disabled = true; driveBtn.textContent = 'Working\u2026';
       var d = await P.driveSync(id);
       if (d) ctx.reload(); else { driveBtn.disabled = false; driveBtn.textContent = 'Try again'; }
     } }, a.drive_folder_url ? 'Fill in missing documents' : 'Set up Drive folder');
+    var list = h('div', { id: 'drive-files' }, a.drive_folder_url ? h('p', { class: 'muted' }, 'Loading the folder\u2026') : h('p', { class: 'muted' }, 'No Drive folder yet. Set it up to copy the documents in.'));
     var driveBox = h('div', { class: 'card stack', id: 'drive-box' },
       h('div', { class: 'row', style: 'justify-content:space-between;align-items:center;margin:0' },
-        a.drive_folder_url ? h('a', { href: a.drive_folder_url, target: '_blank', rel: 'noopener', class: 'btn-link solid' }, 'Open the Drive folder') : h('span', { class: 'muted' }, 'No Drive folder yet.'),
-        a.status === 'Cancelled' ? null : driveBtn,
-        a.drive_folder_url ? h('button', { class: 'ghost', onclick: function () { P.copy(a.drive_folder_url); } }, 'Copy link for your team') : null),
-      sync && sync.folder_path ? h('div', { class: 'sub' }, 'In the MedSoc shared drive: Activities / ' + sync.folder_path) : null,
+        a.drive_folder_url ? h('a', { href: a.drive_folder_url, target: '_blank', rel: 'noopener', class: 'btn-link solid' }, 'Open Drive folder') : h('span', { class: 'muted' }, 'No Drive folder yet.'),
+        a.drive_folder_url ? h('button', { class: 'ghost', onclick: function () { P.copy(a.drive_folder_url); } }, 'Copy link for your team') : null,
+        a.status === 'Cancelled' ? null : driveBtn),
+      sync && sync.folder_path ? h('div', { class: 'sub' }, 'In the MedSoc Drive: Activities / ' + sync.folder_path) : null,
       sync && sync.error ? h('div', { class: 'pill warn' }, sync.error) : null,
-      h('div', { class: 'sub' }, 'The documents this activity uses are copied into its folder when it is set up, with its details filled in.'));
-    return h('div', null, driveBox, items.length ? h('div', { class: 'list' }, items.map(row)) : h('p', { class: 'muted' }, 'No documents yet. Set up the Drive folder to copy them in.'));
+      h('div', { class: 'sub' }, 'The documents this activity uses are copied into its folder when it is set up, with its details filled in. Keep your work in those documents.'));
+
+    if (a.drive_folder_url) {
+      P.driveFiles(id).then(function (r) {
+        if (r.error) {
+          list.replaceChildren(h('p', { class: 'pill warn' }, /not connected/i.test(r.error) ? 'Drive is not connected yet. The folder list will appear once it is.' : 'Could not read the Drive folder: ' + r.error));
+          return;
+        }
+        var files = (r.data && r.data.files) || [];
+        if (r.data && r.data.missing) { list.replaceChildren(h('p', { class: 'pill warn' }, 'The Drive folder was not found. Press the button above to set it up again.')); return; }
+        if (!files.length) { list.replaceChildren(h('p', { class: 'muted' }, 'The folder is empty. Press the button above to copy the documents in.')); return; }
+        list.replaceChildren(h('div', { class: 'list' }, files.map(function (f) {
+          return h('div', { class: 'item', 'data-file': f.id },
+            h('div', { class: 'row', style: 'justify-content:space-between;margin:0' },
+              h('div', null, h('span', { class: 't' }, f.name), f.folder ? h('div', { class: 'sub' }, f.folder) : null),
+              h('a', { href: f.url, target: '_blank', rel: 'noopener', class: 'btn-link solid' }, 'Open')),
+            h('div', { class: 'sub' }, P.editedText(f)),
+            f.ours ? null : h('div', { class: 'sub' }, "Made by a team member: it's theirs and disappears with their account. Keep work in the documents the site made."));
+        })), h('div', { class: 'sub' }, sizeNote(files.length)));
+      });
+    }
+    return h('div', { class: 'stack' }, driveBox, list);
   } };
 
   P.route('/a/:id/:tab?', { public: false, nav: 'activities', fn: page });

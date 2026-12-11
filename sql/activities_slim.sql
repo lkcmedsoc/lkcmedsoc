@@ -17,7 +17,9 @@
 -- KEPT AGAINST THE PLAN (the Gazette site and the Drive function still use them):
 --   approver_roles, approvers_flat, is_approver, appoint_approver, revoke_approver, can_review_body, can_approve_body
 --     (Gazette write-up review and its Approvers tab)
---   checklist_items (+ checklist_before, doc_types, drive_templates): now just the per-activity list of Drive documents
+--   doc_types and drive_templates: drive_templates.doc_code still has a foreign key to doc_types, and drive_templates says which
+--     documents an activity is copied. (checklist_items, its trigger function and drive_folders ARE dropped: Revision 3, the Drive
+--     folder is the record. The new `drive` function must be deployed first.)
 --   activities.budget_cats stays as the category table (a rename would break the deployed site); the OLD budget_categories is dropped.
 
 begin;
@@ -286,10 +288,10 @@ drop table if exists
 -- the old category table (read by the old site; the new one is activities.budget_cats)
 drop table if exists activities.budget_categories;
 
--- checklist_items stays as the Drive document list: remove the rows the old checklist made for forms Drive has no template for
-delete from activities.checklist_items c
-where c.status = 'Not started' and c.doc_url is null and c.drive_file_id is null
-  and c.doc_code not in (select doc_code from activities.drive_templates);
+-- Revision 3: the Drive folder is the record, so the per-activity document list and the shared-drive folder cache go.
+-- (Backup of checklist_items: sql/backups/activities-slim-2026-12-11/checklist_items.json. Deploy the new `drive` function first.)
+drop table if exists activities.checklist_items cascade;
+drop table if exists activities.drive_folders;
 
 -- 4. Functions that only served the dropped tables ------------------------------------------------------------
 
@@ -304,7 +306,7 @@ begin
         'submission_blockers', 'required_docs', 'uses_funds', 'sao_funding', 'activity_track', 'set_allocations_bulk',
         'spending_keeps', 'confirm_inventory_draft', 'dismiss_inventory_draft', 'decide_application', 'unlock_accounts',
         'can_decide_step', 'can_edit_plan', 'can_edit_spend', 'can_lead_activity', 'applications_before', 'budget_lines_after',
-        'claims_touch', 'touch'])
+        'claims_touch', 'touch', 'checklist_before'])
   loop
     execute 'drop function if exists ' || r.sig;
   end loop;

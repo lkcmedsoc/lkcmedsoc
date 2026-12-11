@@ -136,20 +136,29 @@
     }
   };
 
-  // When each Drive file was last edited: { fileId: { modified, created, by } }. Empty if Drive isn't connected.
-  P.driveEdits = async function (ids) {
+  // Calls the drive function. Resolves to { data } or { error } and never throws, so a page can show "Drive is not connected yet".
+  P.driveCall = async function (body) {
     try {
       var s = await sb.auth.getSession();
       var tok = s.data.session && s.data.session.access_token;
-      if (!tok || !ids.length) return {};
+      if (!tok) return { error: 'Please sign in again.' };
       var r = await fetch(cfg.SUPABASE_URL + '/functions/v1/drive', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', apikey: cfg.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + tok },
-        body: JSON.stringify({ action: 'edits', ids: ids })
+        body: JSON.stringify(body)
       });
       var j = await r.json().catch(function () { return {}; });
-      return (j && j.data) || {};
-    } catch (e) { return {}; }
+      if (j.error || !r.ok) return { error: j.error || 'Drive is not reachable right now.' };
+      return { data: j.data };
+    } catch (e) { return { error: 'Drive is not reachable right now.' }; }
+  };
+  // The files in an activity's Drive folder: { data: { folder_url, files: [{ name, url, type, modified, by, ours, folder }] } } or { error }.
+  P.driveFiles = function (aid) { return P.driveCall({ action: 'folder_files', aid: aid }); };
+  // Latest edit per activity folder: { activityId: { modified, by, name } }. Empty if Drive isn't connected.
+  P.driveEdits = async function (activityIds) {
+    if (!activityIds.length) return {};
+    var r = await P.driveCall({ action: 'folder_edits', ids: activityIds });
+    return r.data || {};
   };
   // "Not opened yet" / "Edited 3 days ago by Sam" from a driveEdits entry.
   P.editedText = function (e) {
