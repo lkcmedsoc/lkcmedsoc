@@ -13,6 +13,7 @@ import { EventTag, EventDateBadge, EventAccent, EventCover } from '@/components/
 import NewsHub from '@/components/hubs/NewsHub';
 import PostPageHub from '@/components/hubs/PostPageHub';
 import PostBody from '@/components/hubs/PostBody';
+import UpcomingEvents from '@/components/events/UpcomingEvents';
 import EventPageHub from '@/components/hubs/EventPageHub';
 import PeopleHub from '@/components/hubs/PeopleHub';
 import HonourHub from '@/components/hubs/HonourHub';
@@ -288,6 +289,12 @@ PLASMIC.registerComponent(EventsListing, {
     emptyText: { type: 'string', defaultValue: 'Committees add their events here once they are approved. Check back soon.', displayName: 'No events: text' },
   },
   importPath: '@/components/events/EventsListing',
+});
+PLASMIC.registerComponent(UpcomingEvents, {
+  name: 'UpcomingEvents', displayName: 'Upcoming events (short list)',
+  description: 'The next few events as the same rows the Events page uses. Built in code (shadcn); for the home page. Loads its own events.',
+  props: { count: { type: 'number', defaultValue: 5, displayName: 'How many' }, committee: { type: 'string', displayName: 'Only this committee (optional)' } },
+  importPath: '@/components/events/UpcomingEvents',
 });
 PLASMIC.registerComponent(PageHero, {
   name: 'PageHero', displayName: 'Page title band', description: 'The dark band with a big title at the top of inner pages.',

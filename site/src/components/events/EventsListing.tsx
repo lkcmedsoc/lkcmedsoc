@@ -40,10 +40,10 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const SHORT_M = MONTHS.map((m) => m.slice(0, 3));
 const isoDay = (d: Date) => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
 const addDays = (iso: string, n: number) => isoDay(new Date(new Date(iso + 'T00:00:00Z').getTime() + n * 864e5));
-const todayIso = () => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`; };
+export const todayIso = () => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`; };
 /** The Monday of the week that holds a date. */
 const mondayOf = (iso: string) => addDays(iso, -((new Date(iso + 'T00:00:00Z').getUTCDay() + 6) % 7));
-const dayLabel = (iso: string, today: string) => {
+export const dayLabel = (iso: string, today: string) => {
   const d = new Date(iso + 'T00:00:00Z');
   const base = `${WEEKDAY[d.getUTCDay()]} ${d.getUTCDate()} ${SHORT_M[d.getUTCMonth()]}`;
   return iso === today ? `Today, ${base}` : iso === addDays(today, 1) ? `Tomorrow, ${base}` : base;
@@ -258,7 +258,7 @@ const rangeText = (a: string, b: string) => {
 };
 
 /** One line of the agenda: when, what, where and who, with a small photo. The day it falls on is the heading above it. */
-function AgendaRow({ event: e }: { event: HubEvent }) {
+export function AgendaRow({ event: e }: { event: HubEvent }) {
   const time = e.startTime ? (e.endTime ? `${e.startTime} to ${e.endTime}` : e.startTime) : '';
   const started = !!e.startDate && e.startDate.slice(0, 10) < todayIso();
   const untilText = e.lastDate ? (() => { const d = new Date(e.lastDate.slice(0, 10) + 'T00:00:00Z'); return `Until ${d.getUTCDate()} ${SHORT_M[d.getUTCMonth()]}`; })() : '';
