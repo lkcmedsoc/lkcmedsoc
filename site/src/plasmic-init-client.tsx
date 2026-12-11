@@ -14,6 +14,8 @@ import NewsHub from '@/components/hubs/NewsHub';
 import PostPageHub from '@/components/hubs/PostPageHub';
 import PostBody from '@/components/hubs/PostBody';
 import UpcomingEventCards from '@/components/events/UpcomingEventCards';
+import HeroSpotlight from '@/components/blocks/HeroSpotlight';
+import HouseStrip from '@/components/blocks/HouseStrip';
 import HeroPhotoFan from '@/components/blocks/HeroPhotoFan';
 import UpcomingEvents from '@/components/events/UpcomingEvents';
 import EventPageHub from '@/components/hubs/EventPageHub';
@@ -308,6 +310,21 @@ PLASMIC.registerComponent(HeroPhotoFan, {
   name: 'HeroPhotoFan', displayName: 'Hero photo fan (Gazette photos)',
   description: 'A fan of five photo cards from the latest Gazette stories, for the home hero. Fans open once on load; straighten and rise on hover; a swipe row on phones. Loads its own stories; broken photos drop out.',
   props: {}, importPath: '@/components/blocks/HeroPhotoFan',
+});
+PLASMIC.registerComponent(HeroSpotlight, {
+  name: 'HeroSpotlight', displayName: 'Hero spotlight (latest news photo)',
+  description: 'The home hero: a full-width photo from the latest news, slowly changing, with your own headline and buttons on top (put them in the slot) and a small "Latest news" card for the story shown. Loads its own stories.',
+  props: {
+    children: { type: 'slot', defaultValue: { type: 'text', value: 'Put the headline, intro and buttons here.' } },
+    seconds: { type: 'number', defaultValue: 8, displayName: 'Seconds per photo' },
+    label: { type: 'string', defaultValue: 'Latest news', displayName: 'Card label' },
+  },
+  importPath: '@/components/blocks/HeroSpotlight',
+});
+PLASMIC.registerComponent(HouseStrip, {
+  name: 'HouseStrip', displayName: 'House panels (hover to open)',
+  description: 'Every house as a tall photo panel with its colour along the bottom. Hover one to open it. A swipeable row on phones. Loads the houses itself.',
+  props: {}, importPath: '@/components/blocks/HouseStrip',
 });
 PLASMIC.registerComponent(PageHero, {
   name: 'PageHero', displayName: 'Page title band', description: 'The dark band with a big title at the top of inner pages.',

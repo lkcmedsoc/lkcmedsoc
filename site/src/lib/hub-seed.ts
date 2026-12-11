@@ -26,10 +26,10 @@ function pageParam(designJson: string, name: string): string {
 
 export async function getHubSeed(designJson: string): Promise<HubSeed | null> {
   const uses = (name: string) => designJson.includes(name);
-  const groups = uses('GroupsHub'), events = uses('EventsHub') || uses('EventsListing') || uses('UpcomingEvents'), news = uses('NewsHub') || uses('HeroPhotoFan'), people = uses('PeopleHub');
+  const groups = uses('GroupsHub'), events = uses('EventsHub') || uses('EventsListing') || uses('UpcomingEvents'), news = uses('NewsHub') || uses('HeroPhotoFan') || uses('HeroSpotlight'), people = uses('PeopleHub');
   const groupOne = uses('GroupPageHub'), honourUse = uses('HonourHub'), bodyUse = uses('CommitteePageHub') || uses('HousePageHub') || uses('HousesHub'), cupUse = uses('HousePageHub') || uses('HousesHub');
   const postUse = uses('PostPageHub');
-  if (!groups && !events && !news && !people && !groupOne && !honourUse && !bodyUse && !postUse) return null;
+  if (!groups && !events && !news && !people && !groupOne && !honourUse && !bodyUse && !postUse && !uses('HouseStrip')) return null;
   const [bodies, lead, ev, posts, categories, honour, cups, onePost] = await Promise.all([
     getBodies().catch(() => undefined),
     groups || people || groupOne || bodyUse ? getLeaders().catch(() => undefined) : undefined,
