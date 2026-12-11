@@ -4,7 +4,7 @@
 @font-face { font-family: 'DIN'; src: url('https://brwdgbitxisadwbuwbdi.supabase.co/storage/v1/object/public/fonts/DIN-Medium.woff2') format('woff2'); font-weight: 500; font-display: swap; }
 @font-face { font-family: 'DIN'; src: url('https://brwdgbitxisadwbuwbdi.supabase.co/storage/v1/object/public/fonts/DIN-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
 /* DIN 1451 LT Pro Engschrift: the condensed face used for big headings on the old site */
-@font-face { font-family: 'DIN Engschrift'; src: url('https://brwdgbitxisadwbuwbdi.supabase.co/storage/v1/object/public/fonts/DIN1451-Engschrift-Tight.otf') format('opentype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'DIN Engschrift'; src: url('https://brwdgbitxisadwbuwbdi.supabase.co/storage/v1/object/public/fonts/DIN_1451_LT_Pro_Engschrift_Tight.otf') format('opentype'); font-weight: 400; font-display: swap; }
 
 /* Brand tokens: change colours and fonts here and the whole site follows. */
 @theme {
