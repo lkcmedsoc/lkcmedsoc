@@ -16,7 +16,6 @@
       h('div', { class: 'meta' },
         h('span', { class: 'sub' }, ev.body || ''),
         spotsPill(ev),
-        ev.team_only ? P.pill('Team only') : ev.visibility === 'Members' ? P.pill('Students only') : null,
         ev.my_rsvp ? P.pill('You: ' + ev.my_rsvp.status, ev.my_rsvp.status === 'Going' ? 'dark' : 'warn') : null));
   }
 
@@ -102,7 +101,7 @@
         if (await P.run(async function () { P.must(await P.act.rpc('guest_cancel_rsvp', { aid: ev.id, p_code: guest.code })); }, 'Cancelled')) { P.prefs.del('guest_' + ev.id); again(); }
       });
     } else if (!ev.rsvp_open) {
-      panel = h('div', { class: 'card' }, h('div', null, ev.status === 'Completed' ? 'This event has finished.' : 'RSVP is closed for this event.'));
+      panel = h('div', { class: 'card' }, h('div', null, ev.status === 'Completed' ? 'This event has finished.' : ev.takes_rsvp ? 'RSVP closed.' : 'No sign-up needed.'));
     } else {
       panel = h('div', { class: 'stack' });
       var name = h('input', { id: 'f-name', placeholder: 'Your name', class: 'grow' });
@@ -149,7 +148,7 @@
         h('h1', null, ev.title),
         h('div', null, L.whenText(ev)),
         ev.venue ? h('div', { class: 'muted' }, ev.venue) : null,
-        ev.team_only ? h('div', { style: 'margin-top:8px' }, P.pill('Team only: follow along here')) : ev.visibility === 'Members' ? h('div', { style: 'margin-top:8px' }, P.pill('For Students only')) : null),
+        null),
       (ev.sessions || []).length ? h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Sessions'),
         h('div', { class: 'list' }, ev.sessions.map(function (x) {
           return h('div', { class: 'item' }, h('div', { class: 't' }, x.label || L.whenText(x)), h('div', { class: 's' }, (x.label ? L.whenText(x) : '') + (x.venue ? (x.label ? ' · ' : '') + x.venue : '')));

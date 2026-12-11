@@ -69,7 +69,7 @@ export function useEventsHub({ limit = 0, pageSize = 0, defaultRsvpOnly = false,
   const [state, setState] = useState<{ events: PublicEvent[]; cmap: Record<string, string>; bodies: Body[]; failed: boolean } | null>(() => (hubSeed?.events && hubSeed.bodies ? { events: hubSeed.events, cmap: committeeMap(hubSeed.bodies), bodies: hubSeed.bodies, failed: false } : null));
   const [q, setQ] = useState(''); const [picked, setPicked] = useState<string[]>(() => list(defaultCommittee)); const [month, setMonth] = useState('');
   const [rsvp, setRsvp] = useState(() => !!defaultRsvpOnly); const [open, setOpen] = useState(false);
-  const [signedIn, setSignedIn] = useState(false);
+  const [, setSignedIn] = useState(false);
   // The month view also shows what already happened, so it has its own feed (the list stays upcoming-only).
   const [calRaw, setCalRaw] = useState<PublicEvent[] | null>(null);
   useEffect(() => {
@@ -99,8 +99,8 @@ export function useEventsHub({ limit = 0, pageSize = 0, defaultRsvpOnly = false,
     if (picked.length && !picked.some((p) => p.toLowerCase() === e.committee.toLowerCase() || p.toLowerCase() === e.committeeShort.toLowerCase())) return false;
     if (useMonth && month && e.monthKey !== month) return false;
     if (rsvp && !e.rsvpOpen) return false;
-    // "Ones I can join": team-only things are never joinable; NTU-student ones are, once signed in.
-    if (open && (e.teamOnly || (e.ntuOnly && !signedIn))) return false;
+    // "Events I can join": no sign-up needed, or RSVP is open. A fixed group (RSVP, closed) is not joinable.
+    if (open && (e.teamOnly || (e.takesRsvp && !e.rsvpOpen))) return false;
     return true;
   };
   // The list shows one card for a repeating series (its next date); the month view below keeps every date.

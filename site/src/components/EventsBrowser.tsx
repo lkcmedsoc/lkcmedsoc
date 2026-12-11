@@ -25,7 +25,7 @@ export default function EventsBrowser({ events, committees }: { events: PublicEv
     if (committee && (e.body ? committees[e.body] : '') !== committee) return false;
     if (month && keyOf(e) !== month) return false;
     if (rsvp && !e.rsvp_open) return false;
-    if (open && e.visibility === 'Members') return false;
+    if (open && ((e.takes_rsvp && !e.rsvp_open) || e.team_only)) return false;   // can join: no sign-up needed, or RSVP is open
     return true;
   });
   const groups = new Map<string, PublicEvent[]>();

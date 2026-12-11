@@ -28,9 +28,6 @@
     var id = ctx.id, a = ctx.a;
     var counts = P.must(await P.act.from('attendance_counts').select('*').eq('activity_id', id).maybeSingle()) || {};
     var approved = a.status === 'Approved';
-    // One choice covers two settings: whether it is on the calendar (visibility) and who can join (team_only).
-    var vis = P.select([['Hidden', 'Not on the calendar'], ['Public', 'Listed: anyone can join'], ['Members', 'Listed: Students only'],
-                        ['Team', 'Listed: team only (trips, ward visits; no sign-ups)']], a.visibility !== 'Hidden' && a.team_only ? 'Team' : a.visibility, { id: 'p-vis' });
     var slug = h('input', { id: 'p-slug', placeholder: a.slug ? '' : 'Made when the activity is approved', value: a.slug || '', disabled: !a.slug, class: 'grow', autocapitalize: 'off', spellcheck: 'false' });
     var featuredBox = h('input', { id: 'p-featured', type: 'checkbox', checked: !!a.featured });
     var summary = h('textarea', { id: 'p-summary', placeholder: 'A short blurb for the event page' }, a.public_summary || '');
@@ -66,18 +63,18 @@
       }, 'Picture added. Press Save to keep it.');
       coverFile.value = '';
     });
-    vis.addEventListener('change', function () { if (vis.value !== 'Public') guests.checked = false; if (vis.value === 'Team') rsvp.checked = false; });
     rsvp.addEventListener('change', function () { if (rsvp.checked) takes.checked = true; });
     takes.addEventListener('change', function () { if (!takes.checked) { rsvp.checked = false; guests.checked = false; } });
-    guests.addEventListener('change', function () { if (guests.checked) { vis.value = 'Public'; rsvp.checked = true; } });
-    var link = a.visibility !== 'Hidden' ? P.eventUrl(id) : null;
+    guests.addEventListener('change', function () { if (guests.checked) { takes.checked = true; rsvp.checked = true; } });
+    var onCalendar = a.status === 'Approved' || a.status === 'Completed';   // Confirmed and Done events are on the public calendar
+    var link = onCalendar ? P.eventUrl(id) : null;
     return h('div', { class: 'stack' },
       h('div', { class: 'cols' },
         h('div', { class: 'stat' }, h('b', null, counts.going || 0), h('span', null, 'going')),
         h('div', { class: 'stat' }, h('b', null, counts.waitlist || 0), h('span', null, 'on the waitlist')),
         h('div', { class: 'stat' }, h('b', null, counts.came || 0), h('span', null, 'came'))),
       approved || a.rsvp_open ? null : h('p', { class: 'pill warn' }, 'RSVP can open once the activity is approved. You can prepare the page now.'),
-      P.field('Calendar and who can join', vis, 'Everything listed appears on the website calendar for everyone. This says who can sign up and turn up.'),
+      h('p', { class: onCalendar ? 'pill ok' : 'pill warn' }, onCalendar ? 'This event is on the public calendar (Confirmed and Done events are).' : 'Planned events stay inside Activities. Set the date to Confirmed to put it on the public calendar.'),
       P.field('Web address', h('div', { class: 'row' }, h('span', { class: 'muted' }, 'lkcmedsoc.com/events/'), slug),
         a.slug ? 'Made from the title when the activity was approved. Lower-case letters, numbers and dashes. Change it before you share the link: links already shared stop working if you change it later.' : 'A short address is made from the title when the activity is approved.'),
       P.field('Blurb', summary),
@@ -87,12 +84,13 @@
       h('div', { class: 'row' }, P.field('Starts at', st), P.field('Ends at', en)),
       h('div', { class: 'row' }, P.field('Places (empty for no limit)', cap), P.field('RSVP closes (empty: end of the event day)', dl)),
       P.exco ? h('label', { class: 'chk' }, featuredBox, 'Feature on the events page (ExCo only). Shows in the top slides, unless its RSVP is closed.') : null,
-      h('label', { class: 'chk' }, takes, 'This event takes RSVPs (the website says "RSVP closed" until you open it)'),
+      h('label', { class: 'chk' }, takes, 'People RSVP for this event (untick for "No sign-up needed"). The page says "RSVP closed" until you open it, after the deadline or when full.'),
       h('label', { class: 'chk' }, rsvp, 'RSVP is open'),
-      h('label', { class: 'chk' }, guests, 'Let external guests register (people without an NTU sign-in). Needs a public page.'),
+      h('label', { class: 'chk' }, guests, 'Allow guests from outside NTU (people without an NTU sign-in). Without this, only signed-in NTU students can RSVP.'),
       h('div', { class: 'sticky' }, h('button', { class: 'btn', id: 'p-save', onclick: async function () {
-        var s = { featured: P.exco ? featuredBox.checked : undefined, takes_rsvp: takes.checked || rsvp.checked, slug: a.slug ? slug.value : undefined, visibility: vis.value === 'Team' ? 'Public' : vis.value, team_only: vis.value === 'Team', public_summary: summary.value, start_time: st.value, end_time: en.value,
+        var s = { featured: P.exco ? featuredBox.checked : undefined, takes_rsvp: takes.checked || rsvp.checked, slug: a.slug ? slug.value : undefined, public_summary: summary.value, start_time: st.value, end_time: en.value,
                   rsvp_capacity: cap.value, rsvp_deadline: L.fromSgLocalInput(dl.value), rsvp_open: rsvp.checked, guest_rsvp_open: guests.checked, photos_url: photos.value, cover_url: coverNow };
+        if (guests.checked && 'visibility' in a && a.visibility !== 'Public') s.visibility = 'Public';   // the old rule: guests need a public page
         if (await P.run(async function () { P.must(await P.act.rpc('set_event_page', { aid: id, s: s })); }, 'Saved')) {
           // tidy up: delete pictures that are no longer the cover (replaced ones, removed ones, and the old cover)
           var keep = coverPath(coverNow), drop = uploaded.concat([coverPath(coverWas)]).filter(function (x, i, all) { return x && x !== keep && all.indexOf(x) === i; });

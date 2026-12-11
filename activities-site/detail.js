@@ -45,8 +45,13 @@
 
     // facts
     parts.push(h('div', { class: 'card' }, h('dl', { class: 'kv' },
-      h('dt', null, 'When'), h('dd', null, L.whenText(a)),
+      h('dt', null, 'When'), h('dd', null, a.start_date ? L.whenText(a) : (a.when_text || L.whenText(a))),
       h('dt', null, 'Venue'), h('dd', null, a.venue || '\u2013'),
+      h('dt', null, 'Participants'), h('dd', null, (a.expected_pax === null || a.expected_pax === undefined ? '\u2013' : '~' + a.expected_pax) + (a.guests_text ? ' \u00b7 Guests: ' + a.guests_text : '')),
+      h('dt', null, 'Submitted to'), h('dd', null, a.sao_type || '\u2013'),
+      h('dt', null, 'TriMedSoc'), h('dd', null, a.trimedsoc ? 'Category ' + a.trimedsoc : '\u2013'),
+      h('dt', null, 'How people join'), h('dd', null, a.rsvp_open ? 'RSVP (open)' : a.takes_rsvp ? 'RSVP (closed)' : 'No RSVP'),
+      a.remarks ? h('dt', null, 'Remarks') : null, a.remarks ? h('dd', null, a.remarks) : null,
       h('dt', null, 'Drive folder'), h('dd', null, a.drive_folder_url ? h('a', { href: a.drive_folder_url, target: '_blank', rel: 'noopener' }, 'Open') : 'Not set up yet (see Paperwork)')),
       a.description ? h('p', { style: 'white-space:pre-wrap' }, a.description) : null));
 
@@ -74,11 +79,14 @@
 
     // edit
     var termYears = (P.exco || (P.me && P.me.is_admin)) ? await P.years() : null;   // only ExCo can move an activity to another term
+    var was = {};
+    P.must(await P.act.from('budget').select('category,planned').eq('activity_id', id).in('category', ['SAO Grant', 'Subscription Fees', 'MedSoc Fund', 'SAG'])).forEach(function (r) { was[r.category] = Number(r.planned) || 0; });
     parts.push(h('details', { class: 'card', id: 'edit-box' }, h('summary', null, 'Edit details'),
-      P.activityForm(a, { ays: termYears, ayHint: 'Moves the activity and its write-ups to another term. Budgets stay with the activity.', saveLabel: 'Save changes', save: async function (v) {
+      P.activityForm(a, { activityId: id, funding: was, ays: termYears, ayHint: 'Moves the activity and its write-ups to another term. Budgets stay with the activity.', saveLabel: 'Save changes', save: async function (v, extra) {
         var r = await P.run(async function () {
           var rows = P.must(await P.act.from('activities').update(v).eq('id', id).select('id'));
           if (!rows.length) throw new Error((window.LKCAccess ? window.LKCAccess.add("You don't have permission for that, or it is locked at this stage.") : "You don't have permission for that, or it is locked at this stage."));
+          await P.afterActivitySave(id, a, extra, was);
         }, 'Saved');
         if (r) { await P.driveSync(id, { quiet: true }); ctx.reload(); }   // a new title carries over to Drive
       } })));

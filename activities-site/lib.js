@@ -44,6 +44,25 @@
     var d = new Date((now ? now.getTime() : Date.now()) + 8 * 3600 * 1000);
     return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate());
   }
+  // The three "To be submitted to" routes, each with its notice period before the event.
+  var ROUTES = [
+    { value: 'SLS only', label: 'SLS only', notice: '6 weeks\u2019 notice', days: 42 },
+    { value: 'SLS and SAO', label: 'SLS and SAO', notice: '1.5 months\u2019 notice', days: 45 },
+    { value: 'SLS and SAO, full proposal', label: 'SLS and SAO, full proposal', notice: '3 months\u2019 notice', months: 3 }
+  ];
+  // When the proposal is due: the notice period before the start date. The committee head's own deadline is 2 weeks earlier.
+  // Returns { sls, head } as YYYY-MM-DD, or null when there is no start date or no route.
+  function proposalDeadline(start, route) {
+    var r = ROUTES.filter(function (x) { return x.value === route; })[0], p = ymd(start);
+    if (!r || !p) return null;
+    var due;
+    if (r.months) {
+      var d = new Date(Date.UTC(p[0], p[1] - 1 - r.months, 1));
+      var last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();   // 31 May minus 3 months is 28 Feb, not 3 Mar
+      due = d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(Math.min(p[2], last));
+    } else due = addDays(start, -r.days);
+    return { sls: due, head: addDays(due, -14) };
+  }
   function daysBetween(a, b) {
     var x = ymd(a), y = ymd(b); if (!x || !y) return 0;
     return Math.round((Date.UTC(y[0], y[1] - 1, y[2]) - Date.UTC(x[0], x[1] - 1, x[2])) / 86400000);
@@ -331,7 +350,7 @@
       (opts.label || 'QR code') + '"><rect width="' + tot + '" height="' + tot + '" fill="#fff"/><path d="' + d.join('') + '" fill="#000"/></svg>';
   }
 
-  var api = { ymd: ymd, addDays: addDays, fmtDate: fmtDate, fmtTime: fmtTime, whenText: whenText, sgToday: sgToday,
+  var api = { ROUTES: ROUTES, proposalDeadline: proposalDeadline, ymd: ymd, addDays: addDays, fmtDate: fmtDate, fmtTime: fmtTime, whenText: whenText, sgToday: sgToday,
               daysBetween: daysBetween, toSgLocalInput: toSgLocalInput, fromSgLocalInput: fromSgLocalInput, money: money, eventICS: eventICS, googleCalUrl: googleCalUrl, eventSpan: eventSpan,
               csv: csv, parseHash: parseHash, isUuid: isUuid, qrMatrix: qrMatrix, qrSvg: qrSvg };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
