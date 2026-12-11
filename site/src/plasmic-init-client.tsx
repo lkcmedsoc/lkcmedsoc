@@ -14,6 +14,7 @@ import NewsHub from '@/components/hubs/NewsHub';
 import PostPageHub from '@/components/hubs/PostPageHub';
 import PostBody from '@/components/hubs/PostBody';
 import UpcomingEventCards from '@/components/events/UpcomingEventCards';
+import RollingNumber from '@/components/blocks/RollingNumber';
 import HeroSpotlight from '@/components/blocks/HeroSpotlight';
 import HouseStrip from '@/components/blocks/HouseStrip';
 import HeroPhotoFan from '@/components/blocks/HeroPhotoFan';
@@ -325,6 +326,12 @@ PLASMIC.registerComponent(HouseStrip, {
   name: 'HouseStrip', displayName: 'House panels (hover to open)',
   description: 'Every house as a tall photo panel with its colour along the bottom. Hover one to open it. A swipeable row on phones. Loads the houses itself.',
   props: {}, importPath: '@/components/blocks/HouseStrip',
+});
+PLASMIC.registerComponent(RollingNumber, {
+  name: 'RollingNumber', displayName: 'Rolling number (odometer)',
+  description: 'A number whose digits roll into place when it scrolls into view. "800+" rolls to 800 and keeps the +. Takes its size from the text style you give it.',
+  props: { value: { type: 'string', defaultValue: '800+', displayName: 'Number' } },
+  importPath: '@/components/blocks/RollingNumber',
 });
 PLASMIC.registerComponent(PageHero, {
   name: 'PageHero', displayName: 'Page title band', description: 'The dark band with a big title at the top of inner pages.',
