@@ -46,6 +46,8 @@ export default function HeroSpotlight({ children, className = '', seconds = 8, l
       ))}
       <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-r from-[#2a0628]/95 via-[#2a0628]/70 to-[#2a0628]/20" />
       <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-[#1d0f1b]/90 via-transparent to-transparent" />
+      {/* the foot of the photo melts into the plum band that follows (the stats band: #2a0628) */}
+      <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-56" style={{ background: 'linear-gradient(to bottom, rgba(42,6,40,0), #2a0628)' }} />
       <div className="mx-auto flex min-h-[34rem] max-w-6xl flex-col justify-between gap-12 px-4 pb-8">
         <div className="max-w-3xl">{children}</div>
         {story ? (
