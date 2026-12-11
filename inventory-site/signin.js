@@ -18,6 +18,12 @@
 // It goes through Supabase's Google sign-in, so the session is the same shared one as an email sign-in. Google's page cannot open inside
 // a frame, so the whole window goes to Google; Google sends it back to the app it came from (inside the website header's frame, that
 // is the app around the frame). Who may sign in is decided by the sign-up list in the database (records.email_allowed).
+//
+// Google Identity Services first: on the page itself the official Google button is shown, and its ID token goes to Supabase with
+// sb.auth.signInWithIdToken (no redirect, and Google's own screen names lkcmedsoc.com instead of the supabase.co address).
+// Google only works for addresses listed as Authorised JavaScript origins on the client (see SIGN-IN.md). If Google's script does not
+// load, is blocked, or the button does not appear (an address not listed yet, e.g. localhost), the redirect button above is used
+// instead, so signing in never breaks. A small "Google not working?" link always offers the redirect too. Inside a frame, redirect only.
 (function () {
   'use strict';
   var FONT = 'https://brwdgbitxisadwbuwbdi.supabase.co/storage/v1/object/public/fonts/';
@@ -104,6 +110,66 @@
       } catch (e) { /* no referrer */ }
     }
     return o.redirect && !/\/sign-in$/.test(o.redirect) ? o.redirect : location.href.split('#')[0];
+  }
+  // ---- Google Identity Services (the on-page Google button) ----
+  var GIS_CLIENT_ID = '670485583889-faa0hdrce3f9no59kivehagq4tvs8she.apps.googleusercontent.com';
+  var gisLoading = null;
+  function loadGis() {
+    if (window.google && window.google.accounts && window.google.accounts.id) return Promise.resolve();
+    if (!gisLoading) gisLoading = new Promise(function (resolve, reject) {
+      var s = document.createElement('script'), t = setTimeout(function () { gisLoading = null; reject(new Error('Google script timed out')); }, 6000);
+      s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+      s.onload = function () { clearTimeout(t); window.google && window.google.accounts && window.google.accounts.id ? resolve() : (gisLoading = null, reject(new Error('Google script unusable'))); };
+      s.onerror = function () { clearTimeout(t); gisLoading = null; reject(new Error('Google script blocked')); };
+      document.head.appendChild(s);
+    });
+    return gisLoading;
+  }
+  function randomHex(n) { var a = new Uint8Array(n); crypto.getRandomValues(a); return Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
+  function sha256hex(str) {
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)).then(function (buf) {
+      return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+    });
+  }
+  // Puts Google's own button in `holder`. Resolves true once the button has really appeared, false if anything failed (the caller then keeps the redirect button).
+  function gisButton(o, holder, onDone, onError) {
+    if (window.self !== window.top || !window.crypto || !crypto.subtle || !window.TextEncoder) return Promise.resolve(false);
+    var raw = randomHex(16);
+    // Google's own check of this page's address for our client: 403 when the address is not an Authorised JavaScript origin (its button would
+    // still draw, then fail when clicked). Asked first, so those pages quietly keep the redirect button.
+    var allowed = typeof fetch === 'function'
+      ? fetch('https://accounts.google.com/gsi/status?client_id=' + encodeURIComponent(GIS_CLIENT_ID), { credentials: 'omit' }).then(function (res) { if (res.status === 403) throw new Error('origin not allowed'); })
+      : Promise.resolve();
+    return Promise.all([allowed, loadGis(), sha256hex(raw)]).then(function (r) {
+      var g = window.google.accounts.id;
+      g.initialize({
+        client_id: GIS_CLIENT_ID, nonce: r[2], ux_mode: 'popup', use_fedcm_for_button: true, auto_select: false, cancel_on_tap_outside: true,
+        callback: function (resp) {
+          if (!resp || !resp.credential) return;
+          o.sb.auth.signInWithIdToken({ provider: 'google', token: resp.credential, nonce: raw }).then(function (res) {
+            if (res.error) return onError(res.error);
+            onDone();
+          }, onError);
+        }
+      });
+      holder.replaceChildren();
+      g.renderButton(holder, { type: 'standard', theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', logo_alignment: 'left', width: Math.max(200, Math.min(400, holder.parentNode.clientWidth || 352)) });
+      // Google gives no error when an address is not allowed: its button simply does not draw. So wait for a real iframe of button height.
+      return new Promise(function (resolve) {
+        var tries = 0, t = setInterval(function () {
+          var f = holder.querySelector('iframe, div[role=button]');
+          if (f && f.getBoundingClientRect().height >= 30) { clearInterval(t); resolve(true); }
+          else if (++tries > 20) { clearInterval(t); resolve(false); }
+        }, 250);
+      });
+    }).catch(function () { return false; });
+  }
+  // The message for a refusal after Google (a Gmail that is not on the sign-up list), same wording as the redirect route.
+  function refusal(e) {
+    var d = (e && e.message) || '';
+    return /Database error saving new user|sign-in list/i.test(d)
+      ? "That Google account can't sign in here, because its address isn't registered. Group Gmail accounts are registered by their group; for a personal Gmail, sign in with your NTU email first and add it under My record > Other emails you can sign in with."
+      : 'Google sign-in did not finish: ' + (d || 'please try again');
   }
   function google(o, btn) {
     btn.disabled = true;
@@ -292,7 +358,20 @@
       if (mode === 'signin') {
         var gb = el('button', { type: 'button', 'class': 'lkcsi-btn outline' }); gb.innerHTML = G + '<span>Continue with Google</span>';
         gb.addEventListener('click', function () { google(o, gb); });
-        alt = [el('div', { 'class': 'lkcsi-sep', text: 'or' }), gb, el('p', { 'class': 'lkcsi-hint', text: 'For Gmail accounts: a group’s Gmail, or a personal Gmail you added to your record.' })];
+        // Google's own button goes in `gholder`; it replaces the redirect button `gb` only once it has really appeared.
+        var gholder = el('div', { 'class': 'lkcsi-gis', style: 'display:none;justify-content:center;min-height:40px' });
+        var gbox = el('div', { style: 'display:grid;gap:8px' }, gholder);
+        var gmore = el('p', { 'class': 'lkcsi-hint', style: 'display:none;margin:0' }, link('Google button not working? Continue another way', function () { google(o, gb); }, 'quiet'));
+        alt = [el('div', { 'class': 'lkcsi-sep', text: 'or' }), gb, gbox, gmore, el('p', { 'class': 'lkcsi-hint', text: 'For Gmail accounts: a group’s Gmail, or a personal Gmail you added to your record.' })];
+        setTimeout(function () {
+          if (!gholder.isConnected) return;
+          gholder.style.display = 'flex';   // visible while drawing, so Google measures it; hidden again below if it fails
+          gisButton(o, gholder, done, function (e) { alert(refusal(e)); }).then(function (ok) {
+            if (!gholder.isConnected) return;
+            if (ok) { gb.style.display = 'none'; gmore.style.display = ''; }
+            else { gholder.replaceChildren(); gholder.style.display = 'none'; }
+          });
+        }, 0);
       }
       panel.replaceChildren.apply(panel, [close_, head, form].concat(alt, [foot]).filter(Boolean));
       email.value = keep.email || ''; pw.value = keep.pw || ''; pw2.value = keep.pw2 || '';
