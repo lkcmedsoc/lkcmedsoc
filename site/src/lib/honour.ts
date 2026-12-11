@@ -1,4 +1,4 @@
-import { getExcoTeams, sortLeaders } from './records';
+import { getExcoTeams, getYearPhotos, sortLeaders } from './records';
 import { listPosts } from './posts';
 import { getPageRendered } from './content';
 import { ayNumber, ayToSlug, exco, slugToAy } from './ay';
@@ -6,7 +6,7 @@ import { postDate } from './dates';
 
 /** The honour roll in the shape Studio binds to ($ctx.honourHub). Built on the server (page seed and /api/honour). */
 type Person = { name: string; title: string; initials: string; photo: string; hasPhoto: boolean };
-export type HonourTerm = { ay: string; slug: string; link: string; exco: string; number: number; isCurrent: boolean; president: Person | null; hasPresident: boolean; count: number; countText: string };
+export type HonourTerm = { ay: string; slug: string; link: string; exco: string; number: number; isCurrent: boolean; photo: string; hasPhoto: boolean; president: Person | null; hasPresident: boolean; count: number; countText: string };
 export type HonourPost = { slug: string; title: string; summary: string; category: string; dateText: string; cover: string; hasCover: boolean; link: string };
 export type HonourDetail = HonourTerm & {
   team: Person[]; hasTeam: boolean; writeupHtml: string; hasWriteup: boolean;
@@ -20,13 +20,13 @@ const person = (l: { name: string; title: string; photo?: string | null }): Pers
 
 /** Every term, newest first, and the detail of one term (the newest when no slug is given). */
 export async function getHonour(termSlug = ''): Promise<HonourData> {
-  const teams = await getExcoTeams();
+  const [teams, photos] = await Promise.all([getExcoTeams(), getYearPhotos()]);
   const years = [...teams.keys()].sort().reverse();
   const terms: HonourTerm[] = years.map((ay, i) => {
     const team = sortLeaders(teams.get(ay) ?? []);
     const lead = team.find((l) => /^president/i.test(l.title));
     return {
-      ay, slug: ayToSlug(ay), link: `/about/honour-roll/${ayToSlug(ay)}`, exco: ayNumber(ay) > 0 ? exco(ay) : ay, number: ayNumber(ay), isCurrent: i === 0,
+      ay, slug: ayToSlug(ay), link: `/about/honour-roll/${ayToSlug(ay)}`, exco: ayNumber(ay) > 0 ? exco(ay) : ay, number: ayNumber(ay), isCurrent: i === 0, photo: photos.get(ay) ?? '', hasPhoto: photos.has(ay),
       president: lead ? person(lead) : null, hasPresident: !!lead, count: team.length, countText: `${team.length} member${team.length === 1 ? '' : 's'}`,
     };
   });

@@ -51,6 +51,14 @@ Person: `name, title, photo, hasPhoto, initials, group, groupSlug, link`.
 Committee: `name, short, slug, link, groupCount, head` (a person or null), `people`. Year: `name, reps, streams`.
 Actions: `setSearch(query)`, `clearFilters()`.
 
+## honourHub
+Insert menu: **Honour roll hub (terms and one term)**. Settings: **Term address** (`term`). On `/about/honour-roll/[ay]` bind it to `$ctx.params.ay`; leave it empty on `/about/honour-roll` (the newest term fills `term`, handy for a header).
+Fields: `terms` (every ExCo term, newest first), `termCount`, `term` (one term in full, or null), `hasTerm`, `notFound`.
+Term (each of `terms`, and `term`): `ay, slug, link, exco` ("13th ExCo"), `number, isCurrent, photo, hasPhoto, president` (a person or null), `hasPresident, count, countText`.
+`photo` is that year's MedSoc photo (the header), uploaded by ExCo on the Years tab of the records app; empty until one is uploaded, so show it only when `hasPhoto`.
+`term` also has: `team` (people), `hasTeam, writeupHtml, hasWriteup, posts` (`slug, title, summary, category, dateText, cover, hasCover, link`), `hasPosts, postCount, postsLink, prev, next` (`ay, exco, link`, or null).
+Person: `name, title, initials, photo, hasPhoto`. Piece: **Honour roll: term write-up** (the styled write-up).
+
 ## policyHub
 Settings: none. Drawn on the contents page at `/policy`.
 Fields: `tiers` (always four: Constitution, Bylaws, Guides, NTU and School rules; repeat it, then repeat its `items`), `items` (every document, flat), `totalCount`, `anyDraft`, `activeSearch`, `isSearching`, `results`, `hasResults`, `resultsText`, `changelogLink`.

@@ -11,6 +11,33 @@
         ],
         "createdAt": "2026-11-13T05:15:05.484Z",
         "reason": "Claude decided, not user-confirmed: the flagged div is the sample table's border wrapper; its cells carry their own 8px 10px padding, so the text is not flush against the border"
+      },
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          "site/plasmic-kit/honour-term-basic.html"
+        ],
+        "createdAt": "2026-12-11T06:30:45.379Z",
+        "reason": "PRODUCT.md/DESIGN.md brand commitment: purple identity (plum #1d0f1b/#4d0a49) is the society's brand"
+      },
+      {
+        "rule": "hero-eyebrow-chip",
+        "value": "*",
+        "files": [
+          "site/plasmic-kit/honour-roll-basic.html"
+        ],
+        "createdAt": "2026-12-11T06:30:45.396Z",
+        "reason": "agent judgment: the line above the h1 is the '<- About/Honour roll' back link, a breadcrumb, not an eyebrow"
+      },
+      {
+        "rule": "hero-eyebrow-chip",
+        "value": "*",
+        "files": [
+          "site/plasmic-kit/honour-term-basic.html"
+        ],
+        "createdAt": "2026-12-11T06:30:45.414Z",
+        "reason": "agent judgment: the line above the h1 is the '<- About/Honour roll' back link, a breadcrumb, not an eyebrow"
       }
     ]
   }

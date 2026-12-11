@@ -759,14 +759,61 @@
     if (cardMatric) { q.value = cardMatric; card(cardMatric); cardMatric = ''; } else q.focus();
   }
 
+  // ---------- year photo (the honour-roll header for that year; sql/year_photos.sql) ----------
+  var YEAR_BUCKET = 'honour-photos';
+  // Shrink to at most 2400 px on the long side and save as WebP; no crop, since the website decides how the header is framed.
+  function shrinkPhoto(file) {
+    return createImageBitmap(file).then(function (bmp) {
+      var k = Math.min(1, 2400 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+      c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+      return new Promise(function (resolve, reject) { c.toBlob(function (b) { b ? resolve(b) : reject(new Error('Could not prepare the photo.')); }, 'image/webp', 0.86); });
+    });
+  }
+  function yearPhotoCell(y, refresh) {
+    var file = h('input', { type: 'file', accept: 'image/*', hidden: true });
+    var busy = h('span', { class: 'muted' });
+    var slug = y.ay.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    var oldPath = function () { var i = y.photo_url ? y.photo_url.indexOf('/' + YEAR_BUCKET + '/') : -1; return i < 0 ? null : y.photo_url.slice(i + YEAR_BUCKET.length + 2); };
+    file.addEventListener('change', async function () {
+      var f = file.files[0]; file.value = ''; if (!f) return;
+      if (!/^image\//.test(f.type)) { toast('Please choose an image file', true); return; }
+      busy.textContent = 'Uploading…';
+      var ok = await run(async function () {
+        var blob = await shrinkPhoto(f);
+        var path = slug + '/' + Date.now().toString(36) + '.webp';
+        var up = await sb.storage.from(YEAR_BUCKET).upload(path, blob, { contentType: 'image/webp', cacheControl: '31536000' });
+        if (up.error) throw up.error;
+        must(await sb.from('academic_years').update({ photo_url: sb.storage.from(YEAR_BUCKET).getPublicUrl(path).data.publicUrl }).eq('ay', y.ay));
+        var old = oldPath(); if (old) await sb.storage.from(YEAR_BUCKET).remove([old]);
+        return true;
+      }, 'Photo saved. The website shows it within 5 minutes.');
+      busy.textContent = '';
+      if (ok !== undefined) refresh();
+    });
+    var thumb = y.photo_url ? h('a', { href: y.photo_url, target: '_blank', rel: 'noopener', class: 'yearthumb' }, h('img', { src: y.photo_url, alt: y.ay + ' photo' })) : h('span', { class: 'muted' }, 'None');
+    var rm = y.photo_url ? h('button', { class: 'ghost', type: 'button', onclick: async function () {
+      if (!confirm('Remove the ' + y.ay + ' photo? It will disappear from the honour roll.')) return;
+      var ok = await run(async function () {
+        must(await sb.from('academic_years').update({ photo_url: null }).eq('ay', y.ay));
+        var old = oldPath(); if (old) await sb.storage.from(YEAR_BUCKET).remove([old]);
+        return true;
+      }, 'Photo removed');
+      if (ok !== undefined) refresh();
+    } }, 'Remove') : null;
+    return h('div', { class: 'row yearphoto' }, thumb,
+      h('button', { class: 'ghost', type: 'button', onclick: function () { file.click(); } }, y.photo_url ? 'Replace' : 'Upload'), rm, busy, file);
+  }
+
   async function adminYears(el) {
     var years = await run(async function () { return must(await sb.from('academic_years').select('*').order('ay', { ascending: false })); });
     if (!years) return;
     var ay = h('input', { placeholder: 'AY27/28' }), sync = h('div');
     el.replaceChildren(
       h('p', { class: 'muted' }, 'Leaders can edit rosters in open years; ExCo and admins can edit any year. Two years can be open together: add the next year as soon as a group elects, so incoming teams can be entered, and finish the old year at your own handover. People who lead a body in an open year can edit it, so finishing a year also ends the old leaders\' access.'),
-      table(['Year', 'Status', ''], years.map(function (y) {
-        return [y.ay, h('span', { class: 'pill ' + (y.is_open ? 'ok' : '') }, y.is_open ? 'Open' : 'Finished'),
+      h('p', { class: 'muted' }, 'The photo is that year\'s MedSoc photo: it heads the year\'s page on the website\'s honour roll. A wide group photo works best.'),
+      table(['Year', 'Status', 'Photo', ''], years.map(function (y) {
+        return [y.ay, h('span', { class: 'pill ' + (y.is_open ? 'ok' : '') }, y.is_open ? 'Open' : 'Finished'), yearPhotoCell(y, function () { adminYears(el); }),
           h('button', { class: y.is_open ? 'danger' : 'ghost', onclick: async function () {
             if (y.is_open && !confirm('Finish ' + y.ay + '?\n\nLeaders who only lead in ' + y.ay + ' can no longer edit it, and their access to their bodies ends unless they also lead in another open year. ExCo and admins can still edit it.')) return;
             await run(async function () { must(await sb.from('academic_years').update({ is_open: !y.is_open }).eq('ay', y.ay)); });

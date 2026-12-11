@@ -389,3 +389,5 @@ input.ac-code::placeholder { letter-spacing: .15em; color: var(--p300); }
 .me-sec > h3 { font-size: 21px; line-height: 1.2; font-weight: 700; color: var(--p900); letter-spacing: -.01em; margin: 0 0 16px; }
 .me-sec .ac-id strong { font-size: 15px; font-weight: 600; color: var(--ink); }
 #accounts h4.ac-sub { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 18px 0 0; padding-top: 18px; }
+.yearphoto { gap: 8px; align-items: center; flex-wrap: nowrap; }
+.yearthumb img { display: block; width: 96px; height: 54px; object-fit: cover; border-radius: 6px; border: 1px solid var(--p300); }

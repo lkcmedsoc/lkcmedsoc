@@ -91,3 +91,10 @@ export async function getExcoTeams(): Promise<Map<string, Leader[]>> {
   });
   return out;
 }
+
+/** Each academic year's MedSoc photo (the honour-roll header), keyed by year. Set on the Years tab of the records app; empty until sql/year_photos.sql has run. */
+export async function getYearPhotos(): Promise<Map<string, string>> {
+  const { data, error } = await serverClient(300).schema('records').from('public_years').select('ay, photo_url');
+  if (error) return new Map();
+  return new Map((data as any[]).filter((r) => clean(r.photo_url)).map((r) => [String(r.ay), String(r.photo_url)]));
+}

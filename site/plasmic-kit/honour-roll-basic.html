@@ -1,0 +1,75 @@
+<div style="display:flex; flex-direction:column; align-items:center; width:100%; background-color:#f5eff5; color:#2a0f28; font-family:'DIN', Arial, sans-serif; box-sizing:border-box;">
+
+  <!-- HERO. Wrap the whole page in the Honour roll hub (leave Term address empty). Bind the background photo's Image to $ctx.honourHub.term.photo (the newest year's photo); visible when $ctx.honourHub.term.hasPhoto. -->
+  <div style="display:flex; flex-direction:column; align-items:center; width:100%; background-color:#1d0f1b; color:#ffffff; position:relative; overflow:hidden; padding:136px 0 0; box-sizing:border-box;">
+    <img src="https://placehold.co/1600x700/4d0a49/d3a6cf?text=Newest+year+photo" alt="" style="position:absolute; top:0; left:0; width:100%; height:100%; object-fit:cover; opacity:0.22; pointer-events:none;" />
+    <div style="display:flex; flex-direction:column; width:100%; max-width:1152px; margin:0 auto; padding:0 16px 52px; row-gap:16px; position:relative; box-sizing:border-box;">
+      <a href="/about" style="text-decoration:none; font-size:14px; font-weight:700; color:#d3a6cf;">&#8592; About</a>
+      <h1 style="margin:0; font-family:'DIN Engschrift', 'Arial Narrow', sans-serif; font-size:96px; font-weight:400; line-height:0.88; letter-spacing:0.01em; text-transform:uppercase; color:#ffffff;">Honour roll</h1>
+      <p style="margin:0; max-width:620px; font-size:18px; line-height:1.55; color:#ebe1fa;">Every Executive Committee of the Students&#8217; Medical Society, newest first. Open a year to see the team, their photo and the news from that year.</p>
+    </div>
+    <img src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 36' preserveAspectRatio='none'%3E%3Cpolygon points='0,36 1440,0 1440,36' fill='%23f5eff5'/%3E%3C/svg%3E" alt="" style="width:100%; height:36px; object-fit:fill; position:relative;" />
+  </div>
+
+  <!-- YEAR CARDS. Repeat ONE card over $ctx.honourHub.terms (delete the other two after pasting). Link = currentItem.link. -->
+  <div style="display:flex; flex-direction:column; row-gap:24px; width:100%; max-width:1152px; margin:0 auto; padding:32px 16px 96px; box-sizing:border-box;">
+    <div style="display:flex; flex-direction:row; flex-wrap:wrap; column-gap:24px; row-gap:24px;">
+
+      <a href="/about/honour-roll/ay26-27" style="text-decoration:none; color:inherit; display:flex; flex-direction:column; row-gap:14px; flex:1 1 300px; width:100%; max-width:368px; min-width:0; background-color:#ffffff; border-radius:12px; padding:12px; box-sizing:border-box;">
+        <!-- Photo box. The plum panel with the number always sits underneath; the photo covers it when there is one (photo visible when currentItem.hasPhoto). -->
+        <div style="position:relative; width:100%; height:210px; border-radius:8px; overflow:hidden; background-color:#4d0a49;">
+          <div style="position:absolute; top:0; left:0; width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+            <span style="font-family:'DIN Engschrift', 'Arial Narrow', sans-serif; font-size:120px; line-height:0.9; color:#d3a6cf;">[BIND: currentItem.number]</span>
+          </div>
+          <img src="https://placehold.co/736x420/ebe1fa/4d0a49?text=Year+photo" alt="" style="position:absolute; top:0; left:0; width:100%; height:100%; object-fit:cover;" />
+        </div>
+        <div style="display:flex; flex-direction:column; row-gap:6px; padding:0 4px 4px;">
+          <div style="display:flex; flex-direction:row; align-items:center; justify-content:space-between; column-gap:12px;">
+            <span style="font-family:'DIN Engschrift', 'Arial Narrow', sans-serif; font-size:36px; line-height:0.92; letter-spacing:0.01em; text-transform:uppercase; color:#4d0a49;">[BIND: currentItem.exco]</span>
+            <!-- Visible when currentItem.isCurrent -->
+            <span style="font-size:12px; font-weight:700; color:#4d0a49; background-color:#ff9fe6; padding:5px 12px; border-radius:999px;">Current</span>
+          </div>
+          <span style="font-size:14px; color:#6a5a69;">[BIND: currentItem.ay] &#183; [BIND: currentItem.countText]</span>
+          <div style="display:flex; flex-direction:row; align-items:center; justify-content:space-between; column-gap:12px; padding-top:10px; border-top:1px solid #ddd2dc; margin-top:6px;">
+            <span style="font-size:15px; color:#2a0f28;">President <strong>[BIND: currentItem.president.name]</strong></span>
+            <span style="font-size:18px; font-weight:700; color:#8e2a88;">&#8594;</span>
+          </div>
+        </div>
+      </a>
+
+      <a href="/about/honour-roll/ay25-26" style="text-decoration:none; color:inherit; display:flex; flex-direction:column; row-gap:14px; flex:1 1 300px; width:100%; max-width:368px; min-width:0; background-color:#ffffff; border-radius:12px; padding:12px; box-sizing:border-box;">
+        <div style="position:relative; width:100%; height:210px; border-radius:8px; overflow:hidden; background-color:#4d0a49;">
+          <div style="position:absolute; top:0; left:0; width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+            <span style="font-family:'DIN Engschrift', 'Arial Narrow', sans-serif; font-size:120px; line-height:0.9; color:#d3a6cf;">13</span>
+          </div>
+        </div>
+        <div style="display:flex; flex-direction:column; row-gap:6px; padding:0 4px 4px;">
+          <span style="font-family:'DIN Engschrift', 'Arial Narrow', sans-serif; font-size:36px; line-height:0.92; letter-spacing:0.01em; text-transform:uppercase; color:#4d0a49;">13th ExCo</span>
+          <span style="font-size:14px; color:#6a5a69;">AY25/26 &#183; 8 members</span>
+          <div style="display:flex; flex-direction:row; align-items:center; justify-content:space-between; column-gap:12px; padding-top:10px; border-top:1px solid #ddd2dc; margin-top:6px;">
+            <span style="font-size:15px; color:#2a0f28;">President <strong>Melissa Hock (He Xinying)</strong></span>
+            <span style="font-size:18px; font-weight:700; color:#8e2a88;">&#8594;</span>
+          </div>
+        </div>
+      </a>
+
+      <a href="/about/honour-roll/ay24-25" style="text-decoration:none; color:inherit; display:flex; flex-direction:column; row-gap:14px; flex:1 1 300px; width:100%; max-width:368px; min-width:0; background-color:#ffffff; border-radius:12px; padding:12px; box-sizing:border-box;">
+        <div style="position:relative; width:100%; height:210px; border-radius:8px; overflow:hidden; background-color:#4d0a49;">
+          <div style="position:absolute; top:0; left:0; width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+            <span style="font-family:'DIN Engschrift', 'Arial Narrow', sans-serif; font-size:120px; line-height:0.9; color:#d3a6cf;">12</span>
+          </div>
+        </div>
+        <div style="display:flex; flex-direction:column; row-gap:6px; padding:0 4px 4px;">
+          <span style="font-family:'DIN Engschrift', 'Arial Narrow', sans-serif; font-size:36px; line-height:0.92; letter-spacing:0.01em; text-transform:uppercase; color:#4d0a49;">12th ExCo</span>
+          <span style="font-size:14px; color:#6a5a69;">AY24/25 &#183; 8 members</span>
+          <div style="display:flex; flex-direction:row; align-items:center; justify-content:space-between; column-gap:12px; padding-top:10px; border-top:1px solid #ddd2dc; margin-top:6px;">
+            <span style="font-size:15px; color:#2a0f28;">President <strong>Keng Xin Yi</strong></span>
+            <span style="font-size:18px; font-weight:700; color:#8e2a88;">&#8594;</span>
+          </div>
+        </div>
+      </a>
+
+    </div>
+    <span style="font-size:13px; color:#6a5a69;">Counted from the 1st ExCo in AY13/14. [BIND: $ctx.honourHub.termCount] years on the roll.</span>
+  </div>
+</div>
