@@ -28,7 +28,7 @@ export default function Footer({ className = '' }: { className?: string }) {
         </div>
       </div>
       <div aria-hidden className="display select-none whitespace-nowrap px-4 text-center text-[19vw] leading-[.8] text-p900/70">{SITE.name}</div>
-      <div className="border-t border-p900 py-4 text-center text-xs text-p300">© {new Date().getFullYear()} {SITE.name}</div>
+      <div className="border-t border-p900 py-4 text-center text-xs text-p300">© {new Date().getFullYear()} {SITE.name} · <Link className="text-p300 hover:text-white" href="/privacy">Privacy</Link> · <Link className="text-p300 hover:text-white" href="/terms">Terms</Link></div>
     </footer>
   );
 }
