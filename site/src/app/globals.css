@@ -272,8 +272,5 @@ body:has(.band-last) footer { margin-top: calc(var(--s) * -1); padding-top: var(
 body:has([data-plasmic-route]) > .site-chrome { display: none; }
 
 
-/* Phones: Plasmic sizes are fixed px, so scale the whole page down together (15%), and keep the pasted hero headline (128px on desktop) inside the screen. */
-@media (max-width: 640px) {
-  body { zoom: 0.85; }
-  .plasmic-page h1 { font-size: 76px !important; }
-}
+/* Phones: the pasted hero headline is 128px on desktop; keep it inside the screen. */
+@media (max-width: 640px) { .plasmic-page h1 { font-size: 64px !important; } }
