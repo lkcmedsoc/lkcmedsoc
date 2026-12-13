@@ -776,6 +776,13 @@ PLASMIC.registerComponent(DisplayText, {
   },
   importPath: '@/components/blocks/DisplayText',
 });
+import SignInForm from '@/app/sign-in/SignInPage';
+PLASMIC.registerComponent(SignInForm, {
+  name: 'SignInForm', displayName: 'Sign-in form',
+  description: 'The email sign-in form with its signed-in state. Put it on a page at /sign-in to design that page.',
+  props: {},
+  importPath: '@/app/sign-in/SignInPage',
+});
 PLASMIC.registerComponent(PillButton, {
   name: 'PillButton', displayName: 'Button (pill)', description: 'A rounded button or link in the brand style.',
   props: {

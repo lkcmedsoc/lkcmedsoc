@@ -1,9 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { plasmicExact, PlasmicView } from '@/lib/plasmic-page';
 
 export const metadata: Metadata = { title: 'Work in progress', robots: { index: false, follow: false } };
 
-export default function WorkInProgress() {
+// A page designed in Plasmic at /work-in-progress replaces the coded one below.
+export default async function WorkInProgress() {
+  const designed = await plasmicExact('/work-in-progress');
+  if (designed) return <PlasmicView data={designed} />;
   return (
     <div className="mx-auto max-w-3xl px-4 py-24 text-center">
       <p className="eyebrow">Coming soon</p>
