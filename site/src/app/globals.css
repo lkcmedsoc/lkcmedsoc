@@ -280,6 +280,7 @@ body:has([data-plasmic-route]) > .site-chrome { display: none; }
    If a card layer is recreated in Studio its class changes; the lasting fix is Max width = none on the Mobile variant of that layer. */
 @media (max-width: 767px) { .ρjQuFy, .ρ_0FNFh, .ρaEgE7, .ρxPoiY, .ρpyFxQ, .ρy7WkC, .ρespTg { max-width: none !important; } }
 
-/* Gazette tab row (Plasmic layer class ρypIsu): hover is calm, the text turns plum. Plasmic's default hover blue and the site-wide "button-like link" lift and shadow are switched off here.
-   The repeated class only raises specificity above the site-wide link effects above. If the row layer is recreated in Studio, give its links the class no-lift and a Hover colour instead. */
-.ρypIsu.ρypIsu.ρypIsu.ρypIsu.ρypIsu > a:hover { translate: none !important; box-shadow: none !important; filter: none !important; color: var(--color-p900) !important; }
+/* Tab rows: hover is calm, the text turns plum. Plasmic's default link-hover blue (a project default style) and the site-wide "button-like link" lift and shadow are switched off here.
+   Rows: Gazette Home (ρypIsu), Gazette Archive (ρb8EZc), Leadership (ρfiNOz). A new tab row only needs the class tab-row in Studio (Settings > HTML attributes > Class Name) on the layer that holds the links.
+   The repeated class only raises specificity above the site-wide link effects above. Not for rows on a dark background: plum would disappear there. */
+:is(.tab-row, .ρypIsu, .ρb8EZc, .ρfiNOz):is(.tab-row, .ρypIsu, .ρb8EZc, .ρfiNOz):is(.tab-row, .ρypIsu, .ρb8EZc, .ρfiNOz):is(.tab-row, .ρypIsu, .ρb8EZc, .ρfiNOz):is(.tab-row, .ρypIsu, .ρb8EZc, .ρfiNOz) > a:hover { translate: none !important; box-shadow: none !important; filter: none !important; color: var(--color-p900) !important; }
