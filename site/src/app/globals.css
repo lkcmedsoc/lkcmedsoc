@@ -291,3 +291,5 @@ body:has([data-plasmic-route]) > .site-chrome { display: none; }
 [data-active="chip"] * { color: #fff !important; }
 [data-active="off"] { background-color: transparent !important; border-bottom-color: transparent !important; color: #6e5a6c !important; }
 [data-active="off"] * { color: #6e5a6c !important; }
+/* Spotlight dots sit on a dark card: the shown slide's dot is pink and a little bigger (the other dots keep their Studio colour). */
+[data-active="dot"] { background-color: #f7a8d8 !important; transform: scale(1.35); }
