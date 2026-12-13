@@ -8,17 +8,29 @@ import { useEffect, useRef, useState } from 'react';
 export function usePaging(total: number, pageSize: number, resetKey: string) {
   const [page, setPage] = useState(1);
   useEffect(() => { setPage(1); }, [resetKey]);
-  // A list that sets `listRef` on its container is brought back into view after the reader changes page, so page 2 starts at its first row instead of wherever the button was.
+  // After the reader changes page, the list is brought back into view so page 2 starts at its first row, not wherever the button was.
+  // A coded list sets `listRef` on its container. A list built in Plasmic cannot, so the container is found from the button that was pressed:
+  // the nearest ancestor holding several links (the cards, and the pager beside them).
   const listRef = useRef<HTMLElement | null>(null);
   const turned = useRef(false);
+  const pressed = useRef<Element | null>(null);
+  useEffect(() => {
+    const note = (e: Event) => { pressed.current = e.target instanceof Element ? e.target : null; };
+    document.addEventListener('pointerdown', note, true);
+    return () => document.removeEventListener('pointerdown', note, true);
+  }, []);
   const turn = (n: number) => { turned.current = true; setPage(n); };
   useEffect(() => {
     if (!turned.current) return;
     turned.current = false;
-    const el = listRef.current;
-    if (!el) return;
+    let el: Element | null = listRef.current;
+    if (!el) {
+      el = pressed.current && document.contains(pressed.current) ? pressed.current : document.activeElement;
+      while (el && el !== document.body && el.querySelectorAll('a[href]').length < 4) el = el.parentElement;
+      if (!el || el === document.body) return;
+    }
     const top = el.getBoundingClientRect().top;
-    if (top < 80 || top > window.innerHeight * 0.6) el.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    if (top < 80 || top > window.innerHeight * 0.6) window.scrollTo({ top: Math.max(0, top + window.scrollY - 96), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }, [page]);
   const size = pageSize > 0 ? Math.floor(pageSize) : 0;
   const pageCount = size ? Math.max(1, Math.ceil(total / size)) : 1;
