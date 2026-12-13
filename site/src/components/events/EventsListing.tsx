@@ -223,12 +223,19 @@ export default function EventsListing({
   );
 }
 
+// On a page whose Events hub holds a lightbox designed in Studio, an event opens there; otherwise the link goes to the coded dialog as before.
+function openInLightbox(e: React.MouseEvent, id: string) {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0 || !document.documentElement.dataset.eventLightbox) return;
+  e.preventDefault();
+  window.dispatchEvent(new CustomEvent('lkc:open-event', { detail: id }));
+}
+
 type Hub = ReturnType<typeof useEventsHub>['hub'];
 type Actions = ReturnType<typeof useEventsHub>['actions'];
 
 function NextUp({ event: e, away, label }: { event: HubEvent; away: string; label: string }) {
   return (
-    <Link href={e.sessionLink} className="no-fx no-lift group grid w-full overflow-clip rounded-2xl bg-p950 text-white outline-offset-4 md:h-[30rem] md:grid-cols-[1.1fr_1fr]">
+    <Link href={e.sessionLink} onClick={(ev) => openInLightbox(ev, e.id)} className="no-fx no-lift group grid w-full overflow-clip rounded-2xl bg-p950 text-white outline-offset-4 md:h-[30rem] md:grid-cols-[1.1fr_1fr]">
       <div className={cn('relative overflow-hidden', e.hasCover ? 'aspect-[16/9] md:aspect-auto' : 'min-h-60 md:min-h-0')} style={{ background: e.color }}>
         {e.hasCover ? (
           <img src={e.cover} alt="" className="absolute inset-0 size-full object-cover transition-transform duration-700 ease-[cubic-bezier(.23,1,.32,1)] group-hover:scale-[1.03]" />
@@ -270,7 +277,7 @@ export function AgendaRow({ event: e }: { event: HubEvent }) {
   const venue = /^(nil|n\/a|na|none|tbc|tba|-|–)$/i.test((e.venue || '').trim()) ? '' : e.venue;
   const status = e.teamOnly ? 'Team only' : e.takesRsvp && (!e.rsvpOpen || e.isFull) ? 'RSVP closed' : e.spotsText;
   return (
-    <Link href={e.sessionLink} className="no-fx group grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-3.5 transition-colors hover:bg-p50 sm:grid-cols-[7.5rem_1fr_auto]">
+    <Link href={e.sessionLink} onClick={(ev) => openInLightbox(ev, e.id)} className="no-fx group grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-3.5 transition-colors hover:bg-p50 sm:grid-cols-[7.5rem_1fr_auto]">
       <p className="col-span-2 text-sm font-bold text-p900 tabular-nums sm:col-span-1">{when || <span className="font-normal text-muted">Time TBC</span>}</p>
       <div className="min-w-0 space-y-1">
         <p className="text-lg leading-snug font-bold text-p900">{e.title}{e.sessionLabel && <span className="font-normal text-p500">{`  ·  ${e.sessionLabel}`}</span>}</p>
@@ -290,7 +297,7 @@ export function AgendaRow({ event: e }: { event: HubEvent }) {
 
 function EventRow({ event: e }: { event: HubEvent }) {
   return (
-    <Link href={e.sessionLink} className="no-fx group grid grid-cols-[4.5rem_1fr] items-stretch gap-4 rounded-xl border border-line bg-white p-3 transition-[border-color,box-shadow] duration-200 hover:border-p300 hover:shadow-[0_10px_24px_-14px_rgb(29_15_27/.35)] sm:grid-cols-[5.5rem_1fr_auto] sm:gap-5 sm:p-4">
+    <Link href={e.sessionLink} onClick={(ev) => openInLightbox(ev, e.id)} className="no-fx group grid grid-cols-[4.5rem_1fr] items-stretch gap-4 rounded-xl border border-line bg-white p-3 transition-[border-color,box-shadow] duration-200 hover:border-p300 hover:shadow-[0_10px_24px_-14px_rgb(29_15_27/.35)] sm:grid-cols-[5.5rem_1fr_auto] sm:gap-5 sm:p-4">
       <div className="flex flex-col items-center justify-center gap-1 rounded-lg py-2.5 text-center" style={{ background: e.tint, color: e.color }}>
         {!e.dayRange && <span className="text-xs font-bold tracking-[.12em] uppercase">{weekday(e.startDate) || 'TBC'}</span>}
         <span className={cn('pt-1 font-display leading-[.8]', e.dayRange ? 'text-4xl' : 'text-5xl')}>{e.dayRange || e.day || '–'}</span>

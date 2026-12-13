@@ -177,6 +177,14 @@ export function useEventsHub({ limit = 0, pageSize = 0, defaultRsvpOnly = false,
 const EventsHub = forwardRef<EventsHubRef, EventsHubProps>(function EventsHub({ children, className = '', ...options }, ref) {
   const { hub, actions } = useEventsHub(options);
   useImperativeHandle(ref, () => actions);
+  // The coded rows (EventsListing) open an event through this: they announce it on the window, and a page with a lightbox designed in Studio shows it.
+  useEffect(() => {
+    const open = (e: Event) => actions.openEvent((e as CustomEvent<string>).detail);
+    document.documentElement.dataset.eventLightbox = '1';
+    window.addEventListener('lkc:open-event', open);
+    return () => { window.removeEventListener('lkc:open-event', open); delete document.documentElement.dataset.eventLightbox; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return <DataProvider name="eventsHub" data={hub}><div className={className}>{children}</div></DataProvider>;
 });
 export default EventsHub;
