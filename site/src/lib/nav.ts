@@ -11,10 +11,9 @@ const tile = (label: string): NavItem => { const t = tiles.find((x) => x.label =
 // Student Groups' children are replaced with the parent committees that have groups, from the database (see app/layout.tsx).
 export const NAV: NavItem[] = menu.items as unknown as NavItem[];
 
-/** Header links: every one leads to the work-in-progress page, except Inventory. */
+/** Header links are live. Set NEXT_PUBLIC_HEADER_LINKS=wip to send every one to the work-in-progress page again (Inventory stays real). */
 export const WIP = '/work-in-progress';
-/** Set NEXT_PUBLIC_HEADER_LINKS=live (for example in .env.local) to turn every header link back into its real link. Leave it out for the work-in-progress pages. */
-export const LINKS_LIVE = process.env.NEXT_PUBLIC_HEADER_LINKS === 'live';
+export const LINKS_LIVE = process.env.NEXT_PUBLIC_HEADER_LINKS !== 'wip';
 export const wip = (href: string) => (LINKS_LIVE || /\/\/inventory\./.test(href) ? href : WIP);
 
 export const RESOURCES = { label: 'Resources', href: '/resources' };

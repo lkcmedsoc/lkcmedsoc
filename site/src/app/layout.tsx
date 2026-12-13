@@ -7,6 +7,7 @@ import { getBodies, groupsOf, slugify } from '@/lib/records';
 import { PlasmicOr } from '@/lib/plasmic-page';
 import HideOnHost from '@/components/HideOnHost';
 import ProseLightbox from '@/components/ProseLightbox';
+import ScrollToTop from '@/components/ScrollToTop';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
@@ -27,6 +28,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <main className="flex-1">{children}</main>
         <div className="site-chrome"><HideOnHost><PlasmicOr lookup="Footer"><Footer /></PlasmicOr></HideOnHost></div>
         <ProseLightbox />
+        <ScrollToTop />
       </body>
     </html>
   );

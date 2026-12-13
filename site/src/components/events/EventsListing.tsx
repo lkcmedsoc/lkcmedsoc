@@ -192,7 +192,7 @@ export default function EventsListing({
       ) : listed.length === 0 ? (
         <p className="text-muted">Nothing else is scheduled after this yet.</p>
       ) : (
-        <div className="flex flex-col gap-10">
+        <div ref={paging.listRef as React.RefObject<HTMLDivElement>} className="flex scroll-mt-24 flex-col gap-10">
           {groups.map((g) => (
             <section key={g.key} aria-label={g.label || undefined} className="flex flex-col gap-4">
               {g.label && <h2 className="font-display text-3xl leading-none uppercase sm:text-4xl">{g.label}</h2>}
