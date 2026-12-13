@@ -1,0 +1,114 @@
+<!--
+  EVENTS LIST (replaces the coded "Events listing" block). Paste inside the Events hub contents, under the hero.
+  Wiring: see EVENTS-LIST-WIRING.md. Each [REPEAT]/[BIND]/[SHOW]/[CLICK] comment names the Studio setting.
+-->
+<div style="display:flex; flex-direction:column; width:100%; max-width:1152px; margin:0 auto; padding:40px 16px 64px; row-gap:40px; box-sizing:border-box; font-family:'DIN', Arial, sans-serif; color:#2a0f28;">
+
+  <!-- 1. SPOTLIGHT. [SHOW] $ctx.eventsHub.agenda.showSpotlight. Row scrolls sideways; [REPEAT] $ctx.eventsHub.spotlight (currentItem = {label, days, event}) -->
+  <div style="display:flex; flex-direction:row; column-gap:16px; width:100%; overflow-x:auto; box-sizing:border-box;">
+    <!-- SLIDE: link. [CLICK] Events hub > openEvent(currentItem.event.id) -->
+    <div style="display:flex; flex-direction:row; flex-wrap:wrap; flex:0 0 100%; min-height:380px; background-color:#2a0628; color:#ffffff; border-radius:16px; overflow:hidden; box-sizing:border-box;">
+      <div style="position:relative; flex:1 1 320px; min-height:240px; background-color:#8e2a88; overflow:hidden;">
+        <!-- [BIND] src = currentItem.event.cover; [SHOW] currentItem.event.hasCover -->
+        <img src="https://placehold.co/900x600/8e2a88/ffffff?text=cover" alt="" style="position:absolute; top:0; left:0; width:100%; height:100%; object-fit:cover;" />
+        <!-- [BIND] text = currentItem.label -->
+        <span style="position:absolute; top:16px; left:16px; background-color:#f9a8d4; color:#2a0628; padding:4px 12px; border-radius:999px; font-size:12px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase;">Next up</span>
+      </div>
+      <div style="display:flex; flex-direction:column; justify-content:space-between; flex:1 1 320px; padding:32px; row-gap:24px; box-sizing:border-box;">
+        <div style="display:flex; flex-direction:column; row-gap:14px;">
+          <!-- [BIND] text = currentItem.event.organiserText -->
+          <span style="font-size:12px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#f9a8d4;">Organiser</span>
+          <!-- [BIND] text = currentItem.event.title -->
+          <span style="font-family:'DIN Engschrift', 'Arial Narrow', sans-serif; font-size:48px; line-height:0.92; text-transform:uppercase; color:#ffffff;">Event title</span>
+          <!-- [BIND] text = currentItem.event.whenText -->
+          <span style="font-size:14px; font-weight:700; color:#ebe1fa;">When</span>
+          <!-- [BIND] text = currentItem.event.venue -->
+          <span style="font-size:14px; color:#ebe1fa;">Venue</span>
+        </div>
+        <span style="align-self:flex-start; background-color:#f9a8d4; color:#2a0628; padding:10px 20px; border-radius:999px; font-size:14px; font-weight:700;">View details</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. TOOLBAR: search + filters switch -->
+  <div style="display:flex; flex-direction:column; row-gap:16px; width:100%;">
+    <div style="display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; column-gap:12px; row-gap:12px; width:100%;">
+      <!-- SEARCH: [BIND] value = $ctx.eventsHub.activeSearch; on change -> Events hub > setSearch(event value) -->
+      <input type="text" placeholder="Search by event, venue or group" style="flex:1 1 280px; height:44px; padding:0 16px; background-color:#ffffff; border:1px solid #d8c8d6; border-radius:10px; font-size:15px; box-sizing:border-box;" />
+      <!-- FILTERS BUTTON: [CLICK] toggle page state Show filters -->
+      <div style="display:flex; align-items:center; height:44px; padding:0 18px; background-color:#ffffff; border:1px solid #d8c8d6; border-radius:10px; font-size:14px; font-weight:700; color:#2a0628;"><span>Filters</span></div>
+    </div>
+
+    <!-- WHEN TABS: All upcoming (setWeek none: Events hub > clearWeek + setMonth ""), This week (setWeek 0), Next week (setWeek 1). Solid when active -->
+    <div style="display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; column-gap:8px; row-gap:8px; width:100%;">
+      <!-- [BIND] solid variant when !$ctx.eventsHub.agenda.isWeek && !$ctx.eventsHub.selectedMonth -->
+      <div style="padding:8px 16px; background-color:#2a0628; color:#ffffff; border-radius:999px; font-size:14px; font-weight:700;"><span>All upcoming</span></div>
+      <!-- [BIND] solid when $ctx.eventsHub.agenda.week === 0 -->
+      <div style="padding:8px 16px; background-color:#f1e7f0; color:#2a0628; border-radius:999px; font-size:14px; font-weight:700;"><span>This week</span></div>
+      <!-- [BIND] solid when $ctx.eventsHub.agenda.week === 1 -->
+      <div style="padding:8px 16px; background-color:#f1e7f0; color:#2a0628; border-radius:999px; font-size:14px; font-weight:700;"><span>Next week</span></div>
+      <!-- MONTH PILL: [REPEAT] $ctx.eventsHub.months; text = currentItem.label; [CLICK] setMonth(currentItem.key); solid when currentItem.isSelected -->
+      <div style="padding:8px 16px; background-color:#f1e7f0; color:#2a0628; border-radius:999px; font-size:14px; font-weight:700;"><span>December 2026</span></div>
+    </div>
+  </div>
+
+  <!-- 3. AGENDA. [SHOW] $ctx.eventsHub.hasMatches / see wiring for the empty states -->
+  <div style="display:flex; flex-direction:column; row-gap:40px; width:100%;">
+    <!-- MONTH GROUP: [REPEAT] $ctx.eventsHub.agenda.groups -->
+    <div style="display:flex; flex-direction:column; row-gap:16px; width:100%;">
+      <!-- [BIND] text = currentItem.label; [SHOW] currentItem.hasLabel -->
+      <span style="font-family:'DIN Engschrift', 'Arial Narrow', sans-serif; font-size:36px; line-height:1; text-transform:uppercase; color:#2a0f28;">December 2026</span>
+      <!-- DAY GROUP: [REPEAT] currentItem.days (name this repeat "day") -->
+      <div style="display:flex; flex-direction:column; row-gap:8px; width:100%;">
+        <!-- [BIND] text = currentItem.label; [SHOW] currentItem.hasLabel -->
+        <span style="font-size:13px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#6a5a69;">Today, Sun 13 Dec</span>
+        <!-- ROWS BOX -->
+        <div style="display:flex; flex-direction:column; width:100%; background-color:#ffffff; border:1px solid #e6d9e4; border-radius:12px; overflow:hidden;">
+          <!-- ROW: [REPEAT] currentItem.events (inner repeat; currentItem is the event). [CLICK] Events hub > openEvent(currentItem.id). Hover: background #f8f1f8 -->
+          <div style="display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; column-gap:16px; row-gap:6px; padding:14px 16px; border-bottom:1px solid #efe4ee; box-sizing:border-box;">
+            <!-- [BIND] text = currentItem.agendaWhen -->
+            <span style="flex:0 0 120px; font-size:14px; font-weight:700; color:#2a0628;">3 pm to 7 pm</span>
+            <div style="display:flex; flex-direction:column; flex:1 1 240px; row-gap:4px; min-width:0;">
+              <!-- [BIND] text = currentItem.titleText -->
+              <span style="font-size:18px; line-height:1.3; font-weight:700; color:#2a0628;">Event title</span>
+              <div style="display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; column-gap:12px; row-gap:2px; font-size:14px; color:#6a5a69;">
+                <!-- [BIND] text = currentItem.groupLabel || currentItem.organiser; colour = currentItem.color -->
+                <span style="font-weight:700; color:#8e2a88;">Committee</span>
+                <!-- [BIND] text = currentItem.venueText; [SHOW] currentItem.hasVenue -->
+                <span>Venue</span>
+                <!-- [BIND] text = currentItem.statusText; [SHOW] currentItem.hasStatus; green when currentItem.statusIsGood -->
+                <span style="font-weight:700;">RSVP open</span>
+              </div>
+            </div>
+            <!-- THUMB: tint box; the photo sits over it when currentItem.hasCover (src = currentItem.cover) -->
+            <div style="position:relative; flex:0 0 80px; height:56px; background-color:#e9d5e7; border-radius:6px; overflow:hidden;">
+              <img src="https://placehold.co/160x112/e9d5e7/8e2a88?text=" alt="" style="position:absolute; top:0; left:0; width:100%; height:100%; object-fit:cover;" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. EMPTY STATES. Each [SHOW] on its own text block -->
+  <div style="display:flex; flex-direction:column; row-gap:8px; width:100%;">
+    <!-- [SHOW] $ctx.eventsHub.allCount === 0 -->
+    <span style="font-size:20px; font-weight:700; color:#2a0628;">Nothing on the calendar yet</span>
+    <span style="font-size:15px; color:#6a5a69;">Committees add their events here once they are approved. Check back soon.</span>
+    <!-- [SHOW] $ctx.eventsHub.allCount > 0 && $ctx.eventsHub.totalCount === 0 : "No events match"; button [CLICK] clearFilters -->
+    <span style="font-size:20px; font-weight:700; color:#2a0628;">No events match</span>
+    <span style="font-size:15px; color:#6a5a69;">Try another search, or clear the filters to see everything coming up.</span>
+    <!-- [SHOW] $ctx.eventsHub.agenda.isWeek && $ctx.eventsHub.agenda.isEmpty : "Nothing is scheduled for that week" -->
+    <span style="font-size:15px; color:#6a5a69;">Nothing is scheduled for that week. Try the next one, or see everything coming up.</span>
+  </div>
+
+  <!-- 5. PAGING. [SHOW] $ctx.eventsHub.pageCount > 1 -->
+  <div style="display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:center; column-gap:8px; width:100%;">
+    <!-- PREV: [CLICK] prevPage; disabled when !$ctx.eventsHub.hasPrevPage -->
+    <div style="padding:8px 14px; background-color:#ffffff; border:1px solid #d8c8d6; border-radius:8px; font-size:14px; font-weight:700;"><span>Previous</span></div>
+    <!-- PAGE NUMBER: [REPEAT] $ctx.eventsHub.pages; text = currentItem.number; [CLICK] goToPage(currentItem.number); solid when currentItem.isCurrent -->
+    <div style="padding:8px 14px; background-color:#2a0628; color:#ffffff; border-radius:8px; font-size:14px; font-weight:700;"><span>1</span></div>
+    <!-- NEXT: [CLICK] nextPage; disabled when !$ctx.eventsHub.hasNextPage -->
+    <div style="padding:8px 14px; background-color:#ffffff; border:1px solid #d8c8d6; border-radius:8px; font-size:14px; font-weight:700;"><span>Next</span></div>
+  </div>
+</div>

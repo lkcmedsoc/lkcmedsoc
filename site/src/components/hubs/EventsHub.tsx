@@ -24,6 +24,7 @@ export type EventsHubRef = {
   nextPage: () => void; prevPage: () => void; goToPage: (page: number) => void;
   clearFilters: () => void;
   openEvent: (id: string) => void; closeEvent: () => void;
+  setWeek: (n: number) => void; clearWeek: () => void; prevWeek: () => void; nextWeek: () => void;
   prevMonth: () => void; nextMonth: () => void; setCalendarMonth: (key: string) => void;
 };
 
@@ -53,6 +54,36 @@ export function toEvent(e: PublicEvent, cmap: Record<string, string>, bodies: Bo
     link: eventHref(e.id, e.slug), sessionLink: e.session_id ? `${eventHref(e.id, e.slug)}#s-${e.session_id}` : eventHref(e.id, e.slug), featured: !!e.featured, takesRsvp: !!e.takes_rsvp, rsvpOpen: !!e.rsvp_open, guestRsvpOpen: !!e.guest_rsvp_open, checkinOpen: !!e.checkin_open,
     spotsLeft: e.spots_left ?? null, spotsText, isFull: e.rsvp_open ? e.spots_left === 0 : false, ntuOnly: !e.team_only && e.visibility === 'Members', teamOnly: !!e.team_only,
     joinText: e.team_only ? 'Team only' : e.visibility === 'Members' ? 'Students only' : 'Open to all',
+    ...agendaFields({ e, dayCount, spotsText }),
+  };
+}
+
+const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const iso = (d: Date) => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+const addDaysIso = (s: string, n: number) => iso(new Date(new Date(s + 'T00:00:00Z').getTime() + n * 864e5));
+const mondayOfIso = (s: string) => addDaysIso(s, -((new Date(s + 'T00:00:00Z').getUTCDay() + 6) % 7));
+const dayHeading = (s: string, today: string) => {
+  const d = new Date(s + 'T00:00:00Z');
+  const base = `${WD[d.getUTCDay()]} ${d.getUTCDate()} ${SHORT[d.getUTCMonth()]}`;
+  return s === today ? `Today, ${base}` : s === addDaysIso(today, 1) ? `Tomorrow, ${base}` : base;
+};
+/** Ready-made text for one agenda row, so a Studio row needs only plain bindings: when, title, group, venue, status. */
+function agendaFields({ e, dayCount, spotsText }: { e: PublicEvent; dayCount: number; spotsText: string }) {
+  const time = e.start_time ? (e.end_time ? `${fmtTime(e.start_time)} to ${fmtTime(e.end_time)}` : fmtTime(e.start_time)) : '';
+  const first = (e.start_date ?? '').slice(0, 10);
+  const last = ((e.end_date && e.end_date > (e.start_date ?? '') ? e.end_date : e.start_date) ?? '').slice(0, 10);
+  const started = !!first && first < todayKey();
+  const lastD = last ? new Date(last + 'T00:00:00Z') : null;
+  const untilText = lastD ? `Until ${lastD.getUTCDate()} ${SHORT[lastD.getUTCMonth()]}` : '';
+  const multi = dayCount > 1;
+  const when = multi && started && untilText ? untilText : multi ? whenText(e).split(',')[0].replace(/^\w{3} /, '').replace(/ to \w{3} /, ' to ') : time;
+  const venue = /^(nil|n\/a|na|none|tbc|tba|-|–)$/i.test((e.venue || '').trim()) ? '' : e.venue ?? '';
+  const closed = !!e.takes_rsvp && (!e.rsvp_open || e.spots_left === 0);
+  const status = e.team_only ? 'Team only' : closed ? 'RSVP closed' : spotsText;
+  return {
+    agendaWhen: when || 'Time TBC', venueText: venue, hasVenue: !!venue, statusText: status, hasStatus: !!status,
+    statusIsGood: !!spotsText && !closed && !e.team_only,
+    titleText: e.session_label ? `${e.title}  ·  ${e.session_label}` : e.title,
   };
 }
 
@@ -107,6 +138,8 @@ export function useEventsHub({ limit = 0, pageSize = 0, defaultRsvpOnly = false,
   const matches = all.filter((e) => pass(e, true) && e.seriesPos <= 1);
   const [calKey, setCalKey] = useState('');
   const [selectedId, setSelectedId] = useState('');
+  // null = every upcoming event; a number = that week counted from this week (0), Monday to Sunday.
+  const [week, setWeek] = useState<number | null>(null);
   const paging = usePaging(matches.length, pageSize, [q, picked.join('|'), month, rsvp, open].join('~'));
   const shown = pageSize > 0 ? matches.slice(paging.from, paging.to) : limit > 0 ? matches.slice(0, limit) : matches;
   const dirty = !!(q || picked.length || month || rsvp || open);
@@ -116,6 +149,8 @@ export function useEventsHub({ limit = 0, pageSize = 0, defaultRsvpOnly = false,
     setSearch: (v: string) => setQ(v ?? ''), setCommittee: (n: string) => setPicked(n ? [n] : []), toggleCommittee: (n: string) => setPicked((p) => (p.some((x) => x.toLowerCase() === (n ?? '').toLowerCase()) ? p.filter((x) => x.toLowerCase() !== (n ?? '').toLowerCase()) : [...p, n])),
     setMonth: (k: string) => setMonth(k ?? ''), toggleMonth: (k: string) => setMonth((m) => (m === k ? '' : k)),
     openEvent: (id: string) => setSelectedId(id ?? ''), closeEvent: () => setSelectedId(''),
+    setWeek: (n: number) => { setMonth(''); setWeek(Number.isFinite(+n) ? Math.max(0, +n) : null); }, clearWeek: () => setWeek(null),
+    prevWeek: () => setWeek((w) => Math.max(0, (w ?? 0) - 1)), nextWeek: () => setWeek((w) => (w ?? 0) + 1),
     prevMonth: () => setCalKey((k) => shiftMonth(k || firstKey, -1)), nextMonth: () => setCalKey((k) => shiftMonth(k || firstKey, 1)), setCalendarMonth: (k: string) => setCalKey(k ?? ''),
     setRsvpOnly: (on: boolean) => setRsvp(!!on), toggleRsvpOnly: () => setRsvp((r) => !r),
     setOpenToEveryone: (on: boolean) => setOpen(!!on), toggleOpenToEveryone: () => setOpen((o) => !o), nextPage: paging.next, prevPage: paging.prev, goToPage: paging.go, clearFilters: clear,
@@ -165,9 +200,30 @@ export function useEventsHub({ limit = 0, pageSize = 0, defaultRsvpOnly = false,
     months: Array.from({ length: 12 }, (_, i) => { const key = `${cy}-${String(i + 1).padStart(2, '0')}`; return { key, short: SHORT[i], isSelected: key === cKey, hasEvents: calEvents.some((e) => e.monthKey === key) }; }),
   };
 
+  // The list the Events page draws: the spotlight slides are left out of the plain "all upcoming" list; a week or month shows everything in it.
+  const today = todayKey();
+  const narrowed = !!(q || picked.length || rsvp || open);
+  const dedupe = !narrowed && spotlight.length > 0 && week === null && !month;
+  const wStart = week === null ? '' : addDaysIso(mondayOfIso(today), week * 7);
+  const wEnd = week === null ? '' : addDaysIso(wStart, 6);
+  const listed = shown.filter((e) => !(dedupe && spotlight.some((sl) => sl.event.id === e.id)) && (week === null || (!!e.startDate && e.startDate.slice(0, 10) <= wEnd && (e.lastDate || e.startDate.slice(0, 10)) >= wStart)));
+  const floor = week === null ? today : wStart > today ? wStart : today;
+  const agendaGroups: { key: string; label: string; hasLabel: boolean; days: { key: string; label: string; hasLabel: boolean; events: typeof listed }[] }[] = [];
+  listed.map((e) => { const k = e.startDate ? e.startDate.slice(0, 10) : ''; return { e, day: k ? (k < floor ? floor : k) : 'tbc' }; })
+    .sort((a, b) => (a.day === b.day ? 0 : a.day === 'tbc' ? 1 : b.day === 'tbc' ? -1 : a.day < b.day ? -1 : 1))
+    .forEach(({ e, day }) => {
+      const mk = week !== null ? 'week' : day === 'tbc' ? 'tbc' : day.slice(0, 7);
+      let g = agendaGroups.find((x) => x.key === mk);
+      if (!g) { const label = week !== null ? '' : mk === 'tbc' ? 'Date to be confirmed' : monthLabel(mk); g = { key: mk, label, hasLabel: !!label, days: [] }; agendaGroups.push(g); }
+      let d = g.days.find((x) => x.key === day);
+      if (!d) { const label = day === 'tbc' ? '' : dayHeading(day, today); d = { key: day, label, hasLabel: !!label, events: [] }; g.days.push(d); }
+      d.events.push(e);
+    });
+  const agenda = { groups: agendaGroups, count: listed.length, isEmpty: listed.length === 0, week, isWeek: week !== null, weekLabel: week === null ? '' : week === 0 ? 'this week' : week === 1 ? 'next week' : `in ${week} weeks`, showSpotlight: !narrowed && spotlight.length > 0 };
+
   const hub = {
     isLoading: !state, hasError: !!state?.failed, items: shown, totalCount: matches.length, shownCount: shown.length, allCount: all.length, hasMatches: shown.length > 0,
-    countText: `${matches.length} event${matches.length === 1 ? '' : 's'}${dirty ? ' match' : ' coming up'}`, monthGroups, committees, months, calendar, selected: all.find((e) => e.id === selectedId) ?? null, hasSelected: !!all.find((e) => e.id === selectedId), next: next ?? null, spotlight, notice,
+    countText: `${matches.length} event${matches.length === 1 ? '' : 's'}${dirty ? ' match' : ' coming up'}`, monthGroups, agenda, committees, months, calendar, selected: all.find((e) => e.id === selectedId) ?? null, hasSelected: !!all.find((e) => e.id === selectedId), next: next ?? null, spotlight, notice,
     activeSearch: q, ...paging.fields, selectedCommittee: committees.find((c) => c.isSelected)?.name ?? '', selectedCommittees: committees.filter((c) => c.isSelected).map((c) => c.name), selectedCommitteeMap: Object.fromEntries(committees.map((c) => [c.name, c.isSelected])), selectedCommitteeCount: committees.filter((c) => c.isSelected).length, selectedMonth: month, isRsvpOnly: rsvp, isOpenToEveryone: open, isFiltering: dirty,
   };
   return { hub, actions };
