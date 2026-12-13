@@ -294,6 +294,8 @@
     close(true);
     prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    var W = o.text || {};   // optional wording overrides from the host page (Studio props); missing keys keep the wording below
+    function T(k, d) { return typeof W[k] === 'string' && W[k] ? W[k] : d; }
     var LEN = o.codeLength || CODE_LENGTH, A = /^(8|11|18)$/.test(String(LEN)) ? 'an ' : 'a ';   // "an 8-digit code"
     var panel = el('div', { 'class': 'lkcsi-panel', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'lkcsi-title' });
     root = el('div', { 'class': 'lkcsi' }, panel);
@@ -314,11 +316,12 @@
       function link(label, fn, cls) { var b = el('button', { type: 'button', 'class': 'lkcsi-link' + (cls ? ' ' + cls : ''), text: label }); b.addEventListener('click', fn); return b; }
       function to(m) { return function () { draw(m, null, { email: email.value }); }; }
 
-      var labels = { signin: 'Sign in', signup: 'Create account', forgot: 'Email me a code', code: 'Confirm', newpw: 'Save password' };
-      var titles = { signin: 'Sign in', signup: 'Create an account', forgot: 'Reset your password', code: 'Check your email', newpw: 'Set a new password' };
-      var desc = mode === 'signin' ? 'Use your NTU email. One account works on every LKCMedSoc site.'
-        : mode === 'signup' ? 'Use your NTU email. We email you a ' + LEN + '\u2011digit code to confirm it is yours.'
-        : mode === 'forgot' ? 'We email you ' + A + LEN + '\u2011digit code. Type it in, then choose a new password.'
+      var labels = { signin: T('signinButton', 'Sign in'), signup: T('signupButton', 'Create account'), forgot: T('forgotButton', 'Email me a code'), code: 'Confirm', newpw: 'Save password' };
+      var titles = { signin: T('signinTitle', 'Sign in'), signup: T('signupTitle', 'Create an account'), forgot: T('forgotTitle', 'Reset your password'), code: 'Check your email', newpw: 'Set a new password' };
+      function N(x) { return x.replace('{n}', LEN); }
+      var desc = mode === 'signin' ? T('signinIntro', 'Use your NTU email. One account works on every LKCMedSoc site.')
+        : mode === 'signup' ? (W.signupIntro ? N(W.signupIntro) : 'Use your NTU email. We email you a ' + LEN + '\u2011digit code to confirm it is yours.')
+        : mode === 'forgot' ? (W.forgotIntro ? N(W.forgotIntro) : 'We email you ' + A + LEN + '\u2011digit code. Type it in, then choose a new password.')
         : mode === 'newpw' ? 'You stay signed in afterwards.'
         : null;
       var head = el('div', { 'class': 'lkcsi-head' }, el('h2', { id: 'lkcsi-title', text: titles[mode] }));
@@ -329,11 +332,11 @@
 
       var go = el('button', { type: 'submit', 'class': 'lkcsi-btn primary', text: labels[mode] });
       var alert_ = msg ? el('p', { 'class': 'lkcsi-alert ' + (msg.ok ? 'ok' : 'bad'), role: msg.ok ? 'status' : 'alert', text: msg.text }) : null;
-      var forgotLink = mode === 'signin' ? link('Forgot password?', to('forgot'), 'quiet') : null;
+      var forgotLink = mode === 'signin' ? link(T('forgotLink', 'Forgot password?'), to('forgot'), 'quiet') : null;
 
       var foot = null;
-      if (mode === 'signin') foot = el('p', { 'class': 'lkcsi-foot' }, 'No account yet? ', link('Create one', to('signup')));
-      else if (mode === 'signup') foot = el('p', { 'class': 'lkcsi-foot' }, 'Already have an account? ', link('Sign in', to('signin')));
+      if (mode === 'signin') foot = el('p', { 'class': 'lkcsi-foot' }, T('noAccount', 'No account yet? '), link(T('createOne', 'Create one'), to('signup')));
+      else if (mode === 'signup') foot = el('p', { 'class': 'lkcsi-foot' }, T('haveAccount', 'Already have an account? '), link(T('signInLink', 'Sign in'), to('signin')));
       else if (mode === 'forgot') foot = el('p', { 'class': 'lkcsi-foot' },
         link('I already have a code', function () {
           var e = email.value.trim().toLowerCase();
@@ -345,9 +348,9 @@
 
       form = el('form', { 'class': 'lkcsi-form', novalidate: '' },
         alert_,
-        mode === 'signin' || mode === 'signup' || mode === 'forgot' ? field('Email', email) : null,
+        mode === 'signin' || mode === 'signup' || mode === 'forgot' ? field(T('emailLabel', 'Email'), email) : null,
         mode === 'code' ? code.node : null,
-        mode === 'signin' ? field('Password', secret(pw), forgotLink) : null,
+        mode === 'signin' ? field(T('passwordLabel', 'Password'), secret(pw), forgotLink) : null,
         mode === 'signup' || mode === 'newpw' ? field(mode === 'newpw' ? 'New password' : 'Password', secret(pw), null, rule(pw)) : null,
         mode === 'signup' || mode === 'newpw' ? field('Repeat password', secret(pw2)) : null,
         go);
@@ -356,7 +359,7 @@
       close_.addEventListener('click', function () { close(false, o); });
       var alt = [];
       if (mode === 'signin') {
-        var gb = el('button', { type: 'button', 'class': 'lkcsi-btn outline' }); gb.innerHTML = G + '<span>Continue with Google</span>';
+        var gb = el('button', { type: 'button', 'class': 'lkcsi-btn outline' }); gb.innerHTML = G + '<span>' + T('googleButton', 'Continue with Google').replace(/</g, '&lt;') + '</span>';
         gb.addEventListener('click', function () { google(o, gb); });
         // Google's own button goes in `gholder`; it replaces the redirect button `gb` only once it has really appeared.
         var gholder = el('div', { 'class': 'lkcsi-gis', style: 'display:none;justify-content:center;min-height:40px' });

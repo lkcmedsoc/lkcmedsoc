@@ -4,7 +4,8 @@ import Header from '@/components/Header';
 import type { Highlight, NavItem } from '@/lib/nav';
 
 export type SiteHeaderBlockProps = {
-  logoText?: string; tagline?: string; menuItems?: NavItem[]; highlights?: Highlight[]; ctaText?: string; ctaUrl?: string; showSignIn?: boolean; signInText?: string;
+  logoText?: string; tagline?: string; menuItems?: NavItem[]; highlights?: Highlight[]; ctaText?: string; ctaUrl?: string; showSignIn?: boolean; signInText?: string; signInWords?: Record<string, string | undefined>;
+  searchText?: string; signedInText?: string; signOutText?: string; quickTitle?: string; resourcesText?: string; hereText?: string;
   previewOpenMenu?: 'none' | 'student-groups' | 'about' | 'resources';
   pinned?: 'fixed' | 'sticky'; hideOnScrollDown?: boolean; className?: string;
 };

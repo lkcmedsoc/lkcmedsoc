@@ -2,11 +2,11 @@
 import { useState } from 'react';
 import { LogIn } from 'lucide-react';
 import { useSession } from '@/lib/useSession';
-import SignInDialog from './SignInDialog';
+import SignInDialog, { type SignInWords } from './SignInDialog';
 
 // The header's account control. Signed out: a "Sign in" button that opens the lightbox. Signed in: the person's initials, with a link to the Accounts section of Records.
 // Used in the site header (desktop). The phone menu has its own row (MobileMenu) that opens the same lightbox.
-export default function AccountButton({ label = 'Sign in', className = '' }: { label?: string; className?: string }) {
+export default function AccountButton({ label = 'Sign in', words, className = '' }: { label?: string; words?: SignInWords; className?: string }) {
   const user = useSession();
   const [open, setOpen] = useState(false);
   if (user === undefined) return <span aria-hidden className={`h-10 w-16 ${className}`} />; // keeps the bar from jumping while the session is checked
@@ -14,7 +14,7 @@ export default function AccountButton({ label = 'Sign in', className = '' }: { l
     return (
       <>
         <button type="button" onClick={() => setOpen(true)} className={`press h-10 items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-4 text-sm font-bold text-p950 transition-colors hover:bg-mist focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-pink/50 ${className}`}><LogIn aria-hidden className="h-4 w-4" />{label}</button>
-        <SignInDialog open={open} onClose={() => setOpen(false)} />
+        <SignInDialog open={open} onClose={() => setOpen(false)} words={words} />
       </>
     );
   }

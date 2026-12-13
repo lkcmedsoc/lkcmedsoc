@@ -24,10 +24,13 @@ function loadLightbox(): Promise<Lightbox> {
   return loading;
 }
 
-export default function SignInDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+export type SignInWords = Record<string, string | undefined>;
+export default function SignInDialog({ open, onClose, words }: { open: boolean; onClose: () => void; words?: SignInWords }) {
   const router = useRouter();
   const closeRef = useRef(onClose);   // callers pass a new function every render; the lightbox must not reopen because of that
   closeRef.current = onClose;
+  const wordsRef = useRef(words);
+  wordsRef.current = words;
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
@@ -35,7 +38,7 @@ export default function SignInDialog({ open, onClose }: { open: boolean; onClose
     const redirect = window.location.pathname.startsWith('/embed') ? `${window.location.origin}/sign-in` : window.location.href.split('#')[0];
     loadLightbox().then((lb) => {
       if (cancelled) return;
-      lb.open({ sb: browserClient(), redirect, friendly, onClose: () => closeRef.current(), onSignedIn: () => { closeRef.current(); router.refresh(); } });
+      lb.open({ sb: browserClient(), redirect, text: wordsRef.current, friendly, onClose: () => closeRef.current(), onSignedIn: () => { closeRef.current(); router.refresh(); } });
     }).catch(() => closeRef.current());
     return () => { cancelled = true; window.LKCSignIn?.close(); };
   }, [open, router]);
