@@ -8,6 +8,7 @@ import { eventTone } from '@/lib/tones';
 import type { PublicEvent } from '@/lib/events';
 import { fmtTime, whenText, ymd } from '@/lib/dates';
 import { useHubSeed } from './HubSeed';
+import { currentFlagships, pastFlagships, flagshipHref, type FlagshipMeta } from '@/lib/flagship';
 import { usePaging } from './paging';
 // Every event opens in the dialog from the list; a flagship event's own page is the dialog's "Full event page" link.
 const eventHref = (id: string, slug?: string | null) => `/events/${slug || id}`;
@@ -171,8 +172,8 @@ export function useEventsHub({ limit = 0, pageSize = 0, defaultRsvpOnly = false,
   //   Featured: the ones ExCo has pinned.  An event shows once, under the first label it earns.
   const spotlight = (() => {
     const ok = all.filter((e) => !(e.takesRsvp && (!e.rsvpOpen || e.isFull)) && !e.teamOnly && e.seriesPos <= 1 && e.startDate);
-    const slides: { kind: 'now' | 'next' | 'featured'; label: string; days: number; event: (typeof all)[number] }[] = [];
-    const add = (kind: 'now' | 'next' | 'featured', label: string, e?: (typeof all)[number]) => { if (e && !slides.some((s) => s.event.id === e.id)) slides.push({ kind, label, days: daysBetween(nowKey, e.startDate.slice(0, 10)), event: e }); };
+    const slides: { kind: 'now' | 'next' | 'featured'; label: string; days: number; awayText: string; isNow: boolean; event: (typeof all)[number] }[] = [];
+    const add = (kind: 'now' | 'next' | 'featured', label: string, e?: (typeof all)[number]) => { if (e && !slides.some((s) => s.event.id === e.id)) { const days = daysBetween(nowKey, e.startDate.slice(0, 10)); slides.push({ kind, label, days, awayText: kind === 'now' ? '' : days < 0 ? 'On now' : days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`, isNow: kind === 'now', event: e }); } };
     const running = ok.filter((e) => e.startDate.slice(0, 10) <= nowKey && e.lastDate >= nowKey).sort((a, b) => b.startDate.localeCompare(a.startDate));
     const coming = ok.filter((e) => e.startDate.slice(0, 10) > nowKey).sort((a, b) => a.startDate.localeCompare(b.startDate));
     add('now', 'Happening now', running[0]);
@@ -221,9 +222,13 @@ export function useEventsHub({ limit = 0, pageSize = 0, defaultRsvpOnly = false,
     });
   const agenda = { groups: agendaGroups, count: listed.length, isEmpty: listed.length === 0, week, isWeek: week !== null, weekLabel: week === null ? '' : week === 0 ? 'this week' : week === 1 ? 'next week' : `in ${week} weeks`, showSpotlight: !narrowed && spotlight.length > 0 };
 
+  // Big events with their own pages (flagship events), for the strip on /events.
+  const flagCard = (m: FlagshipMeta) => ({ title: m.title, dateText: m.dateText, venue: m.venue ?? '', hasVenue: !!m.venue, blurb: m.blurb, image: m.image ?? '', hasImage: !!m.image, link: flagshipHref(m), slug: m.slug });
+  const flagships = { current: currentFlagships().map(flagCard), past: pastFlagships().map(flagCard), hasCurrent: currentFlagships().length > 0, hasPast: pastFlagships().length > 0 };
+
   const hub = {
     isLoading: !state, hasError: !!state?.failed, items: shown, totalCount: matches.length, shownCount: shown.length, allCount: all.length, hasMatches: shown.length > 0,
-    countText: `${matches.length} event${matches.length === 1 ? '' : 's'}${dirty ? ' match' : ' coming up'}`, monthGroups, agenda, committees, months, calendar, selected: all.find((e) => e.id === selectedId) ?? null, hasSelected: !!all.find((e) => e.id === selectedId), next: next ?? null, spotlight, notice,
+    countText: `${matches.length} event${matches.length === 1 ? '' : 's'}${dirty ? ' match' : ' coming up'}`, monthGroups, agenda, flagships, committees, months, calendar, selected: all.find((e) => e.id === selectedId) ?? null, hasSelected: !!all.find((e) => e.id === selectedId), next: next ?? null, spotlight, notice,
     activeSearch: q, ...paging.fields, selectedCommittee: committees.find((c) => c.isSelected)?.name ?? '', selectedCommittees: committees.filter((c) => c.isSelected).map((c) => c.name), selectedCommitteeMap: Object.fromEntries(committees.map((c) => [c.name, c.isSelected])), selectedCommitteeCount: committees.filter((c) => c.isSelected).length, selectedMonth: month, isRsvpOnly: rsvp, isOpenToEveryone: open, isFiltering: dirty,
   };
   return { hub, actions };

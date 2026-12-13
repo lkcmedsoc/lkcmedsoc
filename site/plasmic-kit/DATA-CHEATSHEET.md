@@ -37,6 +37,13 @@ Event: `id, title, venue, summary, organiser, committee, committeeShort, startDa
 Committee: `name, short, isSelected, count`. Month: `key, label, short, isSelected, count`.
 Actions: `setSearch(query)`, `setCommittee(name)`, `toggleCommittee(name)`, `setMonth(key)`, `toggleMonth(key)`, `setRsvpOnly(on)`, `toggleRsvpOnly()`, `setOpenToEveryone(on)`, `toggleOpenToEveryone()`, `nextPage()`, `prevPage()`, `goToPage(page)`, `clearFilters()`.
 
+Added for the Studio events list (see events-list.html):
+- `agenda`: `groups` (each `key`, `label`, `hasLabel`, `days`; each day `key`, `label`, `hasLabel`, `events`), `count`, `isEmpty`, `week`, `isWeek`, `weekLabel`, `showSpotlight`. Spotlight slides are already left out of the plain list.
+- `spotlight`: slides with `kind`, `label`, `days`, `awayText`, `isNow`, `event` (the event).
+- `flagships`: `current` and `past` (`title`, `dateText`, `venue`, `hasVenue`, `blurb`, `image`, `hasImage`, `link`), `hasCurrent`, `hasPast`.
+- Row text on every event: `agendaWhen`, `titleText`, `venueText`, `hasVenue`, `statusText`, `hasStatus`, `statusIsGood`.
+- Actions: `setWeek(n)` (0 = this week), `clearWeek`, `prevWeek`, `nextWeek`, plus `openEvent(id)` and `closeEvent`. `selected`/`hasSelected` drive the lightbox; turn on the hub's "This page has an event lightbox" so the coded rows open it.
+
 ## newsHub
 Settings: `limit` (12), `pageSize`, `defaultCategory`, `defaultCommittee` (one name, or several separated by commas), `archive` (loads up to 500 stories and reads `?ay=`, `?category=`, `?committee=`, `?q=` from the address; for /gazette/all). Action `setYear`. Extra fields: `years` (ay, name, label, count, isSelected), `selectedYear`, `hasYears`; each item also has `ay`.
 Fields: `items`, `first`, `totalCount`, `shownCount`, `allCount`, `hasMatches`, `countText`, `categories`, `committees`, `activeSearch`, `selectedCategory`, `selectedCommittee`, `isFiltering`.
