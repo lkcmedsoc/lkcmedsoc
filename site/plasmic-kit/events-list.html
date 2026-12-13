@@ -30,25 +30,55 @@
     </div>
   </div>
 
-  <!-- 2. TOOLBAR: search + filters switch -->
+  <!-- 2. TOOLBAR (matches the coded listing): search with icon, Filters, List/Month switch; underline tabs; "only events I can join" checkbox -->
   <div style="display:flex; flex-direction:column; row-gap:16px; width:100%;">
     <div style="display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; column-gap:12px; row-gap:12px; width:100%;">
-      <!-- SEARCH: [BIND] value = $ctx.eventsHub.activeSearch; on change -> Events hub > setSearch(event value) -->
-      <input type="text" placeholder="Search by event, venue or group" style="flex:1 1 280px; height:44px; padding:0 16px; background-color:#ffffff; border:1px solid #d8c8d6; border-radius:10px; font-size:15px; box-sizing:border-box;" />
-      <!-- FILTERS BUTTON: [CLICK] toggle page state Show filters -->
-      <div style="display:flex; align-items:center; height:44px; padding:0 18px; background-color:#ffffff; border:1px solid #d8c8d6; border-radius:10px; font-size:14px; font-weight:700; color:#2a0628;"><span>Filters</span></div>
+      <!-- SEARCH BOX: wrapper holds the icon; [BIND] input value = $ctx.eventsHub.activeSearch; on change -> Events hub > setSearch(event value) -->
+      <div style="display:flex; flex-direction:row; align-items:center; column-gap:10px; flex:1 1 280px; height:44px; padding:0 14px; background-color:#ffffff; border:1px solid #d8c8d6; border-radius:10px; box-sizing:border-box;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6e5a6c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input type="text" placeholder="Search by event, venue or group" style="flex:1 1 auto; min-width:0; height:40px; padding:0; background-color:transparent; border:0; outline:0; font-size:15px; color:#2a0628;" />
+      </div>
+      <!-- FILTERS BUTTON: [CLICK] toggle page state Show filters. [BIND] badge text = filter count (see wiring) -->
+      <div style="display:flex; flex-direction:row; align-items:center; column-gap:8px; height:44px; padding:0 18px; background-color:#ffffff; border:1px solid #d8c8d6; border-radius:10px; font-size:15px; font-weight:700; color:#2a0628;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2a0628" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+        <span>Filters</span>
+      </div>
+      <!-- LIST / MONTH SWITCH: [CLICK] set page state View mode to list or month. Active item: plum fill, white text -->
+      <div style="display:flex; flex-direction:row; align-items:center; column-gap:4px; height:44px; padding:4px; background-color:#ffffff; border:1px solid #d8c8d6; border-radius:10px; box-sizing:border-box;">
+        <div style="display:flex; flex-direction:row; align-items:center; column-gap:8px; height:34px; padding:0 14px; background-color:#4d0a49; color:#ffffff; border-radius:7px; font-size:15px; font-weight:700;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h0M3 12h0M3 18h0"/></svg><span>List</span>
+        </div>
+        <div style="display:flex; flex-direction:row; align-items:center; column-gap:8px; height:34px; padding:0 14px; color:#6e5a6c; border-radius:7px; font-size:15px; font-weight:700;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6e5a6c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Month</span>
+        </div>
+      </div>
     </div>
 
-    <!-- WHEN TABS: All upcoming (setWeek none: Events hub > clearWeek + setMonth ""), This week (setWeek 0), Next week (setWeek 1). Solid when active -->
-    <div style="display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; column-gap:8px; row-gap:8px; width:100%;">
-      <!-- [BIND] solid variant when !$ctx.eventsHub.agenda.isWeek && !$ctx.eventsHub.selectedMonth -->
-      <div style="padding:8px 16px; background-color:#2a0628; color:#ffffff; border-radius:999px; font-size:14px; font-weight:700;"><span>All upcoming</span></div>
-      <!-- [BIND] solid when $ctx.eventsHub.agenda.week === 0 -->
-      <div style="padding:8px 16px; background-color:#f1e7f0; color:#2a0628; border-radius:999px; font-size:14px; font-weight:700;"><span>This week</span></div>
-      <!-- [BIND] solid when $ctx.eventsHub.agenda.week === 1 -->
-      <div style="padding:8px 16px; background-color:#f1e7f0; color:#2a0628; border-radius:999px; font-size:14px; font-weight:700;"><span>Next week</span></div>
-      <!-- MONTH PILL: [REPEAT] $ctx.eventsHub.months; text = currentItem.label; [CLICK] setMonth(currentItem.key); solid when currentItem.isSelected -->
-      <div style="padding:8px 16px; background-color:#f1e7f0; color:#2a0628; border-radius:999px; font-size:14px; font-weight:700;"><span>December 2026</span></div>
+    <!-- WHEN TABS (underline style). Active tab: plum text + 2px plum line under it. Row has a hairline under it. -->
+    <div style="display:flex; flex-direction:row; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; column-gap:24px; row-gap:8px; width:100%; border-bottom:1px solid #d8c8d6;">
+      <div style="display:flex; flex-direction:row; align-items:flex-end; column-gap:4px;">
+        <!-- ALL UPCOMING: [CLICK] Events hub > clearWeek (and setMonth with empty text). [BIND] active when !$ctx.eventsHub.agenda.isWeek && !$ctx.eventsHub.selectedMonth -->
+        <div style="display:flex; align-items:center; height:44px; padding:0 14px; border-bottom:2px solid #4d0a49; color:#4d0a49; font-size:15px; font-weight:700;"><span>All upcoming</span></div>
+        <!-- THIS WEEK: [CLICK] setWeek 0. active when $ctx.eventsHub.agenda.week === 0 -->
+        <div style="display:flex; align-items:center; height:44px; padding:0 14px; border-bottom:2px solid transparent; color:#6e5a6c; font-size:15px; font-weight:700;"><span>This week</span></div>
+        <!-- NEXT WEEK: [CLICK] setWeek 1. active when $ctx.eventsHub.agenda.week === 1 -->
+        <div style="display:flex; align-items:center; height:44px; padding:0 14px; border-bottom:2px solid transparent; color:#6e5a6c; font-size:15px; font-weight:700;"><span>Next week</span></div>
+        <!-- MONTH TAB: [CLICK] toggle page state Month picker. Its drop-down panel (below) shows while Month picker is on -->
+        <div style="position:relative; display:flex; align-items:center; column-gap:6px; height:44px; padding:0 14px; border-bottom:2px solid transparent; color:#6e5a6c; font-size:15px; font-weight:700;">
+          <span>Month</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6e5a6c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+          <!-- MONTH PANEL: [SHOW] page state Month picker is on. Position: absolute under the tab -->
+          <div style="position:absolute; top:46px; left:0; display:flex; flex-direction:column; width:192px; max-height:288px; overflow-y:auto; padding:4px; background-color:#ffffff; border:1px solid #d8c8d6; border-radius:10px; z-index:20; box-sizing:border-box;">
+            <!-- MONTH ITEM: [REPEAT] $ctx.eventsHub.months; text = currentItem.label; [CLICK] setMonth(currentItem.key) then turn Month picker off; plum text + tint when currentItem.isSelected -->
+            <div style="padding:8px 12px; border-radius:6px; font-size:14px; font-weight:400; color:#2a0628;"><span>December 2026</span></div>
+          </div>
+        </div>
+      </div>
+      <!-- ONLY EVENTS I CAN JOIN: [BIND] checked = $ctx.eventsHub.isOpenToEveryone; on change -> Events hub > setOpenToEveryone(checked) -->
+      <div style="display:flex; flex-direction:row; align-items:center; column-gap:8px; padding-bottom:10px; font-size:14px; font-weight:700; color:#2a0628;">
+        <div style="width:20px; height:20px; border:1px solid #c9b3c7; border-radius:5px; background-color:#ffffff; box-sizing:border-box;"></div>
+        <span>Only events I can join</span>
+      </div>
     </div>
   </div>
 
