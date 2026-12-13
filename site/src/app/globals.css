@@ -272,5 +272,5 @@ body:has(.band-last) footer { margin-top: calc(var(--s) * -1); padding-top: var(
 body:has([data-plasmic-route]) > .site-chrome { display: none; }
 
 
-/* Phones: the pasted hero headline is 128px on desktop; keep it inside the screen. */
-@media (max-width: 640px) { .plasmic-page h1 { font-size: 64px !important; } }
+/* Phones: the pasted hero headline is 128px on desktop and "LKCMEDSOC" is 4.5em wide, so size it to the screen (about 80px on a 390px phone). The headline is the first span of the hero slot's stack (HeroSpotlight adds .hero-slot). */
+@media (max-width: 767px) { .hero-slot > div > span:first-child { font-size: min(128px, calc((100vw - 32px) / 4.5)) !important; } }

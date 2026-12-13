@@ -49,7 +49,7 @@ export default function HeroSpotlight({ children, className = '', seconds = 8, l
       {/* the foot of the photo melts into the plum band that follows (the stats band: #2a0628) */}
       <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-56" style={{ background: 'linear-gradient(to bottom, rgba(42,6,40,0), #2a0628)' }} />
       <div className="mx-auto flex min-h-[34rem] max-w-6xl flex-col justify-between gap-12 px-4 pb-8">
-        <div className="max-w-3xl">{children}</div>
+        <div className="hero-slot max-w-3xl">{children}</div>
         {story ? (
           <div className="flex items-end justify-between gap-6 self-stretch max-md:flex-col max-md:items-stretch">
             <ul className="flex gap-2 max-md:order-2" aria-label="Choose a story">
