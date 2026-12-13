@@ -285,7 +285,7 @@ body:has([data-plasmic-route]) > .site-chrome { display: none; }
    seg = the chosen List/Month button (filled plum), tab = the chosen week tab (plum underline), chip = a picked committee (filled plum), off = a layer whose Studio style is the "chosen" look but is not chosen now. */
 [data-active="seg"] { background-color: #4d0a49 !important; color: #fff !important; }
 [data-active="seg"] * { color: #fff !important; }
-[data-active="tab"] { border-bottom-color: #4d0a49 !important; color: #4d0a49 !important; }
+[data-active="tab"] { border-bottom: 2px solid #4d0a49 !important; color: #4d0a49 !important; }
 [data-active="tab"] * { color: #4d0a49 !important; }
 [data-active="chip"] { background-color: #4d0a49 !important; border-color: #4d0a49 !important; color: #fff !important; }
 [data-active="chip"] * { color: #fff !important; }
