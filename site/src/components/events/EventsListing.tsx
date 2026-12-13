@@ -65,11 +65,15 @@ export default function EventsListing({
 
   // The slides above the list (happening now, next up, featured); an event in them is not repeated in the unfiltered list.
   const slides = hub.spotlight;
-  const featured = showNextUp && !hub.isFiltering && week === null && slides.length > 0;
+  // The slides stay up while the reader picks a week or a month; only a search or a group/RSVP/open filter hides them.
+  const narrowed = !!(hub.activeSearch || hub.selectedCommittees.length || hub.isRsvpOnly || hub.isOpenToEveryone);
+  const featured = showNextUp && !narrowed && slides.length > 0;
+  // An event in the slides is left out of the plain "all upcoming" list, but a week or month shows everything in it.
+  const dedupe = featured && week === null && !hub.selectedMonth;
   const listed = useMemo(() => {
-    const base = featured ? hub.items.filter((e) => !slides.some((s) => s.event.id === e.id)) : hub.items;
+    const base = dedupe ? hub.items.filter((e) => !slides.some((s) => s.event.id === e.id)) : hub.items;
     return week === null ? base : base.filter((e) => e.startDate && e.startDate.slice(0, 10) <= wEnd && (e.lastDate || e.startDate.slice(0, 10)) >= wStart);
-  }, [featured, hub.items, slides, week, wStart, wEnd]);
+  }, [dedupe, hub.items, slides, week, wStart, wEnd]);
   const paging = usePaging(listed.length, pageSize, [hub.activeSearch, hub.selectedCommittees.join('|'), hub.selectedMonth, hub.isRsvpOnly, hub.isOpenToEveryone, week].join('~'));
   const shown = listed.slice(paging.from, paging.to);
   // Grouped by month (or, for one week, straight to days), then by day. An event already running sits under today (or the week's first day).
