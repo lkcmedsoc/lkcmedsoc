@@ -87,7 +87,7 @@ function agendaFields({ e, dayCount, spotsText }: { e: PublicEvent; dayCount: nu
   };
 }
 
-export type EventsHubProps = { children?: ReactNode; className?: string; limit?: number; pageSize?: number; defaultRsvpOnly?: boolean; defaultCommittee?: string };
+export type EventsHubProps = { children?: ReactNode; className?: string; limit?: number; pageSize?: number; defaultRsvpOnly?: boolean; defaultCommittee?: string; lightbox?: boolean };
 const list = (s: string) => s.split(',').map((x) => x.trim()).filter(Boolean);
 
 export type EventsHubOptions = { limit?: number; pageSize?: number; defaultRsvpOnly?: boolean; defaultCommittee?: string };
@@ -230,17 +230,17 @@ export function useEventsHub({ limit = 0, pageSize = 0, defaultRsvpOnly = false,
 }
 
 // Loads the upcoming events and keeps the filters. It draws nothing itself: Studio gets the data ($ctx.eventsHub) and actions to build any layout.
-const EventsHub = forwardRef<EventsHubRef, EventsHubProps>(function EventsHub({ children, className = '', ...options }, ref) {
+const EventsHub = forwardRef<EventsHubRef, EventsHubProps>(function EventsHub({ children, className = '', lightbox = false, ...options }, ref) {
   const { hub, actions } = useEventsHub(options);
   useImperativeHandle(ref, () => actions);
   // The coded rows (EventsListing) open an event through this: they announce it on the window, and a page with a lightbox designed in Studio shows it.
   useEffect(() => {
+    if (!lightbox) return;
     const open = (e: Event) => actions.openEvent((e as CustomEvent<string>).detail);
     document.documentElement.dataset.eventLightbox = '1';
     window.addEventListener('lkc:open-event', open);
     return () => { window.removeEventListener('lkc:open-event', open); delete document.documentElement.dataset.eventLightbox; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [lightbox]); // eslint-disable-line react-hooks/exhaustive-deps
   return <DataProvider name="eventsHub" data={hub}><div className={className}>{children}</div></DataProvider>;
 });
 export default EventsHub;

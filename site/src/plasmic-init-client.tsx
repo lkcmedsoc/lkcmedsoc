@@ -566,6 +566,7 @@ PLASMIC.registerComponent(EventsHub, {
   name: 'EventsHub', displayName: 'Events hub (data and filters)',
   description: 'Loads the upcoming events and keeps the filters. Draws nothing: use Studio elements with $ctx.eventsHub and its actions.',
   props: {
+    lightbox: { type: 'boolean', defaultValue: false, displayName: 'This page has an event lightbox', description: 'Turn on when the page holds a lightbox bound to $ctx.eventsHub.selected: events in the coded listing then open it instead of the plain dialog.' },
     children: hubSlot('$ctx.eventsHub'),
     limit: { type: 'number', defaultValue: 0, displayName: 'Show at most (0 = all)', description: 'For a small preview, e.g. 3 on the home page.' },
     pageSize: { type: 'number', defaultValue: 0, displayName: 'Items per page (0 = no pages)', description: 'Turns on paging. Use nextPage, prevPage and goToPage with $ctx page, pageCount, hasNextPage, hasPrevPage and pages. Takes over from "Show at most".' },
