@@ -83,7 +83,7 @@ PLASMIC.registerComponent(Hero, {
 });
 PLASMIC.registerComponent(Marquee, {
   name: 'Marquee', displayName: 'Scrolling words', description: 'A slow scrolling strip of words.',
-  props: { words: { type: 'string', defaultValue: 'Service, Events, Academic, Community', displayName: 'Words (separated by commas)' } },
+  props: { words: { type: 'string', defaultValue: 'Service, Events, Academic, Community', displayName: 'Words (separated by commas)' }, seconds: { type: 'number', defaultValue: 45, displayName: 'Seconds for one pass', helpText: 'Smaller is faster. At least 5.' } },
   importPath: '@/components/blocks/Marquee',
 });
 PLASMIC.registerComponent(PhotoTile, {
@@ -310,7 +310,7 @@ PLASMIC.registerComponent(UpcomingEventCards, {
 PLASMIC.registerComponent(HeroPhotoFan, {
   name: 'HeroPhotoFan', displayName: 'Hero photo fan (Gazette photos)',
   description: 'A fan of five photo cards from the latest Gazette stories, for the home hero. Fans open once on load; straighten and rise on hover; a swipe row on phones. Loads its own stories; broken photos drop out.',
-  props: {}, importPath: '@/components/blocks/HeroPhotoFan',
+  props: { count: { type: 'number', defaultValue: 5, displayName: 'How many photos (3 to 5)' } }, importPath: '@/components/blocks/HeroPhotoFan',
 });
 PLASMIC.registerComponent(HeroSpotlight, {
   name: 'HeroSpotlight', displayName: 'Hero spotlight (latest news photo)',
@@ -319,18 +319,20 @@ PLASMIC.registerComponent(HeroSpotlight, {
     children: { type: 'slot', defaultValue: { type: 'text', value: 'Put the headline, intro and buttons here.' } },
     seconds: { type: 'number', defaultValue: 8, displayName: 'Seconds per photo' },
     label: { type: 'string', defaultValue: 'Latest news', displayName: 'Card label' },
+    readText: { type: 'string', defaultValue: 'Read the story', displayName: 'Card link wording' },
+    stories: { type: 'number', defaultValue: 5, displayName: 'How many stories to rotate (1 to 10)' },
   },
   importPath: '@/components/blocks/HeroSpotlight',
 });
 PLASMIC.registerComponent(HouseStrip, {
   name: 'HouseStrip', displayName: 'House panels (hover to open)',
   description: 'Every house as a tall photo panel with its colour along the bottom. Hover one to open it. A swipeable row on phones. Loads the houses itself.',
-  props: {}, importPath: '@/components/blocks/HouseStrip',
+  props: { linkText: { type: 'string', defaultValue: 'Meet the house', displayName: 'Link wording' } }, importPath: '@/components/blocks/HouseStrip',
 });
 PLASMIC.registerComponent(RollingNumber, {
   name: 'RollingNumber', displayName: 'Rolling number (odometer)',
   description: 'A number whose digits roll into place when it scrolls into view. "800+" rolls to 800 and keeps the +. Takes its size from the text style you give it.',
-  props: { value: { type: 'string', defaultValue: '800+', displayName: 'Number' } },
+  props: { value: { type: 'string', defaultValue: '800+', displayName: 'Number' }, seconds: { type: 'number', defaultValue: 1.6, displayName: 'Seconds to roll' } },
   importPath: '@/components/blocks/RollingNumber',
 });
 PLASMIC.registerComponent(PageHero, {
@@ -340,7 +342,7 @@ PLASMIC.registerComponent(PageHero, {
 });
 PLASMIC.registerComponent(Counter, {
   name: 'Counter', displayName: 'Counting number', description: 'A number that counts up when it scrolls into view ("800+" counts to 800).',
-  props: { value: { type: 'string', defaultValue: '800+' } },
+  props: { value: { type: 'string', defaultValue: '800+' }, seconds: { type: 'number', defaultValue: 1.4, displayName: 'Seconds to count' } },
   importPath: '@/components/blocks/Counter',
 });
 
@@ -350,12 +352,23 @@ PLASMIC.registerComponent(Header, {
   props: {}, importPath: '@/components/Header',
 });
 PLASMIC.registerComponent(Footer, {
-  name: 'SiteFooter', displayName: 'Site footer (ready-made)', description: 'The whole footer.',
-  props: {}, importPath: '@/components/Footer',
+  name: 'SiteFooter', displayName: 'Site footer (ready-made)', description: 'The whole footer. Every word and link can be changed here; leave a list empty to use the usual links.',
+  props: {
+    title: { type: 'string', displayName: 'Big line', defaultValue: 'Students\u2019 Medical Society' },
+    fullName: { type: 'string', displayName: 'Full name under it', defaultValue: "Students' Medical Society, Lee Kong Chian School of Medicine" },
+    address: { type: 'string', displayName: 'Address', defaultValue: "Students' Medical Society, Clinical Sciences Building, 11 Mandalay Road, Singapore 308232" },
+    email: { type: 'string', displayName: 'Email', defaultValue: 'lkcmedsoc@gmail.com' },
+    exploreTitle: { type: 'string', displayName: 'First list heading', defaultValue: 'Explore' },
+    links: { type: 'array', displayName: 'First list links (empty = the menu)', itemType: { type: 'object', nameFunc: (i: { label?: string }) => i?.label, fields: { label: { type: 'string' }, href: { type: 'string', displayName: 'Link' } } } },
+    followTitle: { type: 'string', displayName: 'Second list heading', defaultValue: 'Follow' },
+    socials: { type: 'array', displayName: 'Social links (empty = the usual three)', itemType: { type: 'object', nameFunc: (i: { label?: string }) => i?.label, fields: { label: { type: 'string' }, href: { type: 'string', displayName: 'Link' } } } },
+    bigWord: { type: 'string', displayName: 'Giant word along the bottom', defaultValue: 'LKCMedSoc' },
+    legal: { type: 'array', displayName: 'Bottom links (empty = Privacy, Terms)', itemType: { type: 'object', nameFunc: (i: { label?: string }) => i?.label, fields: { label: { type: 'string' }, href: { type: 'string', displayName: 'Link' } } } },
+  }, importPath: '@/components/Footer',
 });
 PLASMIC.registerComponent(NavMenu, {
   name: 'NavMenu', displayName: 'Menu (desktop)', description: 'The main menu with drop-down panels, read from the site menu. Place it inside a bar set to position: relative.',
-  props: {}, importPath: '@/components/nav/NavMenu',
+  props: { seeAllText: { type: 'string', defaultValue: 'See all', displayName: 'Link under each menu title ("See all about")' }, hereText: { type: 'string', defaultValue: 'You are here', displayName: 'Marker on the current page' } }, importPath: '@/components/nav/NavMenu',
 });
 PLASMIC.registerComponent(MobileMenu, {
   name: 'MobileMenu', displayName: 'Menu button (phones)', description: 'A round button that opens the full-screen phone menu.',

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 // A number that counts up when it scrolls into view. "800+" counts to 800 and keeps the "+".
-export default function Counter({ value, className = '' }: { value: string; className?: string }) {
+export default function Counter({ value, seconds = 1.4, className = '' }: { value: string; seconds?: number; className?: string }) {
   const m = /^(\D*)(\d[\d,]*)(.*)$/.exec(value);
   const target = m ? Number(m[2].replace(/,/g, '')) : NaN;
   const [shown, setShown] = useState(m ? m[2] : value);
@@ -14,7 +14,7 @@ export default function Counter({ value, className = '' }: { value: string; clas
     const io = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return;
       io.disconnect();
-      const t0 = performance.now(), dur = 1400;
+      const t0 = performance.now(), dur = Math.max(0.2, seconds) * 1000;
       const tick = (t: number) => {
         const p = Math.min(1, (t - t0) / dur), eased = 1 - Math.pow(1 - p, 3);
         setShown(Math.round(target * eased).toLocaleString('en-US'));

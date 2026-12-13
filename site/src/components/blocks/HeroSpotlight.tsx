@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
  * The home hero: a full-width photo from the latest news, slowly changing, with your own headline and buttons over it (put them in the slot) and a small card
  * for the story shown. Photos that fail to load are skipped. With reduced motion, or one story, it stays on the first.
  */
-export default function HeroSpotlight({ children, className = '', seconds = 8, label = 'Latest news' }: { children?: ReactNode; className?: string; seconds?: number; label?: string }) {
+export default function HeroSpotlight({ children, className = '', seconds = 8, label = 'Latest news', readText = 'Read the story', stories = 5 }: { children?: ReactNode; className?: string; seconds?: number; label?: string; readText?: string; stories?: number }) {
   const seed = useHubSeed();
   const [posts, setPosts] = useState<Post[] | null>(seed?.posts ?? null);
   const [broken, setBroken] = useState<string[]>([]);
@@ -29,7 +29,7 @@ export default function HeroSpotlight({ children, className = '', seconds = 8, l
     })();
     return () => { off = true; };
   }, [posts]);
-  const list = (posts ?? []).filter((p) => p.cover && !broken.includes(p.slug)).slice(0, 5);
+  const list = (posts ?? []).filter((p) => p.cover && !broken.includes(p.slug)).slice(0, Math.min(10, Math.max(1, stories || 5)));
   useEffect(() => {
     if (list.length < 2 || paused) return;
     if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -60,7 +60,7 @@ export default function HeroSpotlight({ children, className = '', seconds = 8, l
             <Link href={`/gazette/${story.slug}`} className="no-fx group w-full max-w-md rounded-xl bg-black/35 p-4 ring-1 ring-white/15 backdrop-blur-sm">
               <span className="text-xs font-bold tracking-[.08em] text-pink uppercase">{label} · {story.category} · {postDate(story.published_at)}</span>
               <span className="mt-1 block text-xl leading-snug font-bold text-balance">{story.title}</span>
-              <span className="mt-2 inline-flex items-center gap-1.5 text-sm font-bold text-pink">Read the story<ArrowRight className="size-4 transition-transform group-hover:translate-x-1" /></span>
+              <span className="mt-2 inline-flex items-center gap-1.5 text-sm font-bold text-pink">{readText}<ArrowRight className="size-4 transition-transform group-hover:translate-x-1" /></span>
             </Link>
           </div>
         ) : null}

@@ -11,7 +11,7 @@ const ANGLES = [-9, -4.5, 0, 4.5, 9];
 const LIFT = [26, 8, 0, 8, 26];
 
 /** A fan of photo cards for the home hero: recent Gazette stories that have a photo, so the first thing people see is students. Fans open once on load; each card straightens and rises on hover. Phones get a swipeable row. */
-export default function HeroPhotoFan({ className = '' }: { className?: string }) {
+export default function HeroPhotoFan({ count = 5, className = '' }: { count?: number; className?: string }) {
   const seed = useHubSeed();
   const [posts, setPosts] = useState<Post[] | null>(seed?.posts ?? null);
   const [broken, setBroken] = useState<string[]>([]); // photos that fail to load drop out, so the fan never shows a broken picture
@@ -26,7 +26,7 @@ export default function HeroPhotoFan({ className = '' }: { className?: string })
     })();
     return () => { off = true; };
   }, [posts]);
-  const cards = (posts ?? []).filter((p) => p.cover && !broken.includes(p.slug)).slice(0, 5);
+  const cards = (posts ?? []).filter((p) => p.cover && !broken.includes(p.slug)).slice(0, Math.min(5, Math.max(3, count || 5)));
   if (cards.length < 3) return null;
   const mid = (cards.length - 1) / 2;
   return (

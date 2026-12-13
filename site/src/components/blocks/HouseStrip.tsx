@@ -8,7 +8,7 @@ import { useHubSeed } from '@/components/hubs/HubSeed';
 import { cn } from '@/lib/utils';
 
 /** Every house as a tall photo panel with its colour along the foot. Hover (or focus) opens one to show its name and a link; on phones they sit in a swipeable row. */
-export default function HouseStrip({ className = '' }: { className?: string }) {
+export default function HouseStrip({ linkText = 'Meet the house', className = '' }: { linkText?: string; className?: string }) {
   const seed = useHubSeed();
   const [bodies, setBodies] = useState<Body[] | null>(seed?.bodies ?? null);
   useEffect(() => { if (!bodies) void fetchBodies().then(setBodies).catch(() => setBodies([])); }, [bodies]);
@@ -26,7 +26,7 @@ export default function HouseStrip({ className = '' }: { className?: string }) {
             <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-[#1d0f1b]/95 via-[#1d0f1b]/35 to-[#1d0f1b]/10" />
             <span className="flex flex-col gap-2 p-4">
               <span className="font-display text-2xl leading-[.95] whitespace-nowrap text-white uppercase self-start max-md:text-3xl md:rotate-180 md:[writing-mode:vertical-rl] md:transition-all md:duration-500 md:group-hover:rotate-0 md:group-hover:[writing-mode:horizontal-tb] md:group-hover:text-3xl md:group-focus-visible:rotate-0 md:group-focus-visible:[writing-mode:horizontal-tb]">{h.name}</span>
-              <span className="inline-flex items-center gap-1.5 text-sm font-bold whitespace-nowrap text-pink max-md:inline-flex md:hidden md:group-hover:inline-flex md:group-focus-visible:inline-flex">Meet the house<ArrowRight className="size-4" /></span>
+              <span className="inline-flex items-center gap-1.5 text-sm font-bold whitespace-nowrap text-pink max-md:inline-flex md:hidden md:group-hover:inline-flex md:group-focus-visible:inline-flex">{linkText}<ArrowRight className="size-4" /></span>
             </span>
             <span aria-hidden className="h-1.5 w-full" style={{ background: h.color || '#fff' }} />
           </Link>

@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
  * Each digit is a column of 0 to 9 that slides to its value; the right-most digits settle first. With reduced motion, or no IntersectionObserver, it just shows the number.
  * Size it with the font size of the text around it (the columns are 1em tall).
  */
-export default function RollingNumber({ value = '800+', className = '' }: { value?: string; className?: string }) {
+export default function RollingNumber({ value = '800+', seconds = 1.6, className = '' }: { value?: string; seconds?: number; className?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [on, setOn] = useState(false);
   useEffect(() => {
@@ -31,8 +31,8 @@ export default function RollingNumber({ value = '800+', className = '' }: { valu
             {/* the visible width is that of the real digit; the strip below slides behind it */}
             <span className="invisible">{c}</span>
             <span
-              className="absolute inset-x-0 top-0 flex flex-col transition-transform duration-[1600ms] ease-[cubic-bezier(.16,1,.3,1)] motion-reduce:transition-none"
-              style={{ transform: `translateY(calc(${on ? -d * 1.3 : 0}em - 0.15em))`, transitionDelay: `${rank * 110}ms` }}
+              className="absolute inset-x-0 top-0 flex flex-col transition-transform ease-[cubic-bezier(.16,1,.3,1)] motion-reduce:transition-none"
+              style={{ transitionDuration: `${Math.max(0.2, seconds)}s`, transform: `translateY(calc(${on ? -d * 1.3 : 0}em - 0.15em))`, transitionDelay: `${rank * 110}ms` }}
             >
               {Array.from({ length: 10 }, (_, n) => <span key={n} className="flex h-[1.3em] items-center justify-center">{n}</span>)}
             </span>

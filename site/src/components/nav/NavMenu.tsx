@@ -9,7 +9,7 @@ import { useHere } from './useHere';
 
 // The desktop menu: top-level links with a drop-down panel (a line about each page) under the ones that have children.
 // The panels stretch across the nearest positioned ancestor, so put this inside a bar with "position: relative" (the site header is one).
-export default function NavMenu({ groups = [], index = [], items, highlights = [], previewOpen = '', className = '' }: { groups?: NavItem[]; index?: SearchItem[]; items?: NavItem[]; highlights?: Highlight[]; previewOpen?: string; className?: string }) {
+export default function NavMenu({ groups = [], index = [], items, highlights = [], previewOpen = '', seeAllText = 'See all', hereText = 'You are here', className = '' }: { seeAllText?: string; hereText?: string; groups?: NavItem[]; index?: SearchItem[]; items?: NavItem[]; highlights?: Highlight[]; previewOpen?: string; className?: string }) {
   const { nav } = useSiteMenu(groups, index, items);
   // Underlines the section you are in; inside an app's header frame that is the menu holding the app (e.g. Resources).
   const here = useHere();
@@ -29,13 +29,13 @@ export default function NavMenu({ groups = [], index = [], items, highlights = [
               <div className={hl ? 'col-span-3' : 'col-span-4'}>
                 <p className="display text-5xl text-white">{item.label}</p>
                 {item.note ? <p className="mt-3 max-w-xs text-mist">{item.note}</p> : null}
-                <Link href={wip(item.href)} className="link-arrow mt-5 inline-block !text-pink !decoration-p500">See all {item.label.toLowerCase()}</Link>
+                <Link href={wip(item.href)} className="link-arrow mt-5 inline-block !text-pink !decoration-p500">{seeAllText} {item.label.toLowerCase()}</Link>
               </div>
               <ul className={`${hl ? 'col-span-5 grid-cols-1' : 'col-span-8 grid-cols-2'} grid gap-x-6 gap-y-1`}>
                 {item.children!.map((c) => (
                   <li key={c.href + c.label}>
                     <ChildLink c={c} here={here(c.href)} className={`group/link flex items-start justify-between gap-3 rounded-xl px-3 py-3 text-white no-underline hover:bg-p900 ${here(c.href) ? 'bg-p900 shadow-[inset_3px_0_0_var(--color-pink)]' : ''}`}>
-                      <span><span className="block font-bold">{c.label}{here(c.href) ? <span className="ml-2 text-xs font-normal text-pink">You are here</span> : null}</span>{c.note ? <span className="block text-sm text-mist">{c.note}</span> : null}</span>
+                      <span><span className="block font-bold">{c.label}{here(c.href) ? <span className="ml-2 text-xs font-normal text-pink">{hereText}</span> : null}</span>{c.note ? <span className="block text-sm text-mist">{c.note}</span> : null}</span>
                       <ArrowRight aria-hidden className="mt-1 h-4 w-4 shrink-0 -translate-x-1 text-pink opacity-0 transition group-hover/link:translate-x-0 group-hover/link:opacity-100" />
                     </ChildLink>
                   </li>
