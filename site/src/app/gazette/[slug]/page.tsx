@@ -6,7 +6,7 @@ import { categoryBySlug, getCategories, getPost, getPostAy } from '@/lib/posts';
 import { ayToSlug, exco } from '@/lib/ay';
 import { renderMarkdown } from '@/lib/markdown';
 import { postDate } from '@/lib/dates';
-import { plasmicData, PlasmicView } from '@/lib/plasmic-page';
+import { plasmicData, plasmicExact, PlasmicView } from '@/lib/plasmic-page';
 import Listing, { type ListingSP } from '@/components/gazette/Listing';
 
 export const revalidate = 300;
@@ -22,7 +22,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function GazetteSlugPage({ params, searchParams }: Props) {
   const slug = (await params).slug, cat = categoryBySlug(await getCategories(), slug);
-  if (cat) return <Listing sp={await searchParams} basePath={`/gazette/${slug}`} fixedCategory={cat.name} />;
+  if (cat) {
+    // A page designed in Plasmic at /gazette/<category> (for example a copy of the Gazette page with the News hub's Default category set) replaces the coded listing.
+    const designedCat = await plasmicExact(`/gazette/${slug}`);
+    if (designedCat) return <PlasmicView data={designedCat} />;
+    return <Listing sp={await searchParams} basePath={`/gazette/${slug}`} fixedCategory={cat.name} />;
+  }
   const post = await getPost(slug).catch(() => null);
   if (!post) notFound();
   // A page designed in Plasmic at /gazette/[slug] replaces the coded article below.

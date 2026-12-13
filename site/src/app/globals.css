@@ -279,3 +279,7 @@ body:has([data-plasmic-route]) > .site-chrome { display: none; }
    One class per card layer (Plasmic makes them): home news, student groups, honour roll, house system, leadership (two), Gazette list.
    If a card layer is recreated in Studio its class changes; the lasting fix is Max width = none on the Mobile variant of that layer. */
 @media (max-width: 767px) { .ρjQuFy, .ρ_0FNFh, .ρaEgE7, .ρxPoiY, .ρpyFxQ, .ρy7WkC, .ρespTg { max-width: none !important; } }
+
+/* Gazette tab row (Plasmic layer class ρypIsu): hover is calm, the text turns plum. Plasmic's default hover blue and the site-wide "button-like link" lift and shadow are switched off here.
+   The repeated class only raises specificity above the site-wide link effects above. If the row layer is recreated in Studio, give its links the class no-lift and a Hover colour instead. */
+.ρypIsu.ρypIsu.ρypIsu.ρypIsu.ρypIsu > a:hover { translate: none !important; box-shadow: none !important; filter: none !important; color: var(--color-p900) !important; }

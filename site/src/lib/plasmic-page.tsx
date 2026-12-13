@@ -11,6 +11,13 @@ export async function plasmicData(lookup: string) {
   try { return await PLASMIC.maybeFetchComponentData(lookup); } catch { return null; }
 }
 
+/** Like plasmicData, but only for a page designed at exactly this address. A template such as /gazette/[slug] also answers to /gazette/activities, which would show an empty article. */
+export async function plasmicExact(path: string) {
+  const data = await plasmicData(path);
+  const params = (data as { entryCompMetas?: { params?: Record<string, unknown> }[] } | null)?.entryCompMetas?.[0]?.params;
+  return data && (!params || Object.keys(params).length === 0) ? data : null;
+}
+
 // The Plasmic runtime is large, so it is loaded lazily (see plasmic-lazy.tsx): visitors to coded pages never download it.
 // A page designed in Plasmic carries a marker in its HTML. While the marker is there, the layout's own header and footer are hidden (see .site-chrome in
 // globals.css), so a header and footer placed inside the Plasmic page are the only ones. Layout pieces (the Header and Footer components) pass piece.
