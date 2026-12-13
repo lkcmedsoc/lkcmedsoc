@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { committeesOf, getBodies, getLeaders, slugify, sortLeaders } from '@/lib/records';
+import { committeesOf, getBodies, getLeaders, slugify, headNames } from '@/lib/records';
 import Leaders from '@/components/Leaders';
 import Avatar from '@/components/Avatar';
 import PageHero from '@/components/blocks/PageHero';
@@ -36,11 +36,11 @@ export default async function CommitteePage({ params }: Props) {
           {c.ccas.length ? (
             <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {c.ccas.map((b) => {
-                const chair = sortLeaders(leaders.filter((l) => (l.level === 'CCA/Project' || l.level === 'Student group') && l.body === b.name))[0];
+                const chair = headNames(leaders.filter((l) => (l.level === 'CCA/Project' || l.level === 'Student group') && l.body === b.name));
                 return (
                   <li key={b.name} className="overflow-hidden rounded-xl border border-p900/15 bg-white">
                     <Link href={`/student-groups/${c.slug}/${slugify(b.name)}`} className="row-link flex h-full items-center justify-between gap-3 p-4 no-underline hover:bg-mist md:p-5">
-                      <span className="min-w-0"><span className="row-title block text-lg font-bold text-p900">{b.name}</span>{chair ? <span className="block truncate text-sm text-muted">{chair.name}</span> : null}</span>
+                      <span className="min-w-0"><span className="row-title block text-lg font-bold text-p900">{b.name}</span>{chair ? <span className="block truncate text-sm text-muted">{chair}</span> : null}</span>
                       <span aria-hidden className="row-arrow display text-3xl text-p500">→</span>
                     </Link>
                   </li>

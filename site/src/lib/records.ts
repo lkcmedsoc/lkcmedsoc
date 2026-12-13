@@ -51,6 +51,12 @@ export function sortLeaders(l: Leader[]) {
   return [...l].sort((a, b) => rank(a.title) - rank(b.title) || a.title.localeCompare(b.title) || a.name.localeCompare(b.name));
 }
 
+/** The name(s) to show for a body's head: everyone who shares the top title, joined with "&" ("A & B" when two people chair together). Empty when nobody is listed. */
+export function headNames(l: Leader[]) {
+  const s = sortLeaders(l);
+  return s.length ? s.filter((x) => x.title === s[0].title).map((x) => x.name).join(' & ') : '';
+}
+
 // Student Groups: one page per parent committee that has CCAs, headed with the committee's own name.
 export type Group = { slug: string; title: string; committee: string; color: string | null; ccas: Body[] };
 /** "Local Community Involvement Committee" -> "local-community-involvement" */
