@@ -272,13 +272,9 @@ body:has(.band-last) footer { margin-top: calc(var(--s) * -1); padding-top: var(
 body:has([data-plasmic-route]) > .site-chrome { display: none; }
 
 
-/* Phones: the pasted hero headline is 128px on desktop and "LKCMEDSOC" is 4.5em wide, so size it to the screen (about 80px on a 390px phone). The headline is the first span of the hero slot's stack (HeroSpotlight adds .hero-slot). */
-@media (max-width: 767px) { .hero-slot > div > span:first-child { font-size: min(128px, calc((100vw - 32px) / 4.5)) !important; } }
 
-/* Phones: card rows built in Plasmic cap each card at ~360px for the desktop grid, which left a gap on phones wider than ~392px. Let them fill the column.
-   One class per card layer (Plasmic makes them): home news, student groups, honour roll, house system, leadership (two), Gazette list.
-   If a card layer is recreated in Studio its class changes; the lasting fix is Max width = none on the Mobile variant of that layer. */
-@media (max-width: 767px) { .ρjQuFy, .ρ_0FNFh, .ρaEgE7, .ρxPoiY, .ρpyFxQ, .ρy7WkC, .ρespTg { max-width: none !important; } }
+/* Phones: two card layers still cap each card at 360px on phones (Leadership second card ρy7WkC, Gazette list card ρespTg). The others are fixed in Plasmic (Mobile variant, Max width none). To retire this rule, set the same Mobile value on these two layers in Studio, publish, then delete the line below. */
+@media (max-width: 767px) { .ρy7WkC, .ρespTg { max-width: none !important; } }
 
 /* Tab rows: hover is calm, the text turns plum. Plasmic's default link-hover blue (a project default style) and the site-wide "button-like link" lift and shadow are switched off here.
    Rows: Gazette Home (ρypIsu), Gazette Archive (ρb8EZc), Leadership (ρfiNOz). A new tab row only needs the class tab-row in Studio (Settings > HTML attributes > Class Name) on the layer that holds the links.
