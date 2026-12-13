@@ -274,3 +274,6 @@ body:has([data-plasmic-route]) > .site-chrome { display: none; }
 
 /* Phones: the pasted hero headline is 128px on desktop and "LKCMEDSOC" is 4.5em wide, so size it to the screen (about 80px on a 390px phone). The headline is the first span of the hero slot's stack (HeroSpotlight adds .hero-slot). */
 @media (max-width: 767px) { .hero-slot > div > span:first-child { font-size: min(128px, calc((100vw - 32px) / 4.5)) !important; } }
+
+/* Phones: the home page's news cards (a Plasmic card, class ρjQuFy) are capped at 360px for the desktop row, which left a gap on phones wider than 392px. Let them fill the column. */
+@media (max-width: 767px) { .ρjQuFy { max-width: none !important; } }
