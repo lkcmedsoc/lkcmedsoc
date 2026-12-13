@@ -280,3 +280,14 @@ body:has([data-plasmic-route]) > .site-chrome { display: none; }
    Rows: Gazette Home (ρypIsu), Gazette Archive (ρb8EZc), Leadership (ρfiNOz). A new tab row only needs the class tab-row in Studio (Settings > HTML attributes > Class Name) on the layer that holds the links.
    The repeated class only raises specificity above the site-wide link effects above. Not for rows on a dark background: plum would disappear there. */
 :is(.tab-row, .ρypIsu, .ρb8EZc, .ρfiNOz):is(.tab-row, .ρypIsu, .ρb8EZc, .ρfiNOz):is(.tab-row, .ρypIsu, .ρb8EZc, .ρfiNOz):is(.tab-row, .ρypIsu, .ρb8EZc, .ρfiNOz):is(.tab-row, .ρypIsu, .ρb8EZc, .ρfiNOz) > a:hover { translate: none !important; box-shadow: none !important; filter: none !important; color: var(--color-p900) !important; }
+
+/* Events page built in Studio: active states. The layers carry an HTML attribute data-active set from the page state / hub (Studio: Settings > HTML attributes > Data Active).
+   seg = the chosen List/Month button (filled plum), tab = the chosen week tab (plum underline), chip = a picked committee (filled plum), off = a layer whose Studio style is the "chosen" look but is not chosen now. */
+[data-active="seg"] { background-color: #4d0a49 !important; color: #fff !important; }
+[data-active="seg"] * { color: #fff !important; }
+[data-active="tab"] { border-bottom-color: #4d0a49 !important; color: #4d0a49 !important; }
+[data-active="tab"] * { color: #4d0a49 !important; }
+[data-active="chip"] { background-color: #4d0a49 !important; border-color: #4d0a49 !important; color: #fff !important; }
+[data-active="chip"] * { color: #fff !important; }
+[data-active="off"] { background-color: transparent !important; border-bottom-color: transparent !important; color: #6e5a6c !important; }
+[data-active="off"] * { color: #6e5a6c !important; }
