@@ -47,6 +47,9 @@ const redirects = [
   ['/blank-10', '/'],
 ] as const;
 
+// Temporary takedown: while true, redirects are off too, so every address gives 404 (see src/middleware.ts).
+const TAKEDOWN = true;
+
 const config: NextConfig = {
   // the PDF route reads the Arimo font files from disk: make sure they are shipped with it
   // Photos live in our Supabase storage. Next shrinks them to the size each place on the page needs.
@@ -61,6 +64,7 @@ const config: NextConfig = {
     return [{ source: '/embed/:path*', headers: [{ key: 'Content-Security-Policy', value: `frame-ancestors ${ancestors}` }] }];
   },
   async redirects() {
+    if (TAKEDOWN) return [];
     return redirects.map(([source, destination]) => ({ source, destination, permanent: true }));
   },
 };
