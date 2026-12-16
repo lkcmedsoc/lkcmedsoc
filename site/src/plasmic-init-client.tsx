@@ -7,7 +7,6 @@ import EventActions from '@/components/hubs/EventActions';
 import NewsHub from '@/components/hubs/NewsHub';
 import PostPageHub from '@/components/hubs/PostPageHub';
 import PostBody from '@/components/hubs/PostBody';
-import UpcomingEventCards from '@/components/events/UpcomingEventCards';
 import RollingNumber from '@/components/blocks/RollingNumber';
 import HeroSpotlight from '@/components/blocks/HeroSpotlight';
 import HouseStrip from '@/components/blocks/HouseStrip';
@@ -169,12 +168,6 @@ PLASMIC.registerComponent(EventsListing, {
     emptyText: { type: 'string', defaultValue: 'Committees add their events here once they are approved. Check back soon.', displayName: 'No events: text' },
   },
   importPath: '@/components/events/EventsListing',
-});
-PLASMIC.registerComponent(UpcomingEventCards, {
-  name: 'UpcomingEventCards', displayName: 'Upcoming events (cards)',
-  description: 'The next few events as photo cards with a date tab. Short and visual; for the home page. Loads its own events.',
-  props: { count: { type: 'number', defaultValue: 4, displayName: 'How many' }, committee: { type: 'string', displayName: 'Only this committee (optional)' } },
-  importPath: '@/components/events/UpcomingEventCards',
 });
 PLASMIC.registerComponent(HeroSpotlight, {
   name: 'HeroSpotlight', displayName: 'Hero spotlight (latest news photo)',

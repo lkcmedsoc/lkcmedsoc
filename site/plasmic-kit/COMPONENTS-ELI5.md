@@ -48,7 +48,7 @@ Drop it in. It does its thing, you mostly just style around it. Each one exists 
 | Hero spotlight (latest news photo) | the Home hero: a big photo of the latest news that changes by itself | rotates on a timer |
 | House panels (hover to open) | the row of house photos that open on hover | animation |
 | Rolling number (odometer) | a number that rolls up like a car odometer | animation |
-| Upcoming events (cards), Events listing | the next events as cards, or a full list | ready-made lists |
+| Events listing | the full events list with search and filters | ready-made lists |
 | Flagship events | the big events that have their own page | ready-made list |
 | Sign-in form | the sign-in box | real sign-in logic |
 | Photo, Person photo (round) | a picture that never shows a broken box, or a round photo with initials | fallbacks |
