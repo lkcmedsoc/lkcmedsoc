@@ -97,3 +97,9 @@ Plan corrections:
 Done, uncommitted: shared sign-in and access-hint copy (synced to all apps); Inventory UI strings (container, Kept in, Owner, All rooms, item); Records, Activities copy; Plasmic display names and hints in `site/src/plasmic-init-client.tsx`; README, SITEMAP, DESIGN, PERMISSIONS-PLAN. Written but NOT applied to the database: `sql/wording_container_messages.sql` (23 message patches, all 23 old messages verified present in the live functions).
 Left alone on purpose: the room-file help text (it names the JSON keys `things` and `_places`); code comments; the `groups` prop on Header/layout.tsx; "Email groups" in Records (Google Groups); `ACTIVITIES-SLIM-PLAN.md` (has the user's own uncommitted edits); table paste hint "name, details, quantity, location, container, photo link".
 Still to do: dump the rest of the live `app.*` functions into `sql/` (only the message patch is written); Pass 3.
+
+## Live database snapshot (2026-12-16)
+`sql/live_app_functions_2026-12-16.sql` (90 functions, 42 touch locations) and `sql/live_app_schema_2026-12-16.sql` (tables, views, triggers, indexes, RLS) are reference copies of the live `app` schema. Findings that matter for Pass 3:
+- `app.things` is the one real table; `app.items` is a view of it `WHERE NOT fixture`, so it also contains every non-fixture container. `app.locations` is a view of `kind = 'place'`, with the INSTEAD OF trigger `locations_view_write`.
+- There are no RLS policies in `app`; RLS is on and access goes through the functions.
+- `app.items_old`, `app.locations_old` and `app.items_location_backup_20261202` are leftovers from before the merge and can be considered for removal separately.
