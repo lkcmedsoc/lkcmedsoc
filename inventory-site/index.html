@@ -1308,31 +1308,6 @@
     </div>
   </div>
 
-  <div id="containersModal" class="modal-overlay" onclick="closeContainers()">
-    <div class="modal tall" role="dialog" aria-modal="true" aria-labelledby="containersTitle" onclick="event.stopPropagation()">
-      <div class="grip" data-sheet="containersModal"></div>
-      <div class="modal-head">
-        <h2 id="containersTitle">Containers</h2>
-        <button type="button" class="x-btn" aria-label="Close" onclick="closeContainers()"><svg class="ic"><use href="#i-x"/></svg></button>
-      </div>
-      <div class="act-tools">
-        <div class="row-flex">
-          <select id="containersRoom" aria-label="Room" onchange="renderContainers()"></select>
-        </div>
-        <input type="search" id="containersSearch" placeholder="Search by code, name or who it is assigned to" aria-label="Search containers" oninput="renderContainers()" autocomplete="off">
-        <div class="row-flex" style="flex-wrap:wrap;">
-          <button type="button" class="container-mini" onclick="openRoomMap(el('containersRoom').value)">Room map</button>
-          <button type="button" class="container-mini" id="containersLabelsBtn" onclick="openLabels()" style="display:none;">Print labels</button>
-        </div>
-      </div>
-      <div class="modal-scroll" style="flex:1;"><div id="containersBody"></div></div>
-      <div class="modal-foot">
-        <button class="btn-soft" id="containersAddBtn" onclick="openContainerEdit(null)" style="display:none;">Add container</button>
-        <button class="btn-primary" onclick="closeContainers()">Close</button>
-      </div>
-    </div>
-  </div>
-
   <div id="labelsModal" class="modal-overlay" onclick="closeLabels()">
     <div class="modal tall" role="dialog" aria-modal="true" aria-labelledby="labelsTitle" onclick="event.stopPropagation()">
       <div class="grip" data-sheet="labelsModal"></div>
@@ -2307,7 +2282,6 @@
         const lc = e.target.closest('[data-container]');
         if (lc) { e.preventDefault(); openContainer(lc.getAttribute('data-container')); }
       };
-      el('containersBody').addEventListener('click', window.containerClicks);
       setupMapDrag();
       setupRowDrag();
       el('assignBody').addEventListener('change', function (e) {
@@ -2340,7 +2314,6 @@
         } else formShare.delete(n);
         formDirty = true; renderFormShare();
       });
-      el('containersBody').addEventListener('keydown', function (e) { if (e.key === 'Enter') containerClicks(e); });
       el('copyList').addEventListener('click', onCopyListClick);
       el('copyList').addEventListener('change', onCopyListChange);
       el('copyList').addEventListener('focusin', function (e) { if (e.target.matches && e.target.matches('[data-cpin]')) e.target.select(); });
@@ -2383,7 +2356,6 @@
         else if (open('signinModal')) closeSigninPop();
         else if (open('tableEditModal')) requestCloseTableEdit();
         else if (open('containerModal')) closeContainer();
-        else if (open('containersModal')) closeContainers();
         else if (open('signinHelpModal')) closeSigninHelp();
         else if (open('formModal')) requestCloseModal();
         else if (open('activityModal')) closeActivity();
@@ -3251,7 +3223,6 @@
       else if (id === 'accessModal') closeAccess();
       else if (id === 'signinHelpModal') closeSigninHelp();
       else if (id === 'activityModal') closeActivity();
-      else if (id === 'containersModal') closeContainers();
       else if (id === 'containerModal') closeContainer();
       else if (id === 'tableEditModal') requestCloseTableEdit();
       else if (id === 'assignModal') closeAssign();
@@ -4723,48 +4694,8 @@
       hint.textContent = l.kind === 'communal' ? 'Communal: shared by everyone.' : 'Assigned to ' + holderText(l) + '.';
     }
 
-    // ---------- browse all containers ----------
-    function openContainers() {
-      if (!dataLoaded || isStale || !containers.length) return;
-      renderContainers();
-      el('containersModal').style.display = 'flex';
-    }
-    function closeContainers() { el('containersModal').style.display = 'none'; }
     function canManageAny() { return !!(permissions && (permissions.managedRooms || []).length > 0); }
 
-    function renderContainers() {
-      const roomSel = el('containersRoom');
-      const rooms = uniq(containers.map(function (l) { return l.room; }).concat(officialRooms.map(function (r) { return r.name; }))).filter(function (r) {
-        return containers.some(function (l) { return l.room === r; });
-      });
-      const keep = roomSel.value || '';
-      roomSel.innerHTML = '<option value="">All rooms</option>' + rooms.map(function (r) { return optionHtml(r); }).join('');
-      roomSel.value = rooms.indexOf(keep) > -1 ? keep : '';
-      const q = el('containersSearch').value.trim().toLowerCase();
-      const hit = function (l) {
-        if (roomSel.value && l.room !== roomSel.value) return false;
-        if (!q) return true;
-        return (l.name + ' ' + l.holder + ' ' + l.room).toLowerCase().indexOf(q) > -1;
-      };
-      let html = '', any = false;
-      rooms.forEach(function (room) {
-        const inRoom = containers.filter(function (l) { return l.room === room; });
-        let part = '';
-        inRoom.filter(function (l) { return !l.inside; }).sort(byName).forEach(function (t) {
-          const kids = descTree(t.code);
-          const kidHits = kids.filter(function (d) { return hit(d.loc); });
-          if (!hit(t) && !kidHits.length) return;
-          part += containerRow(t, false, 0);
-          (hit(t) && !q ? kids : kidHits).forEach(function (d) { part += containerRow(d.loc, true, d.depth); });
-        });
-        // boxes whose parent is missing from the sheet still show up
-        inRoom.filter(function (l) { return l.inside && !containerMap[l.inside] && hit(l); }).forEach(function (b) { part += containerRow(b, true, 1); });
-        if (part) { html += '<div class="container-room">' + esc(room) + '</div>' + part; any = true; }
-      });
-      el('containersBody').innerHTML = any ? html : '<div class="act-msg">No containers match.</div>';
-      el('containersAddBtn').style.display = (!isStale && canManageAny()) ? '' : 'none';
-      el('containersLabelsBtn').style.display = containers.some(printable) ? '' : 'none';
-    }
     function containerRow(l, isBox, depth) {
       const n = totalCount(l);
       return '<div class="container-row' + (isBox ? ' box' : '') + '"' + (depth > 1 ? ' style="margin-left:' + ((depth - 1) * 16) + 'px"' : '') + ' data-container="' + esc(l.code) + '" tabindex="0" role="button">' +
@@ -4977,7 +4908,6 @@
       });
     }
     function refreshContainersViews() {
-      if (el('containersModal').style.display === 'flex') renderContainers();
       if (el('containerModal').style.display === 'flex') renderContainer();
       if (rmRoom) renderRoomMap();   // keeps any unsaved layout while editing
     }
