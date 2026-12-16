@@ -2,6 +2,8 @@
 
 Code for the LKCMedSoc website and internal tools. This repository is public: it must never contain keys, passwords, spreadsheets or any personal data. The keys that appear in `config.js` files are the *publishable* kind, which are public by design; the database rules protect the data.
 
+**Names:** the words members see are in `TERMINOLOGY-PLAN.md`; what they are called in code and in the database, and what deliberately keeps an older word, is in `NAMING.md`. Read both before renaming anything.
+
 | Folder | What it is | Address | Hosted on |
 |---|---|---|---|
 | `site/` | Public website (Next.js; layout edited in Plasmic) | lkcmedsoc.com | Vercel |
