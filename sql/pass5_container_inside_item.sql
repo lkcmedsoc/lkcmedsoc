@@ -1,0 +1,7 @@
+-- Pass 5 (applied 2026-12-17): saving a container inside a plain item turns that item into a container itself.
+-- Before, the client had to convert the item first (CONVERT_ITEM_TO_CONTAINER); now the server does it, as it already
+-- did for moving items (assign_items) and saving items (check_placement). Only change: one line in app.save_container_core,
+-- before it looks up the container the new one sits in:
+--     perform app.ensure_container(p_email, ins);
+-- Checked: get_data md5 and function count unchanged; a rolled-back test saved a container inside a plain item and the item
+-- became kind 'container'. The full function text is in sql/live_app_functions_current.sql.

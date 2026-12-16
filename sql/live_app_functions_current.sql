@@ -1284,6 +1284,7 @@ begin
   end if;
 
   if ins <> '' then
+    perform app.ensure_container(p_email, ins);   -- a plain item with something put inside it becomes a container
     select * into par from app.containers l where l.code = ins;
     if not found then perform app.fail('The container this one sits in doesn''t exist.'); end if;
     if app.assign_kind(par.code) = 'none' then perform app.fail('That can''t hold anything, so a container can''t sit in it.'); end if;
