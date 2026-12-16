@@ -1,4 +1,4 @@
--- The functions of the live `app` schema (90), as pg_get_functiondef printed them on 2026-12-16 after the naming clean-up (NAMING.md).
+-- The functions of the live `app` schema (88), as pg_get_functiondef printed them on 2026-12-16 after the naming clean-up (NAMING.md).
 -- Reference copy, not a migration: re-running it over a database that has moved on would overwrite newer changes.
 -- Older snapshots (live_app_functions_2026-12-16.sql, live_app_functions_after_pass3_stage1.sql) show the names from before the rename; they are history.
 
@@ -1176,28 +1176,6 @@ begin
   return null;
 exception when others then return null;
 end $function$;
-
--- ===== app.pct(text)
-CREATE OR REPLACE FUNCTION app.pct(v text)
- RETURNS numeric
- LANGUAGE plpgsql
- IMMUTABLE
-AS $function$
-declare t text := btrim(replace(coalesce(v, ''), '%', ''));
-begin
-  if t = '' or t !~ '^-?[0-9]+(\.[0-9]+)?$' then return null; end if;
-  return greatest(0, least(100, t::numeric));
-end $function$;
-
--- ===== app.perm_list(text)
-CREATE OR REPLACE FUNCTION app.perm_list(cell text)
- RETURNS text[]
- LANGUAGE sql
- IMMUTABLE
-AS $function$
-  select case when coalesce(cell, '') = '' then '{}'::text[]
-    else array(select btrim(x) from regexp_split_to_table(lower(cell), '[,;\n]') x) end;
-$function$;
 
 -- ===== app.require_login(text)
 CREATE OR REPLACE FUNCTION app.require_login(p_email text)
