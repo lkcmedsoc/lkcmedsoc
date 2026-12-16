@@ -1572,7 +1572,7 @@
           <button type="button" id="containerPick" class="container-pick" aria-expanded="false" aria-controls="containerPanel" onclick="toggleContainerPanel()"><span id="containerPickTxt"></span><svg class="ic"><use href="#i-chev"/></svg></button>
           <div id="containerPanel" class="container-panel" hidden>
             <div class="pp-crumb" id="ppCrumb"></div>
-            <input type="search" id="ppSearch" placeholder="Search containers" aria-label="Search containers" oninput="renderContainerPanel()" autocomplete="off">
+            <input type="search" id="ppSearch" placeholder="Search containers and items" aria-label="Search containers and items" oninput="renderContainerPanel()" autocomplete="off">
             <div id="ppList" class="pp-list"></div>
           </div>
           <label id="mInRoomWrap" class="inroom-tick" style="display:none;"><input type="checkbox" id="mInRoom" onchange="onInRoomTick()"> <span>Directly in the room (not inside anything)</span></label>
@@ -4574,7 +4574,7 @@
       });
       const own = el('editRowIndex').value;
       const items = (containerOnly() || el('mFix').checked) ? [] : masterData.filter(function (i) {
-        if (i.room !== room || !i.canEdit || String(i.rowIndex) === String(own) || (selfCode && (i.code === selfCode || containerWithin(i.code, selfCode)))) return false;
+        if (i.room !== room || !i.canEdit || String(i.rowIndex) === String(own) || Number(i.qty) > 1 || containerMap[i.code] || (selfCode && (i.code === selfCode || containerWithin(i.code, selfCode)))) return false;
         const at = i.containerCode ? containerMap[i.containerCode] : null, depth = at ? nestDepthC(at) + 1 : 0;
         return depth + 1 + (fm.kind === 'place' && fm.code ? subtreeHeightC(fm.code) : 0) <= MAX_NEST;
       }).sort(function (x, y) { return String(x.name || '').localeCompare(String(y.name || ''), undefined, { numeric: true }); });
@@ -4592,7 +4592,7 @@
     }
     // ---------- the Place picker: top-level places first, then what is inside each one as you go ----------
     // The hidden <select id="containerBtn"> still holds the choices and the rules (what this person may use), and the panel reads from it.
-    let ppPath = [];   // codes of the places drilled into, outermost first; ['@items'] is the list of items
+    let ppPath = [];   // codes of the places drilled into, outermost first
     (function () {
       const sel = el('containerBtn'), btn = el('containerPick'); if (!sel || !btn) return;
       const d = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'disabled');
@@ -4605,7 +4605,7 @@
     function ppLabel(v, o) {
       if (!v) return (o[''] && o[''].text) || 'Choose a container';
       if (v === '@room') return 'Directly in the room';
-      if (v.indexOf('i:') === 0) { const it = itemAt(Number(v.slice(2))); return it ? 'Inside ' + (it.name || '(no name)') : 'Inside an item'; }
+      if (v.indexOf('i:') === 0) { const it = itemAt(Number(v.slice(2))); if (!it) return 'Inside an item'; const at = it.containerCode ? containerMap[it.containerCode] : null; return (at ? ancestorsOf(at).concat([at]).map(function (x) { return x.name || '(no name)'; }).join(' \u203a ') + ' \u203a ' : '') + (it.name || '(no name)'); }
       const l = containerMap[v]; return l ? ancestorsOf(l).concat([l]).map(function (x) { return x.name || '(no name)'; }).join(' \u203a ') : v;
     }
     function syncContainerPick() {
@@ -4652,23 +4652,16 @@
         });
         Object.keys(o).forEach(function (v) {
           if (v.indexOf('i:') !== 0 || o[v].text.toLowerCase().indexOf(q) < 0) return;
-          h += row(v, 'Inside ' + o[v].text, '', { off: o[v].off });
+          h += row(v, ppLabel(v, o), 'Item', { off: o[v].off });
         });
         list.innerHTML = h || '<div class="pp-empty">No containers match.</div>';
         return;
       }
-      const inItems = ppPath[0] === '@items';
-      const at = (!inItems && ppPath.length) ? containerMap[ppPath[ppPath.length - 1]] : null;
+      const at = ppPath.length ? containerMap[ppPath[ppPath.length - 1]] : null;
       // breadcrumb: Room › Cabinet A › Shelf 2, every step but the last is a link back
       const steps = [{ n: room || 'Room', p: [] }];
-      if (inItems) steps.push({ n: 'Items', p: ['@items'] });
-      else ppPath.forEach(function (c, i) { const l = containerMap[c]; steps.push({ n: (l && l.name) || c, p: ppPath.slice(0, i + 1) }); });
+      ppPath.forEach(function (c, i) { const l = containerMap[c]; steps.push({ n: (l && l.name) || c, p: ppPath.slice(0, i + 1) }); });
       crumb.innerHTML = steps.map(function (s, i) { return i === steps.length - 1 ? '<b>' + esc(s.n) + '</b>' : '<button type="button" data-pp="' + esc(JSON.stringify(s.p)) + '">' + esc(s.n) + '</button>'; }).join(' \u203a ');
-      if (inItems) {
-        Object.keys(o).forEach(function (v) { if (v.indexOf('i:') === 0) h += row(v, o[v].text, '', { off: o[v].off }); });
-        list.innerHTML = h || '<div class="pp-empty">No items to put it inside.</div>';
-        return;
-      }
       if (!at) {   // first level
         if (o[''] ) h += row('', o[''].text, '', { off: o[''].off });
         if (o['@room']) h += row('@room', 'Directly in the room', 'Not inside anything', {});
@@ -4676,12 +4669,16 @@
         h += row(at.code, 'Keep it in ' + (at.name || '(no name)'), holderText(at), { here: true, off: !(o[at.code] && !o[at.code].off) });
       }
       const kids = at ? kidsOf(at.code) : containers.filter(function (l) { return !l.inside && l.room === room; }).sort(byName);
-      kids.filter(visible).forEach(function (l) {
-        const sub = kidsOf(l.code).filter(visible).length;
-        // a place with places inside it opens; one with nothing inside it is picked straight away
-        h += row(l.code, l.name || '(no name)', holderText(l) + (sub ? ' \u00b7 ' + sub + ' inside' : ''), sub ? { go: true } : { off: o[l.code].off });
+      const inside = function (code) { return Object.keys(o).filter(function (v) { if (v.indexOf('i:') !== 0) return false; const it = itemAt(Number(v.slice(2))); return it && (it.containerCode || '') === code; }); };
+      const used = function (l) { return kidsOf(l.code).length + directCount(l.code) > 0 ? 0 : 1; };   // ones that already hold something come first
+      kids.filter(visible).sort(function (a, b) { return used(a) - used(b) || byName(a, b); }).forEach(function (l) {
+        const sub = kidsOf(l.code).filter(visible).length + inside(l.code).length, n = directCount(l.code);
+        // one with something pickable inside it opens; an empty one is picked straight away
+        h += row(l.code, l.name || '(no name)', holderText(l) + (n ? ' \u00b7 ' + n + (n === 1 ? ' item' : ' items') : ''), sub ? { go: true } : { off: o[l.code].off });
       });
-      if (!at && Object.keys(o).some(function (v) { return v.indexOf('i:') === 0; })) h += row('@items', 'Inside an item', 'Pick an item to keep it in', { go: true });
+      inside(at ? at.code : '').map(function (v) { return { v: v, it: itemAt(Number(v.slice(2))) }; }).sort(function (a, b) { return String(a.it.name || '').localeCompare(String(b.it.name || ''), undefined, { numeric: true }); }).forEach(function (x) {
+        h += row(x.v, x.it.name || '(no name)', 'Item', { off: o[x.v].off });
+      });
       list.innerHTML = h || '<div class="pp-empty">Nothing to pick here.</div>';
     }
     document.addEventListener('click', function (e) {
@@ -4692,7 +4689,7 @@
       if (r) {
         if (r.disabled) return;
         const v = r.getAttribute('data-pv');
-        if (r.getAttribute('data-go')) ppGo(v === '@items' ? ['@items'] : ppPath.concat([v]));
+        if (r.getAttribute('data-go')) ppGo(ppPath.concat([v]));
         else ppChoose(v);
         return;
       }
