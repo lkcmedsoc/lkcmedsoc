@@ -111,7 +111,7 @@ begin
   if v_code <> '' then perform app.ensure_container(p_email, v_code); end if;
   if v_code <> '' then
     select l.room into dest_room from app.containers l where l.code = v_code;
-    if not found then perform app.fail('That container no longer exists. Refresh and try again.'); end if;
+    if not found then perform app.fail('That no longer exists. Refresh and try again.'); end if;
   end if;
   for x in select * from jsonb_array_elements(p_items) loop
     ex := app.verified_item(x->>'rowIndex', x->'expected');
@@ -208,7 +208,7 @@ begin
     begin
       perform app.save_container_core(p_email, r);
     exception when sqlstate 'U0001' then
-      perform app.fail('"' || coalesce(nullif(nm, ''), 'A container') || '": ' || sqlerrm);
+      perform app.fail('"' || coalesce(nullif(nm, ''), 'Something') || '": ' || sqlerrm);
     end;
     if coalesce(r->>'isNew', '') = 'true' then nl := nl + 1; else np := np + 1; end if;
   end loop;
@@ -249,7 +249,7 @@ begin
     begin
       perform app.delete_container_core(p_email, upper(dc), true);
     exception when sqlstate 'U0001' then
-      perform app.fail('"' || coalesce((select l.name from app.containers l where l.code = upper(dc)), 'A container') || '": ' || sqlerrm);
+      perform app.fail('"' || coalesce((select l.name from app.containers l where l.code = upper(dc)), 'Something') || '": ' || sqlerrm);
     end;
     nd := nd + 1;
   end loop;
@@ -366,7 +366,7 @@ begin
   if v_code = upper(app.s(p_existing)) then return v_code; end if;
   perform app.ensure_container(p_email, v_code);
   select * into loc from app.containers l where l.code = v_code;
-  if not found then perform app.fail('That container doesn''t exist. Refresh and try again.'); end if;
+  if not found then perform app.fail('That doesn''t exist. Refresh and try again.'); end if;
   t := app.top_code(v_code);
   if loc.room <> p_room then
     perform app.fail(app.container_label(v_code) || ' is in ' || coalesce(nullif(loc.room, ''), 'another room') || ', not ' || p_room || '.');
@@ -551,7 +551,7 @@ begin
   select * into loc from app.containers l where l.code = p_code;
   if not found then
     if p_skip_missing then return; end if;
-    perform app.fail('That container no longer exists. Refresh and try again.');
+    perform app.fail('That no longer exists. Refresh and try again.');
   end if;
   if not app.can_manage(p_email, p_code) then perform app.fail(app.who_manages(loc.room, loc.inside)); end if;
   for d in select app.descendants(p_code) loop
@@ -578,7 +578,7 @@ declare c text; seen text[] := '{}';
 begin
   perform app.require_login(p_email);
   if p_codes is null or jsonb_typeof(p_codes) <> 'array' or jsonb_array_length(p_codes) = 0 or jsonb_array_length(p_codes) > 40 then
-    perform app.fail('Pick between 1 and 40 containers to delete.');
+    perform app.fail('Pick between 1 and 40 things to delete.');
   end if;
   if app.seen_request(p_email, p_rid) then return app.duplicate_result(p_email); end if;
   for c in select upper(app.s(x)) from jsonb_array_elements_text(p_codes) x loop
@@ -1024,7 +1024,7 @@ begin
   if app.seen_request(p_email, p_rid) then return app.duplicate_result(p_email); end if;
   ex := app.verified_item(p_id, p_expected);
   c := upper(app.s(ex.container_code));
-  if c = '' then perform app.fail('This item isn''t in a container.'); end if;
+  if c = '' then perform app.fail('This item isn''t kept in anything.'); end if;
   allowed := app.can_edit_item(p_email, ex.body, ex.room) or
     (exists (select 1 from app.containers where code = c) and (app.can_manage(p_email, c) or app.is_holder(p_email, c)));
   if not allowed then perform app.fail(app.who_edits(ex.body, ex.room)); end if;
@@ -1137,14 +1137,14 @@ begin
     act := app.s(x->>'action');
     if act = 'keep' then continue; end if;
     select * into loc from app.containers l where l.code = upper(app.s(x->>'code'));
-    if not found then perform app.fail('A container no longer exists. Refresh and try again.'); end if;
-    if loc.inside <> '' then perform app.fail('Containers follow what they sit in, so they aren''t reviewed.'); end if;
+    if not found then perform app.fail('Something no longer exists. Refresh and try again.'); end if;
+    if loc.inside <> '' then perform app.fail('Things kept inside others follow them, so they aren''t reviewed.'); end if;
     if not app.governs_room(p_email, loc.room) then perform app.fail(app.who_manages(loc.room, '')); end if;
     if act = 'unassign' then
       plan := plan || jsonb_build_array(jsonb_build_object('code', loc.code, 'assigned', 'Communal', 'contact', ''));
     elsif act = 'reassign' then
       select a.o_assigned as asg, a.o_contact as con into na from app.norm_assign(x->>'assigned', x->>'contact') a;
-      if na.asg = 'Communal' then perform app.fail('Use Unassign to make a container communal.'); end if;
+      if na.asg = 'Communal' then perform app.fail('Use Unassign to make it communal.'); end if;
       plan := plan || jsonb_build_array(jsonb_build_object('code', loc.code, 'assigned', na.asg, 'contact', na.con));
     else
       perform app.fail('Unknown review choice.');
@@ -1174,7 +1174,7 @@ CREATE OR REPLACE FUNCTION app.save_container(p_email text, p jsonb, p_rid text)
 AS $function$
 begin
   perform app.require_login(p_email);
-  if p is null or jsonb_typeof(p) <> 'object' then perform app.fail('Invalid container data.'); end if;
+  if p is null or jsonb_typeof(p) <> 'object' then perform app.fail('Invalid data.'); end if;
   if app.seen_request(p_email, p_rid) then return app.duplicate_result(p_email); end if;
   perform app.save_container_core(p_email, p, coalesce(p->>'_photoUrl', ''));
   perform app.mark_request(p_email, p_rid);
@@ -1201,31 +1201,31 @@ begin
   if v_code !~ '^[A-Z0-9][A-Z0-9-]{1,19}$' then perform app.fail('The code must be 2 to 20 letters, numbers or dashes.'); end if;
   select * into ex from app.containers l where l.code = v_code; have := found;
   if is_new and have then perform app.fail('That code is already used. Try again.'); end if;
-  if not is_new and not have then perform app.fail('That container no longer exists. Refresh and try again.'); end if;
+  if not is_new and not have then perform app.fail('That no longer exists. Refresh and try again.'); end if;
 
   nm := app.clean_text(p->>'name', 120, false);
-  if nm = '' then perform app.fail('Give the container a name.'); end if;
+  if nm = '' then perform app.fail('Give it a name.'); end if;
   rm := app.s(p->>'room');
   if not exists (select 1 from app.rooms r where r.name = rm) then perform app.fail('Choose a room.'); end if;
   ins := upper(app.s(p->>'inside'));
 
   if not have or lower(ex.name) <> lower(nm) or ex.room <> rm or ex.inside <> ins then
     if exists (select 1 from app.containers o where o.code <> v_code and o.room = rm and o.inside = ins and lower(o.name) = lower(nm)) then
-      perform app.fail('Another container here is already called "' || nm || '". Pick a different name.');
+      perform app.fail('Something here is already called "' || nm || '". Pick a different name.');
     end if;
   end if;
 
   if ins <> '' then
     perform app.ensure_container(p_email, ins);   -- a plain item with something put inside it becomes a container
     select * into par from app.containers l where l.code = ins;
-    if not found then perform app.fail('The container this one sits in doesn''t exist.'); end if;
-    if par.code = v_code then perform app.fail('A container can''t be inside itself.'); end if;
+    if not found then perform app.fail('What this is kept in doesn''t exist.'); end if;
+    if par.code = v_code then perform app.fail('Nothing can be kept inside itself.'); end if;
     if have and par.code in (select app.descendants(v_code)) then
-      perform app.fail('A container can''t be put inside something that is inside it.');
+      perform app.fail('It can''t be kept inside something that is kept inside it.');
     end if;
-    if par.room <> rm then perform app.fail('A container must be in the same room as what it sits in.'); end if;
+    if par.room <> rm then perform app.fail('It must be in the same room as what it is kept in.'); end if;
     if app.nest_depth(par.code) + 1 + (case when have then app.subtree_height(v_code) else 0 end) > 3 then
-      perform app.fail('Containers can be nested 3 levels deep at most (for example cabinet, shelf, box, kit).');
+      perform app.fail('Things can be kept inside each other 3 levels deep at most (for example cabinet, shelf, box, kit).');
     end if;
   end if;
 
@@ -1236,7 +1236,7 @@ begin
   carry := have and ex.room <> rm and ex.inside <> '' and ins <> '';
   if have and ex.room <> rm and not carry then
     if app.has_kids(v_code) or app.count_items_at(v_code) > 0 then
-      perform app.fail('This container holds containers or items. Move them out before changing its room.');
+      perform app.fail('This has things kept in it. Move them out before changing its room.');
     end if;
   end if;
 
@@ -1320,11 +1320,11 @@ declare x jsonb;
 begin
   perform app.require_login(p_email);
   if p_list is null or jsonb_typeof(p_list) <> 'array' or jsonb_array_length(p_list) = 0 or jsonb_array_length(p_list) > 40 then
-    perform app.fail('Create between 1 and 40 containers at a time.');
+    perform app.fail('Create between 1 and 40 at a time.');
   end if;
   if app.seen_request(p_email, p_rid) then return app.duplicate_result(p_email); end if;
   for x in select * from jsonb_array_elements(p_list) loop
-    if jsonb_typeof(x) <> 'object' or coalesce(x->>'isNew', '') <> 'true' then perform app.fail('Only new containers can be created this way.'); end if;
+    if jsonb_typeof(x) <> 'object' or coalesce(x->>'isNew', '') <> 'true' then perform app.fail('Only new ones can be created this way.'); end if;
     perform app.save_container_core(p_email, x);
   end loop;
   perform app.mark_request(p_email, p_rid);
@@ -1470,9 +1470,9 @@ begin
   perform app.require_login(p_email);
   if app.seen_request(p_email, p_rid) then return app.duplicate_result(p_email); end if;
   select * into loc from app.containers l where l.code = v_code;
-  if not found then perform app.fail('That container no longer exists. Refresh and try again.'); end if;
+  if not found then perform app.fail('That no longer exists. Refresh and try again.'); end if;
   if not app.can_share(p_email, v_code) then
-    perform app.fail('Only the owner or holder of a container can share it. Communal containers are already open to everyone.');
+    perform app.fail('Only the owner or holder of this can share it. Communal things are already open to everyone.');
   end if;
   if p_bodies is not null and jsonb_typeof(p_bodies) = 'array' then
     for b in select app.s(x) from jsonb_array_elements_text(p_bodies) x loop
