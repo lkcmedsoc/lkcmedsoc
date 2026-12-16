@@ -1,4 +1,4 @@
--- The functions of the live `app` schema (88), as pg_get_functiondef printed them on 2026-12-16 after the naming clean-up (NAMING.md).
+-- The functions of the live `app` schema (86), as pg_get_functiondef printed them on 2026-12-16 after the naming clean-up (NAMING.md).
 -- Reference copy, not a migration: re-running it over a database that has moved on would overwrite newer changes.
 -- Older snapshots (live_app_functions_2026-12-16.sql, live_app_functions_after_pass3_stage1.sql) show the names from before the rename; they are history.
 
@@ -74,7 +74,6 @@ begin
     when 'BULK_EDIT'              then app.bulk_edit(email, pl, rid)
     when 'DELETE_ITEM'            then app.delete_item(email, pl->>'rowIndex', pl->'expected', rid)
     when 'SAVE_CONTAINER'         then app.save_container(email, pl->'container', rid)
-    when 'CONVERT_ITEM_TO_CONTAINER' then app.convert_item_to_container(email, pl->>'rowIndex', pl->'expected', pl->'container', rid)
     when 'SAVE_CONTAINERS'        then app.save_containers(email, pl->'containers', rid)
     when 'SHARE_CONTAINER'        then app.share_container(email, pl->>'code', pl->'bodies', rid)
     when 'SAVE_ROOM_LAYOUT'       then app.save_room_layout(email, pl->>'room', pl->'layout', coalesce(nullif(pl->>'expectedVer', ''), '-1')::int, rid)
@@ -193,16 +192,15 @@ AS $function$
 declare
   chg bigint[] := '{}'; gone bigint[] := '{}'; slim_ok boolean := true; nid bigint; sl jsonb;
   r jsonb; dc text; nm text; ex app.items; trash jsonb := '[]'::jsonb; res jsonb; old text;
-  nl int := 0; nu int := 0; na int := 0; nd int := 0; np int := 0; nc int := 0; loc jsonb;
+  nl int := 0; nu int := 0; na int := 0; nd int := 0; np int := 0;
   locs jsonb := coalesce(p->'containers', '[]'::jsonb); rows jsonb := coalesce(p->'rows', '[]'::jsonb);
-  cv jsonb := coalesce(p->'converts', '[]'::jsonb);
   adds jsonb := coalesce(p->'adds', '[]'::jsonb); dels jsonb := coalesce(p->'deletes', '[]'::jsonb); dpl jsonb := coalesce(p->'delContainers', '[]'::jsonb);
 begin
   perform app.require_login(p_email);
   if p is null or jsonb_typeof(p) <> 'object' then perform app.fail('Invalid data.'); end if;
-  if jsonb_typeof(locs) <> 'array' or jsonb_typeof(rows) <> 'array' or jsonb_typeof(adds) <> 'array' or jsonb_typeof(dels) <> 'array' or jsonb_typeof(dpl) <> 'array' or jsonb_typeof(cv) <> 'array' then perform app.fail('Invalid data.'); end if;
-  if jsonb_array_length(locs) + jsonb_array_length(rows) + jsonb_array_length(adds) + jsonb_array_length(dels) + jsonb_array_length(dpl) + jsonb_array_length(cv) = 0 then perform app.fail('Nothing to save.'); end if;
-  if jsonb_array_length(locs) + jsonb_array_length(rows) + jsonb_array_length(adds) + jsonb_array_length(dels) + jsonb_array_length(dpl) + jsonb_array_length(cv) > 400 then perform app.fail('Please save 400 rows or fewer at a time.'); end if;
+  if jsonb_typeof(locs) <> 'array' or jsonb_typeof(rows) <> 'array' or jsonb_typeof(adds) <> 'array' or jsonb_typeof(dels) <> 'array' or jsonb_typeof(dpl) <> 'array' then perform app.fail('Invalid data.'); end if;
+  if jsonb_array_length(locs) + jsonb_array_length(rows) + jsonb_array_length(adds) + jsonb_array_length(dels) + jsonb_array_length(dpl) = 0 then perform app.fail('Nothing to save.'); end if;
+  if jsonb_array_length(locs) + jsonb_array_length(rows) + jsonb_array_length(adds) + jsonb_array_length(dels) + jsonb_array_length(dpl) > 400 then perform app.fail('Please save 400 rows or fewer at a time.'); end if;
   if app.seen_request(p_email, p_rid) then return app.duplicate_result(p_email); end if;
 
   for r in select * from jsonb_array_elements(locs) loop
@@ -213,23 +211,6 @@ begin
       perform app.fail('"' || coalesce(nullif(nm, ''), 'A container') || '": ' || sqlerrm);
     end;
     if coalesce(r->>'isNew', '') = 'true' then nl := nl + 1; else np := np + 1; end if;
-  end loop;
-  -- items turned into places (the same row becomes a counted place, keeping its photo and date)
-  for r in select * from jsonb_array_elements(cv) loop
-    loc := coalesce(r->'container', '{}'::jsonb);
-    nm := app.s(loc->>'name');
-    begin
-      ex := app.verified_item(r->>'rowIndex', r->'expected');
-      if not app.can_edit_item(p_email, ex.body, ex.room) then perform app.fail(app.who_edits(ex.body, ex.room)); end if;
-      perform app.save_container_core(p_email,
-        jsonb_build_object('isNew', false, 'code', app.flip_item_to_container(ex.id, loc->>'code'), 'name', loc->'name', 'room', loc->'room', 'inside', loc->'inside',
-          'assigned', loc->'assigned', 'contact', loc->'contact', 'notes', left(app.s(loc->>'notes'), 300), 'icon', '', 'counted', true, 'qty', 1,
-          'mapL', loc->'mapL', 'mapT', loc->'mapT', 'mapW', loc->'mapW', 'mapH', loc->'mapH'));
-      perform app.audit(p_email, 'CONVERT_TO_CONTAINER', ex.id, app.item_obj(ex), jsonb_build_object('name', nm, 'room', app.s(loc->>'room')));
-    exception when sqlstate 'U0001' then
-      perform app.fail('"' || coalesce(nullif(nm, ''), 'An item') || '": ' || sqlerrm);
-    end;
-    nc := nc + 1;
   end loop;
   for r in select * from jsonb_array_elements(rows) loop
     nm := app.s(r->'itemData'->>'name');
@@ -273,8 +254,8 @@ begin
     nd := nd + 1;
   end loop;
   perform app.mark_request(p_email, p_rid);
-  if slim_ok and jsonb_array_length(locs) = 0 and jsonb_array_length(cv) = 0 and jsonb_array_length(dpl) = 0 then sl := app.slim_reply(p_email, chg, gone); end if;
-  res := coalesce(sl, app.get_data(p_email)) || jsonb_build_object('updated', nu + np + nc, 'added', na + nl, 'deleted', nd);
+  if slim_ok and jsonb_array_length(locs) = 0 and jsonb_array_length(dpl) = 0 then sl := app.slim_reply(p_email, chg, gone); end if;
+  res := coalesce(sl, app.get_data(p_email)) || jsonb_build_object('updated', nu + np, 'added', na + nl, 'deleted', nd);
   if jsonb_array_length(trash) > 0 then res := res || jsonb_build_object('_trash', trash); end if;
   return res;
 end $function$;
@@ -539,31 +520,6 @@ AS $function$
     select 1 from regexp_split_to_table(cell, '[,;\s]+') p where p <> '' and app.norm_email(p) = email);
 $function$;
 
--- ===== app.convert_item_to_container(text,text,jsonb,jsonb,text)
-CREATE OR REPLACE FUNCTION app.convert_item_to_container(p_email text, p_id text, p_expected jsonb, p_loc jsonb, p_rid text)
- RETURNS jsonb
- LANGUAGE plpgsql
-AS $function$
-declare ex app.items; v_code text; new_photo text := coalesce(p_loc->>'_photoUrl', ''); res jsonb;
-begin
-  perform app.require_login(p_email);
-  if p_loc is null or jsonb_typeof(p_loc) <> 'object' then perform app.fail('Invalid data.'); end if;
-  if app.seen_request(p_email, p_rid) then return app.duplicate_result(p_email); end if;
-  ex := app.verified_item(p_id, p_expected);
-  if not app.can_edit_item(p_email, ex.body, ex.room) then perform app.fail(app.who_edits(ex.body, ex.room)); end if;
-  v_code := app.flip_item_to_container(ex.id, p_loc->>'code');
-  perform app.save_container_core(p_email,
-    jsonb_build_object('isNew', false, 'code', v_code, 'name', p_loc->'name', 'room', p_loc->'room', 'inside', p_loc->'inside',
-      'assigned', p_loc->'assigned', 'contact', p_loc->'contact', 'notes', left(app.s(p_loc->>'notes'), 300), 'icon', '', 'counted', true, 'qty', 1,
-      'mapL', p_loc->'mapL', 'mapT', p_loc->'mapT', 'mapW', p_loc->'mapW', 'mapH', p_loc->'mapH'),
-    new_photo);
-  perform app.mark_request(p_email, p_rid);
-  perform app.audit(p_email, 'CONVERT_TO_CONTAINER', ex.id, app.item_obj(ex), jsonb_build_object('name', app.s(p_loc->>'name'), 'room', app.s(p_loc->>'room')));
-  res := app.get_data(p_email);
-  if new_photo <> '' and ex.photo_url <> '' then res := res || jsonb_build_object('_trash', jsonb_build_array(ex.photo_url)); end if;
-  return res;
-end $function$;
-
 -- ===== app.count_items_at(text)
 CREATE OR REPLACE FUNCTION app.count_items_at(p_code text)
  RETURNS integer
@@ -800,21 +756,6 @@ CREATE OR REPLACE FUNCTION app.fail(msg text, code text DEFAULT NULL::text)
 AS $function$
 begin
   raise exception using errcode = case when code = 'AUTH' then 'U0002' else 'U0001' end, message = msg;
-end $function$;
-
--- ===== app.flip_item_to_container(bigint,text)
-CREATE OR REPLACE FUNCTION app.flip_item_to_container(p_id bigint, p_code text)
- RETURNS text
- LANGUAGE plpgsql
-AS $function$
-declare c text := upper(app.s(p_code)); cur text;
-begin
-  select code into cur from app.entries where id = p_id and kind = 'item';
-  if not found then perform app.fail('This item was changed by someone else. Please refresh and try again.'); end if;
-  if c = '' then c := coalesce(nullif(cur, ''), app.new_container_code()); end if;
-  if exists (select 1 from app.entries t where t.code = c and t.id <> p_id) then perform app.fail('That code is already used. Try again.'); end if;
-  update app.entries set kind = 'container', code = c, counted = true where id = p_id and kind = 'item';
-  return c;
 end $function$;
 
 -- ===== app.get_audit(text,jsonb)

@@ -1,0 +1,7 @@
+-- Pass 5c (applied 2026-12-17): the item-to-container conversion is gone. Record only.
+-- The server makes an item a container when the first thing goes inside it (app.ensure_container, called by save, assign and
+-- placement checks) and turns it back into an item when emptied (app.settle_container), so nothing needs an explicit conversion.
+-- Removed: action CONVERT_ITEM_TO_CONTAINER in app.api, the "items turned into places" step and the `converts` list in app.bulk_edit,
+-- and functions app.convert_item_to_container and app.flip_item_to_container. Past audit rows with action CONVERT_TO_CONTAINER stay.
+-- Checked in one transaction: get_data unchanged, function count 88 -> 86, no leftover references. The Inventory client no longer
+-- sends the action or `converts`.
