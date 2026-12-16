@@ -5,8 +5,8 @@
 -- Things worth knowing:
 --   * One real table, app.entries, holds items and containers; kind = 'item' or 'container' tells them apart.
 --   * app.items is a view of app.entries WHERE NOT fixture, so it includes every kind = 'container' row that is not a fixture.
---   * app.containers is a view of app.entries WHERE kind = 'container', with INSTEAD OF trigger containers_view_write. It has no `holds` filter,
---     so it includes pillars, TVs and sofas. It also writes the text 'Not storage' into `assigned` when holds is false.
+--   * app.containers is a view of app.entries WHERE kind = 'container', with INSTEAD OF trigger containers_view_write. Its `assigned`
+--     column is the same as `owner`. The old "holds" flag and "Not storage" are gone (2026-12-17): every container can hold things.
 --   * No row level security policies exist in `app`: RLS is on, and the app reaches the data only through the functions.
 
 -- ===== tables
@@ -30,7 +30,6 @@ create table app.entries (
   description text not null default ''::text,
   extra_detail text not null default ''::text,
   updated_at timestamp with time zone default now(),
-  holds boolean not null default true,
   fixture boolean not null default false,
   in_room boolean not null default false,
   bringing boolean not null default false,
@@ -97,10 +96,7 @@ create or replace view app.containers as
     name,
     room,
     inside,
-        CASE
-            WHEN holds THEN owner
-            ELSE 'Not storage'::text
-        END AS assigned,
+    owner AS assigned,
     contact,
     shared,
     notes,
@@ -110,7 +106,6 @@ create or replace view app.containers as
     added,
     photo,
     updated_at,
-    holds,
     owner,
     fixture,
     in_room

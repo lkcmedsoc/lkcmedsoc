@@ -172,7 +172,7 @@ declare a text;
 begin
   select app.s(l.assigned) into a from app.containers l where l.code = p_top;
   a := coalesce(a, '');
-  if a = '' or lower(a) in ('communal', 'not storage') then return 'communal'; end if;
+  if a = '' or lower(a) = 'communal' then return 'communal'; end if;
   if exists (select 1 from app.bodies b where b.name = a) then return 'body'; end if;
   return 'person';
 end $function$;
@@ -223,7 +223,7 @@ begin
       if not app.can_edit_item(p_email, ex.body, ex.room) then perform app.fail(app.who_edits(ex.body, ex.room)); end if;
       perform app.save_container_core(p_email,
         jsonb_build_object('isNew', false, 'code', app.flip_item_to_container(ex.id, loc->>'code'), 'name', loc->'name', 'room', loc->'room', 'inside', loc->'inside',
-          'assigned', loc->'assigned', 'holds', loc->'holds', 'contact', loc->'contact', 'notes', left(app.s(loc->>'notes'), 300), 'icon', '', 'counted', true, 'qty', 1,
+          'assigned', loc->'assigned', 'contact', loc->'contact', 'notes', left(app.s(loc->>'notes'), 300), 'icon', '', 'counted', true, 'qty', 1,
           'mapL', loc->'mapL', 'mapT', loc->'mapT', 'mapW', loc->'mapW', 'mapH', loc->'mapH'));
       perform app.audit(p_email, 'CONVERT_TO_CONTAINER', ex.id, app.item_obj(ex), jsonb_build_object('name', nm, 'room', app.s(loc->>'room')));
     exception when sqlstate 'U0001' then
@@ -353,7 +353,6 @@ begin
   select l.room into rm from app.containers l where l.code = p_code;
   if not found then return false; end if;
   t := app.top_code(p_code);
-  if app.assign_kind(t) = 'none' then return false; end if;
   k := app.assign_kind(app.eff_code(p_code));
   if app.governs_room(p_email, rm) then return true; end if;
   if k = 'communal' then return app.can_add(p_email); end if;
@@ -371,7 +370,7 @@ begin
   select * into l from app.containers where code = p_code;
   if not found or coalesce(l.inside, '') <> '' then return false; end if;
   k := app.assign_kind(l.code);
-  if k in ('communal', 'none') then return false; end if;
+  if k = 'communal' then return false; end if;
   return app.governs_room(p_email, l.room) or app.is_holder(p_email, l.code);
 end $function$;
 
@@ -388,7 +387,6 @@ begin
   select * into loc from app.containers l where l.code = v_code;
   if not found then perform app.fail('That container doesn''t exist. Refresh and try again.'); end if;
   t := app.top_code(v_code);
-  if app.assign_kind(t) = 'none' then perform app.fail(app.container_label(v_code) || ' isn''t storage, so items can''t be kept there.'); end if;
   if loc.room <> p_room then
     perform app.fail(app.container_label(v_code) || ' is in ' || coalesce(nullif(loc.room, ''), 'another room') || ', not ' || p_room || '.');
   end if;
@@ -476,8 +474,8 @@ begin
           'kind', k.kind, 'holder', k.holder,
           'icon', l.icon, 'stack', coalesce(lx.lay->>'stack', ''), 'stackOrder', coalesce((lx.lay->>'order')::int, 0), 'layer', coalesce((lx.lay->>'layer')::int, 0),
           'counted', l.counted, 'qty', l.qty, 'date', l.added, 'photoUrl', l.photo,
-          'holds', l.holds, 'fixture', l.fixture, 'inRoom', l.in_room,
-          'elev', lx.lay->'elev', 'owner', case when anon or (l.holds and l.inside = '') then '' else l.owner end,
+          'fixture', l.fixture, 'inRoom', l.in_room,
+          'elev', lx.lay->'elev', 'owner', case when anon or l.inside = '' then '' else l.owner end,
           'updated', to_char(l.updated_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
           'contact', case when k.mng or k.self then l.contact else '' end,
           'notes', case when anon then '' else l.notes end,
@@ -495,7 +493,6 @@ begin
           (kk.kind = 'person' and app.contains_email(ta.contact, p_email)) as self,
           case when kk.kind = 'body' then app.s(ta.assigned)
                when kk.kind = 'person' then case when anon then 'A student' else app.s(ta.assigned) end
-               when kk.kind = 'none' then case when exists (select 1 from app.bodies bb where bb.name = ta.owner) then app.s(ta.owner) else '' end
                else '' end as holder
         from (select app.top_code(l.code) as top, app.eff_code(l.code) as eff) t
         cross join lateral (select app.assign_kind(t.eff) as kind) kk
@@ -509,18 +506,18 @@ CREATE OR REPLACE FUNCTION app.containers_view_write()
  RETURNS trigger
  LANGUAGE plpgsql
 AS $function$
-declare h boolean; o text;
+declare o text;
 begin
-  h := true; o := coalesce(new.assigned, '');
+  o := coalesce(new.assigned, '');
   if tg_op = 'INSERT' then
-    insert into app.entries (id, kind, code, name, room, inside, owner, holds, contact, shared, notes, icon, qty, counted, added, photo, updated_at, fixture)
+    insert into app.entries (id, kind, code, name, room, inside, owner, contact, shared, notes, icon, qty, counted, added, photo, updated_at, fixture)
     values (coalesce(new.ord, nextval(pg_get_serial_sequence('app.entries', 'id'))), 'container', new.code, coalesce(new.name, ''), coalesce(new.room, ''), coalesce(new.inside, ''),
-      o, h, coalesce(new.contact, ''), coalesce(new.shared, ''), coalesce(new.notes, ''), coalesce(new.icon, ''),
+      o, coalesce(new.contact, ''), coalesce(new.shared, ''), coalesce(new.notes, ''), coalesce(new.icon, ''),
       coalesce(new.qty, 0), coalesce(new.counted, false), coalesce(new.added, ''), coalesce(new.photo, ''), coalesce(new.updated_at, now()), coalesce(new.fixture, false))
     returning id into new.ord;
     return new;
   elsif tg_op = 'UPDATE' then
-    update app.entries set code = new.code, name = coalesce(new.name, ''), room = coalesce(new.room, ''), inside = coalesce(new.inside, ''), owner = o, holds = h,
+    update app.entries set code = new.code, name = coalesce(new.name, ''), room = coalesce(new.room, ''), inside = coalesce(new.inside, ''), owner = o,
       contact = coalesce(new.contact, ''), shared = coalesce(new.shared, ''), notes = coalesce(new.notes, ''), icon = coalesce(new.icon, ''),
       qty = coalesce(new.qty, 0), counted = coalesce(new.counted, false), added = coalesce(new.added, ''), photo = coalesce(new.photo, ''), updated_at = new.updated_at,
       fixture = coalesce(new.fixture, false)
@@ -557,7 +554,7 @@ begin
   v_code := app.flip_item_to_container(ex.id, p_loc->>'code');
   perform app.save_container_core(p_email,
     jsonb_build_object('isNew', false, 'code', v_code, 'name', p_loc->'name', 'room', p_loc->'room', 'inside', p_loc->'inside',
-      'assigned', p_loc->'assigned', 'holds', p_loc->'holds', 'contact', p_loc->'contact', 'notes', left(app.s(p_loc->>'notes'), 300), 'icon', '', 'counted', true, 'qty', 1,
+      'assigned', p_loc->'assigned', 'contact', p_loc->'contact', 'notes', left(app.s(p_loc->>'notes'), 300), 'icon', '', 'counted', true, 'qty', 1,
       'mapL', p_loc->'mapL', 'mapT', p_loc->'mapT', 'mapW', p_loc->'mapW', 'mapH', p_loc->'mapH'),
     new_photo);
   perform app.mark_request(p_email, p_rid);
@@ -969,7 +966,7 @@ begin
   loop
     select l.inside, l.assigned, l.contact into par, asg, con from app.containers l where l.code = cur;
     exit when not found;
-    if coalesce(asg, '') <> '' and lower(asg) <> 'communal' and lower(asg) <> 'not storage' then
+    if coalesce(asg, '') <> '' and lower(asg) <> 'communal' then
       k := app.assign_kind(cur);
       if k = 'body' and app.can_edit_item(p_email, app.s(asg), '') then return true; end if;
       if k = 'person' and app.contains_email(con, p_email) then return true; end if;
@@ -1138,7 +1135,6 @@ AS $function$
 declare a text := app.clean_text(p_assigned, 80, false); m text; c text;
 begin
   if a = '' or lower(a) = 'communal' then o_assigned := 'Communal'; o_contact := ''; return; end if;
-  if lower(a) = 'not storage' then o_assigned := 'Not storage'; o_contact := ''; return; end if;
   select b.name into m from app.bodies b where lower(b.name) = lower(a) limit 1;
   if m is not null then o_assigned := m; o_contact := ''; return; end if;
   c := app.clean_text(p_contact, 120, false);
@@ -1203,13 +1199,11 @@ begin
     if not found then perform app.fail('A container no longer exists. Refresh and try again.'); end if;
     if loc.inside <> '' then perform app.fail('Containers follow what they sit in, so they aren''t reviewed.'); end if;
     if not app.governs_room(p_email, loc.room) then perform app.fail(app.who_manages(loc.room, '')); end if;
-    if app.assign_kind(loc.code) = 'none' then continue; end if;
     if act = 'unassign' then
       plan := plan || jsonb_build_array(jsonb_build_object('code', loc.code, 'assigned', 'Communal', 'contact', ''));
     elsif act = 'reassign' then
       select a.o_assigned as asg, a.o_contact as con into na from app.norm_assign(x->>'assigned', x->>'contact') a;
       if na.asg = 'Communal' then perform app.fail('Use Unassign to make a container communal.'); end if;
-      if na.asg = 'Not storage' then perform app.fail('A reviewed container can''t be switched to not storage here.'); end if;
       plan := plan || jsonb_build_array(jsonb_build_object('code', loc.code, 'assigned', na.asg, 'contact', na.con));
     else
       perform app.fail('Unknown review choice.');
@@ -1256,15 +1250,12 @@ declare
   is_new boolean := coalesce(p->>'isNew', '') = 'true';
   ex app.containers; have boolean;
   nm text; rm text; ins text; par app.containers;
-  asg text := ''; con text := ''; v_holds boolean := true; raw text; own_given boolean;
+  asg text := ''; con text := ''; raw text;
   carry boolean := false;
   ic text;
   n_qty int; n_counted boolean; n_fixture boolean; n_icon text; n_photo text; n_added text; n_notes text;
   q numeric; qtxt text; d text; it app.items; oldr text; ords bigint; before jsonb;
 begin
-  -- Not storage retired: every place can hold things
-  p := p - 'holds';
-  if lower(btrim(app.s(p->>'assigned'))) = 'not storage' then p := jsonb_set(p, '{assigned}', to_jsonb(coalesce(nullif(app.s(p->>'owner'), ''), 'Communal'))); end if;
   if v_code = '' and is_new then v_code := app.new_container_code(); end if;
   if v_code !~ '^[A-Z0-9][A-Z0-9-]{1,19}$' then perform app.fail('The code must be 2 to 20 letters, numbers or dashes.'); end if;
   select * into ex from app.containers l where l.code = v_code; have := found;
@@ -1287,7 +1278,6 @@ begin
     perform app.ensure_container(p_email, ins);   -- a plain item with something put inside it becomes a container
     select * into par from app.containers l where l.code = ins;
     if not found then perform app.fail('The container this one sits in doesn''t exist.'); end if;
-    if app.assign_kind(par.code) = 'none' then perform app.fail('That can''t hold anything, so a container can''t sit in it.'); end if;
     if par.code = v_code then perform app.fail('A container can''t be inside itself.'); end if;
     if have and par.code in (select app.descendants(v_code)) then
       perform app.fail('A container can''t be put inside something that is inside it.');
@@ -1309,31 +1299,17 @@ begin
     end if;
   end if;
 
-  -- Holds items is its own flag. A caller may send holds explicitly (then "assigned" is the real owner), or the old way:
-  -- assigned = 'Not storage' (then the existing owner is kept, so nothing is lost).
+  -- Who it is assigned to. A top-level container has its own owner; one inside another follows it (blank) or has its own.
   if ins = '' then
-    raw := lower(btrim(app.s(p->>'assigned')));
-    own_given := raw <> '' and raw <> 'not storage';
-    if coalesce(p->>'holds', '') <> '' then v_holds := lower(app.s(p->>'holds')) not in ('false', 'f', '0', 'n', 'no');
-    else v_holds := raw <> 'not storage'; end if;
-    if raw = 'not storage' then v_holds := false; end if;
-    if v_holds or own_given then
-      select a.o_assigned, a.o_contact into asg, con from app.norm_assign(p->>'assigned', p->>'contact') a;
-    elsif have and coalesce(p->>'holds', '') = '' then
-      asg := coalesce(ex.owner, ''); con := coalesce(ex.contact, '');
-    end if;
+    select a.o_assigned, a.o_contact into asg, con from app.norm_assign(p->>'assigned', p->>'contact') a;
   else
-    -- A place inside another follows it (blank), or has an owner of its own (a body or a person).
     raw := lower(btrim(app.s(p->>'assigned')));
     -- NESTED_OWNER_EXPLICIT: Communal is a real owner for a place inside another too
-    if raw not in ('', 'not storage') then
+    if raw <> '' then
       select a.o_assigned, a.o_contact into asg, con from app.norm_assign(p->>'assigned', p->>'contact') a;
-    elsif have and ex.inside <> '' and raw = '' and coalesce(p->>'holds', '') = '' then
+    elsif have and ex.inside <> '' then
       asg := coalesce(ex.owner, ''); con := coalesce(ex.contact, '');   -- an older screen that doesn't know about this: leave it as it is
     end if;
-  end if;
-  if not v_holds and have and (app.has_kids(v_code) or app.count_items_at(v_code) > 0) then
-    perform app.fail('This holds containers or items. Move them out before marking it as not storage.');
   end if;
 
   ic := lower(app.s(p->>'icon'));
@@ -1369,13 +1345,13 @@ begin
   if p_extra is not null and coalesce(p_extra->>'date', '') <> '' then n_added := p_extra->>'date'; end if;
 
   if have then
-    update app.containers set name = nm, room = rm, inside = ins, assigned = case when v_holds then asg else 'Not storage' end, owner = asg, contact = con,
+    update app.containers set name = nm, room = rm, inside = ins, assigned = asg, owner = asg, contact = con,
       notes = n_notes, icon = n_icon, counted = n_counted, fixture = n_fixture,
       qty = n_qty, photo = n_photo, added = n_added
     where code = v_code;
   else
     insert into app.containers (code, name, room, inside, assigned, owner, contact, notes, icon, counted, fixture, qty, photo, added)
-    values (v_code, nm, rm, ins, case when v_holds then asg else 'Not storage' end, asg, con, n_notes, n_icon, n_counted, n_fixture, n_qty, n_photo, n_added);
+    values (v_code, nm, rm, ins, asg, asg, con, n_notes, n_icon, n_counted, n_fixture, n_qty, n_photo, n_added);
   end if;
   select l.ord into ords from app.containers l where l.code = v_code;
 
@@ -1391,7 +1367,7 @@ begin
 
   perform app.audit(p_email, 'CONTAINER_SAVE', ords,
     case when have then app.container_obj(ex) else null end,
-    jsonb_build_object('code', v_code, 'name', nm, 'room', rm, 'inside', ins, 'assigned', case when v_holds then asg else 'Not storage' end));
+    jsonb_build_object('code', v_code, 'name', nm, 'room', rm, 'inside', ins, 'assigned', asg));
 end $function$;
 
 -- ===== app.save_containers(text,jsonb,text)

@@ -7,7 +7,7 @@ The words people see are fixed in `TERMINOLOGY-PLAN.md` (body, student group, co
 |---|---|---|
 | anything stored: an item or a container | table `app.entries` (`kind` = `'item'` or `'container'`; one row each) | |
 | item | view `app.items` (entries that are not fixtures; includes containers that are not fixtures) | `items`, item key `containerCode` = the container it is kept in |
-| container (holds items or other containers) | view `app.containers` (entries with `kind = 'container'`; includes pillars, TVs and sofas that hold nothing) | `containers`, `containerMap` (code to container), `containerCode` |
+| container (holds items or other containers) | view `app.containers` (entries with `kind = 'container'`; includes pillars, TVs and sofas that hold nothing). `kind` is kept up to date by the server: an item becomes a container when something is put inside it, and goes back to an item when it is emptied (unless it is a fixture, on the map, shared or has a contact). Nobody sets it by hand | `containers`, `containerMap` (code to container), `containerCode` |
 | fixture | `entries.fixture` flag (built into the room) | `fixture` |
 | owner | `entries.owner` = a body | `body` on items, `owner` on containers |
 | extra detail (free text on an item) | column `entries.extra_detail` | item key `location` (the one place the old word survives, see below) |
@@ -19,7 +19,7 @@ Functions: `save_container`, `delete_container(s)`, `share_container`, `review_c
 - **`location` on items** = the "Extra detail" text field (API key, `app.items.location`, activity-log label). It is not a container.
 - **`canPlace`, `can_place`, `check_placement`, `isPlaceMode`, `placed...`, "Place all"** = the verb: whether you may put an item somewhere, and putting containers on the 3D map.
 - **`loc` and `place` as short local variable names** in `inventory-site/index.html` (a container object or its code) and the `kind === 'place'` value on rows of the table editor (client only). Read them as "container".
-- **`groupByPlace`**, `Not storage` (a stored value), the `kind` values `body | communal | person | none`.
+- **`groupByPlace`**. (The `holds` flag, "Not storage" and the `none` value of the client's `kind` were removed on 2026-12-17: every container can hold things.)
 - **Words in older files**: `sql/*.sql` files written before 2026-12-16 (migrations, fixtures) use the old names (`app.things`, `app.locations`, `loc_code`). They are history: do not re-run them. The current definitions are `sql/live_app_functions_current.sql` and `sql/live_app_schema_current.sql`; `sql/live_app_functions_2026-12-16.sql` is the last snapshot with the old names. `TERMINOLOGY-PLAN.md` is the record of how the rename was done.
 
 ## How the rename was done (so the next one can copy it)

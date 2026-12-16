@@ -1,0 +1,14 @@
+-- Pass 5b (applied 2026-12-17): the "holds" flag and "Not storage" are gone. Record only: the changed function bodies are in
+-- sql/live_app_functions_current.sql and the table/view in sql/live_app_schema_current.sql.
+--
+-- Why it was safe: saving already ignored "holds" and turned "Not storage" into the owner (every container can hold things),
+-- and assign_kind never returned 'none', so everything that checked for it was dead code. Only three old rows still had holds = false
+-- (Ping-pong Table, Vending Machine, a white board in William Osler's room); they now show their stored owner as "assigned".
+--
+-- What was done, in one transaction with checks:
+--   1. drop function app.container_obj(app.containers); drop view app.containers; alter table app.entries drop column holds;
+--   2. create view app.containers with `owner AS assigned`, no holds; recreate trigger containers_view_write and container_obj;
+--   3. rewrite containers_view_write, containers_for_client, bulk_edit, convert_item_to_container, assign_kind, can_place, can_share,
+--      check_placement, is_holder, norm_assign, review_containers, save_container_core without holds / Not storage / kind 'none';
+--   4. checked: function count 88 unchanged; no function text still mentions holds, Not storage or kind 'none';
+--      the containers list (every container but those three) and the items list identical before and after; 301 containers.
