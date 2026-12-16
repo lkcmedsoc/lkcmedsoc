@@ -1,0 +1,6 @@
+-- Pass 4b (applied to the live DB 2026-12-16): the API starts accepting the new payload names next to the old ones. Replies are unchanged.
+--   app.api         SAVE_CONTAINER / CONVERT_ITEM_TO_CONTAINER read `container` (or the old `location`)
+--   app.bulk_edit   reads `containers` (old `locs`), `delContainers` (old `delPlaces`), converts[].container (old converts[].location)
+--   app.save_room_layout  reads layout.containers (old layout.things); still stores under `things` until pass 4d
+-- The edge function api (v17) reads payload.container as well as payload.location for the photo upload (supabase/functions/api/index.ts).
+-- The exact statements were string replacements on pg_get_functiondef output; the resulting bodies are in live_app_functions_current.sql.

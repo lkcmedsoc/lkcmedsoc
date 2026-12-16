@@ -166,8 +166,8 @@ Deno.serve(async (req) => {
 
     const email = await emailFrom(body?.idToken);
 
-    // photos: itemData.photoBase64 or location.photoBase64 -> Storage URL passed on as _photoUrl
-    const holder = payload.itemData ?? payload.location ?? null;
+    // photos: itemData.photoBase64 or container.photoBase64 (the old name `location` is still read for now) -> Storage URL passed on as _photoUrl
+    const holder = payload.itemData ?? payload.container ?? payload.location ?? null;
     if (holder && typeof holder === "object" && holder.photoBase64) {
       if (!email) throw new Fail("Please sign in again.", "AUTH");
       const bytes = parsePhoto(holder.photoBase64);
