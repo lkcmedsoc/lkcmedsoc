@@ -4270,7 +4270,7 @@
       const btn = el('activityRefreshBtn');
       btn.disabled = true;
       apiGetResilient({ limit: auditLimit }, 'GET_AUDIT').then(function (d) {
-        auditEntries = (d.entries || []).map(normAudit);
+        auditEntries = d.entries || [];
         auditTotal = d.total || 0;
         btn.disabled = false;
         renderActivity();
@@ -4315,13 +4315,6 @@
       o = o || {};
       const parts = [o.body, o.room, (o.qty !== undefined && o.qty !== '') ? 'quantity ' + o.qty : ''].filter(Boolean);
       return esc(parts.join(', '));
-    }
-    // Activity rows saved before the rename say LOCATION_* and locCode; they are read as CONTAINER_* and containerCode.
-    function normAudit(e) {
-      if (!e) return e;
-      if (typeof e.action === 'string') e.action = e.action.replace(/^LOCATION_/, 'CONTAINER_').replace('CONVERT_TO_PLACE', 'CONVERT_TO_CONTAINER').replace('MERGE_INTO_LOCATION', 'MERGE_INTO_CONTAINER');
-      ['before', 'after'].forEach(function (k) { const o = e[k]; if (o && typeof o === 'object' && o.locCode !== undefined && o.containerCode === undefined) o.containerCode = o.locCode; });
-      return e;
     }
     function auditKind(e) {
       if (e.action === 'CONTAINER_SAVE') return e.before ? 'upd' : 'add';
@@ -5351,8 +5344,8 @@
     function roomShell(name) { const r = roomObj(name); return r && r.layout && r.layout.shell && typeof r.layout.shell === 'object' && Object.keys(r.layout.shell).length ? r.layout.shell : null; }
     function can3dEdit(room) { return !isStale && !!(permissions && (permissions.isSuperAdmin || (permissions.managedRooms || []).indexOf(room) > -1)); }   // whoever governs the room
     let m3 = null;   // { room, ver, file, prev }
-    // The saved layout keeps its container positions under `containers` (older saves used `things`; both are read).
-    function layMap(lay) { const m = lay && (lay.containers || lay.things); return (m && typeof m === 'object') ? m : {}; }
+    // The saved layout keeps its container positions under `containers`.
+    function layMap(lay) { const m = lay && lay.containers; return (m && typeof m === 'object') ? m : {}; }
     function m3OnMap() { const r = roomObj(m3.room); return layMap(r && r.layout); }
     // A plain item ticked "Directly in the room" is the same thing as a place standing there: it is shown as one, and becomes a place when it goes on the map.
     function m3AsContainer(i) { return { code: i.code, name: i.name, room: i.room, inside: '', kind: 'body', holder: i.body, owner: i.body, icon: '', qty: i.qty, counted: true, fixture: false, inRoom: true, shared: [], map: null, _item: i }; }
@@ -5513,7 +5506,7 @@
         if (!m3) return;
         let j;
         try { j = JSON.parse(String(fr.result)); } catch (e) { m3Bad('That is not a valid room file (it is not valid JSON). Ask Claude to fix it, or download a fresh one.'); return; }
-        const jmap = j && typeof j === 'object' ? (j.containers !== undefined ? j.containers : j.things) : undefined;   // older room files call it "things"
+        const jmap = j && typeof j === 'object' ? j.containers : undefined;
         if (!j || typeof j !== 'object' || Array.isArray(j) || typeof jmap !== 'object' || jmap === null || Array.isArray(jmap)) { m3Bad('That does not look like a room file. It needs "room", "shell" and "containers".'); return; }
         if (Number(j.version) !== m3.ver) { m3Bad('This file is from an older version of the room. Download the latest room file and make your changes again.'); return; }
         const tops = m3Members(), byCode = {}; tops.forEach(function (l) { byCode[l.code] = l; });

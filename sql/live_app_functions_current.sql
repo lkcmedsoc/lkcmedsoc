@@ -1,6 +1,6 @@
--- Snapshot of every function in the live `app` schema (90 functions) AFTER Pass 3 stages 1 and 2a (names say "container"; the API also accepts the old action names), 2026-12-16.
--- Reference copy, not a migration. The pre-rename copy is live_app_functions_2026-12-16.sql (needed by pass3_stage1_rollback.sql).
--- Changed functions were checked against the live database's md5 when this file was made.
+-- The functions of the live `app` schema (90), as pg_get_functiondef printed them on 2026-12-16 after the naming clean-up (NAMING.md).
+-- Reference copy, not a migration: re-running it over a database that has moved on would overwrite newer changes.
+-- Older snapshots (live_app_functions_2026-12-16.sql, live_app_functions_after_pass3_stage1.sql) show the names from before the rename; they are history.
 
 -- ===== app.add_item(text,jsonb,text)
 CREATE OR REPLACE FUNCTION app.add_item(p_email text, p jsonb, p_rid text)
@@ -28,16 +28,16 @@ begin
   if p is null or jsonb_typeof(p) <> 'object' then perform app.fail('Invalid item data.'); end if;
   it := app.clean_item(p, false, null, null, null);
   if not app.can_edit_item(p_email, it->>'body', it->>'room') then perform app.fail(app.who_edits(it->>'body', it->>'room')); end if;
-  code := app.check_placement(p_email, coalesce(it->>'locCode', ''), it->>'room', '');
+  code := app.check_placement(p_email, coalesce(it->>'containerCode', ''), it->>'room', '');
   insert into app.items (body, name, added, qty, room, location, remarks, photo_url, description, container_code)
   values (it->>'body', it->>'name', app.today(), (it->>'qty')::int, it->>'room', it->>'location', it->>'remarks', photo, it->>'description', code)
   returning id into nid;
   if (it->>'inRoom') = 'true' and coalesce(code, '') = '' then
     if not app.governs_room(p_email, it->>'room') then perform app.fail('Only the body in charge of ' || (it->>'room') || ' (or an admin) can place something directly in the room.'); end if;
-    update app.things set in_room = true where id = nid;
+    update app.entries set in_room = true where id = nid;
   end if;
   perform app.audit(p_email, 'ADD', nid, null, jsonb_build_object('body', it->>'body', 'name', it->>'name', 'qty', (it->>'qty')::int,
-    'room', it->>'room', 'location', it->>'location', 'locCode', code, 'remarks', it->>'remarks', 'photoUrl', photo, 'description', it->>'description'));
+    'room', it->>'room', 'location', it->>'location', 'containerCode', code, 'remarks', it->>'remarks', 'photoUrl', photo, 'description', it->>'description'));
   return nid;
 end $function$;
 
@@ -73,8 +73,8 @@ begin
     when 'UPDATE_ITEM'            then app.update_item(email, pl->>'rowIndex', pl->'itemData', rid)
     when 'BULK_EDIT'              then app.bulk_edit(email, pl, rid)
     when 'DELETE_ITEM'            then app.delete_item(email, pl->>'rowIndex', pl->'expected', rid)
-    when 'SAVE_CONTAINER'         then app.save_container(email, pl->'location', rid)
-    when 'CONVERT_ITEM_TO_CONTAINER' then app.convert_item_to_container(email, pl->>'rowIndex', pl->'expected', pl->'location', rid)
+    when 'SAVE_CONTAINER'         then app.save_container(email, pl->'container', rid)
+    when 'CONVERT_ITEM_TO_CONTAINER' then app.convert_item_to_container(email, pl->>'rowIndex', pl->'expected', pl->'container', rid)
     when 'SAVE_CONTAINERS'        then app.save_containers(email, pl->'containers', rid)
     when 'SHARE_CONTAINER'        then app.share_container(email, pl->>'code', pl->'bodies', rid)
     when 'SAVE_ROOM_LAYOUT'       then app.save_room_layout(email, pl->>'room', pl->'layout', coalesce(nullif(pl->>'expectedVer', ''), '-1')::int, rid)
@@ -132,8 +132,8 @@ begin
       perform app.check_placement(p_email, v_code, new_room, case when new_room = ex.room then ex.container_code else '' end);
     end if;
     if coalesce(ex.code, '') <> '' then
-      if new_room <> ex.room and exists (select 1 from app.things c where c.inside = ex.code) then perform app.fail('Take what is inside "' || ex.name || '" out before moving it to another room.'); end if;
-      if v_code <> '' and (v_code = ex.code or app.thing_within(v_code, ex.code)) then perform app.fail('"' || ex.name || '" can''t be put inside itself.'); end if;
+      if new_room <> ex.room and exists (select 1 from app.entries c where c.inside = ex.code) then perform app.fail('Take what is inside "' || ex.name || '" out before moving it to another room.'); end if;
+      if v_code <> '' and (v_code = ex.code or app.entry_within(v_code, ex.code)) then perform app.fail('"' || ex.name || '" can''t be put inside itself.'); end if;
     end if;
     work := work || ex;
     wr := wr || new_room; mq := mq || coalesce(nullif(x->>'moveQty', '')::int, 0);
@@ -145,17 +145,17 @@ begin
       insert into app.items (body, name, added, qty, room, location, remarks, photo_url, description, container_code)
       values (w.body, w.name, w.added, q, wr[i], case when wr[i] = w.room then w.location else '' end, w.remarks, w.photo_url, w.description, v_code)
       returning id into nid;
-      update app.things t set shared = s.shared, contact = s.contact, notes = s.notes, icon = s.icon, bringing = s.bringing
-        from app.things s where s.id = w.id and t.id = nid;
+      update app.entries t set shared = s.shared, contact = s.contact, notes = s.notes, icon = s.icon, bringing = s.bringing
+        from app.entries s where s.id = w.id and t.id = nid;
       update app.items set qty = w.qty - q where id = w.id;
       chg := chg || w.id || nid;
-      perform app.audit(p_email, 'ADD', nid, null, jsonb_build_object('name', w.name, 'qty', q, 'room', wr[i], 'locCode', v_code, 'splitFrom', w.id));
+      perform app.audit(p_email, 'ADD', nid, null, jsonb_build_object('name', w.name, 'qty', q, 'room', wr[i], 'containerCode', v_code, 'splitFrom', w.id));
       perform app.audit(p_email, 'UPDATE', w.id, app.item_obj(w), app.item_obj(w) || jsonb_build_object('qty', w.qty - q));
       continue;
     end if;
     if upper(app.s(w.container_code)) = v_code and wr[i] = w.room then continue; end if;
     update app.items set room = wr[i], container_code = v_code where id = w.id; chg := chg || w.id;
-    perform app.audit(p_email, 'UPDATE', w.id, app.item_obj(w), app.item_obj(w) || jsonb_build_object('locCode', v_code, 'room', wr[i]));
+    perform app.audit(p_email, 'UPDATE', w.id, app.item_obj(w), app.item_obj(w) || jsonb_build_object('containerCode', v_code, 'room', wr[i]));
   end loop;
   perform app.mark_request(p_email, p_rid);
   sl := app.slim_reply(p_email, chg, '{}'::bigint[]);
@@ -194,9 +194,9 @@ declare
   chg bigint[] := '{}'; gone bigint[] := '{}'; slim_ok boolean := true; nid bigint; sl jsonb;
   r jsonb; dc text; nm text; ex app.items; trash jsonb := '[]'::jsonb; res jsonb; old text;
   nl int := 0; nu int := 0; na int := 0; nd int := 0; np int := 0; nc int := 0; loc jsonb;
-  locs jsonb := coalesce(p->'locs', '[]'::jsonb); rows jsonb := coalesce(p->'rows', '[]'::jsonb);
+  locs jsonb := coalesce(p->'containers', '[]'::jsonb); rows jsonb := coalesce(p->'rows', '[]'::jsonb);
   cv jsonb := coalesce(p->'converts', '[]'::jsonb);
-  adds jsonb := coalesce(p->'adds', '[]'::jsonb); dels jsonb := coalesce(p->'deletes', '[]'::jsonb); dpl jsonb := coalesce(p->'delPlaces', '[]'::jsonb);
+  adds jsonb := coalesce(p->'adds', '[]'::jsonb); dels jsonb := coalesce(p->'deletes', '[]'::jsonb); dpl jsonb := coalesce(p->'delContainers', '[]'::jsonb);
 begin
   perform app.require_login(p_email);
   if p is null or jsonb_typeof(p) <> 'object' then perform app.fail('Invalid data.'); end if;
@@ -216,7 +216,7 @@ begin
   end loop;
   -- items turned into places (the same row becomes a counted place, keeping its photo and date)
   for r in select * from jsonb_array_elements(cv) loop
-    loc := coalesce(r->'location', '{}'::jsonb);
+    loc := coalesce(r->'container', '{}'::jsonb);
     nm := app.s(loc->>'name');
     begin
       ex := app.verified_item(r->>'rowIndex', r->'expected');
@@ -225,7 +225,7 @@ begin
         jsonb_build_object('isNew', false, 'code', app.flip_item_to_container(ex.id, loc->>'code'), 'name', loc->'name', 'room', loc->'room', 'inside', loc->'inside',
           'assigned', loc->'assigned', 'holds', loc->'holds', 'contact', loc->'contact', 'notes', left(app.s(loc->>'notes'), 300), 'icon', '', 'counted', true, 'qty', 1,
           'mapL', loc->'mapL', 'mapT', loc->'mapT', 'mapW', loc->'mapW', 'mapH', loc->'mapH'));
-      perform app.audit(p_email, 'CONVERT_TO_PLACE', ex.id, app.item_obj(ex), jsonb_build_object('name', nm, 'room', app.s(loc->>'room')));
+      perform app.audit(p_email, 'CONVERT_TO_CONTAINER', ex.id, app.item_obj(ex), jsonb_build_object('name', nm, 'room', app.s(loc->>'room')));
     exception when sqlstate 'U0001' then
       perform app.fail('"' || coalesce(nullif(nm, ''), 'An item') || '": ' || sqlerrm);
     end;
@@ -255,7 +255,7 @@ begin
     begin
       ex := app.verified_item(r->>'rowIndex', r->'expected');
       if not app.can_edit_item(p_email, ex.body, ex.room) then perform app.fail(app.who_edits(ex.body, ex.room)); end if;
-      if coalesce(ex.code, '') <> '' and exists (select 1 from app.things c where c.inside = ex.code) then perform app.fail('"' || ex.name || '" still has things inside it. Move or delete them first.'); end if;
+      if coalesce(ex.code, '') <> '' and exists (select 1 from app.entries c where c.inside = ex.code) then perform app.fail('"' || ex.name || '" still has things inside it. Move or delete them first.'); end if;
       delete from app.items where id = ex.id; gone := gone || ex.id; if exists (select 1 from app.containers l where l.code = ex.code) then slim_ok := false; end if;
       perform app.audit(p_email, 'DELETE', ex.id, app.item_obj(ex), null);
       if ex.photo_url <> '' then trash := trash || to_jsonb(ex.photo_url); end if;
@@ -427,7 +427,7 @@ begin
     'remarks', app.clean_text(p->>'remarks', 500, true),
     'description', case when not (p ? 'description') and p_has_existing then coalesce(p_ex_desc, '')
                         else app.clean_text(p->>'description', 200, false) end);
-  if p ? 'containerCode' then out := out || jsonb_build_object('locCode', left(upper(app.s(p->>'containerCode')), 30)); end if;
+  if p ? 'containerCode' then out := out || jsonb_build_object('containerCode', left(upper(app.s(p->>'containerCode')), 30)); end if;
   if p ? 'inRoom' then out := out || jsonb_build_object('inRoom', coalesce(p->>'inRoom', '') in ('true', 'Y', 'y', '1')); end if;
   return out;
 end $function$;
@@ -443,6 +443,93 @@ begin
   s := regexp_replace(s, E'[\\x01-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F]', '', 'g');
   if not allow_nl then s := regexp_replace(s, E'[\\r\\n\\t]+', ' ', 'g'); end if;
   return left(btrim(s), mx);
+end $function$;
+
+-- ===== app.container_label(text)
+CREATE OR REPLACE FUNCTION app.container_label(p_code text)
+ RETURNS text
+ LANGUAGE sql
+AS $function$
+  select coalesce(nullif(l.name, ''), l.code) from app.containers l where l.code = p_code;
+$function$;
+
+-- ===== app.container_obj(app.containers)
+CREATE OR REPLACE FUNCTION app.container_obj(l app.containers)
+ RETURNS jsonb
+ LANGUAGE sql
+AS $function$
+  select jsonb_build_object('code', l.code, 'name', l.name, 'room', l.room, 'inside', l.inside, 'assigned', l.assigned);
+$function$;
+
+-- ===== app.containers_for_client(text)
+CREATE OR REPLACE FUNCTION app.containers_for_client(p_email text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+AS $function$
+declare anon boolean := coalesce(p_email, '') = '';
+begin
+  return coalesce((
+    select jsonb_agg(x.o order by x.ord) from (
+      select l.ord,
+        jsonb_build_object(
+          'code', l.code, 'name', l.name, 'room', l.room, 'inside', l.inside,
+          'kind', k.kind, 'holder', k.holder,
+          'icon', l.icon, 'stack', coalesce(lx.lay->>'stack', ''), 'stackOrder', coalesce((lx.lay->>'order')::int, 0), 'layer', coalesce((lx.lay->>'layer')::int, 0),
+          'counted', l.counted, 'qty', l.qty, 'date', l.added, 'photoUrl', l.photo,
+          'holds', l.holds, 'fixture', l.fixture, 'inRoom', l.in_room,
+          'elev', lx.lay->'elev', 'owner', case when anon or (l.holds and l.inside = '') then '' else l.owner end,
+          'updated', to_char(l.updated_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+          'contact', case when k.mng or k.self then l.contact else '' end,
+          'notes', case when anon then '' else l.notes end,
+          'map', lx.lay->'p', 'also', coalesce(lx.lay->'also', '[]'::jsonb),
+          'shared', to_jsonb(app.shared_list(k.top)),
+          'canShare', app.can_share(p_email, l.code),
+          'canPlace', app.can_place(p_email, l.code),
+          'canManage', k.mng,
+          'canMoveOut', k.mng or app.is_holder(p_email, l.code)
+        ) as o
+      from app.containers l
+      cross join lateral (select (select rr.layout->'containers'->l.code from app.rooms rr where rr.name = l.room) as lay) lx
+      cross join lateral (
+        select t.top, kk.kind, app.can_manage(p_email, l.code) as mng,
+          (kk.kind = 'person' and app.contains_email(ta.contact, p_email)) as self,
+          case when kk.kind = 'body' then app.s(ta.assigned)
+               when kk.kind = 'person' then case when anon then 'A student' else app.s(ta.assigned) end
+               when kk.kind = 'none' then case when exists (select 1 from app.bodies bb where bb.name = ta.owner) then app.s(ta.owner) else '' end
+               else '' end as holder
+        from (select app.top_code(l.code) as top, app.eff_code(l.code) as eff) t
+        cross join lateral (select app.assign_kind(t.eff) as kind) kk
+        left join app.containers ta on ta.code = t.eff
+      ) k
+    ) x), '[]'::jsonb);
+end $function$;
+
+-- ===== app.containers_view_write()
+CREATE OR REPLACE FUNCTION app.containers_view_write()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+declare h boolean; o text;
+begin
+  h := true; o := coalesce(new.assigned, '');
+  if tg_op = 'INSERT' then
+    insert into app.entries (id, kind, code, name, room, inside, owner, holds, contact, shared, notes, icon, qty, counted, added, photo, updated_at, fixture)
+    values (coalesce(new.ord, nextval(pg_get_serial_sequence('app.entries', 'id'))), 'container', new.code, coalesce(new.name, ''), coalesce(new.room, ''), coalesce(new.inside, ''),
+      o, h, coalesce(new.contact, ''), coalesce(new.shared, ''), coalesce(new.notes, ''), coalesce(new.icon, ''),
+      coalesce(new.qty, 0), coalesce(new.counted, false), coalesce(new.added, ''), coalesce(new.photo, ''), coalesce(new.updated_at, now()), coalesce(new.fixture, false))
+    returning id into new.ord;
+    return new;
+  elsif tg_op = 'UPDATE' then
+    update app.entries set code = new.code, name = coalesce(new.name, ''), room = coalesce(new.room, ''), inside = coalesce(new.inside, ''), owner = o, holds = h,
+      contact = coalesce(new.contact, ''), shared = coalesce(new.shared, ''), notes = coalesce(new.notes, ''), icon = coalesce(new.icon, ''),
+      qty = coalesce(new.qty, 0), counted = coalesce(new.counted, false), added = coalesce(new.added, ''), photo = coalesce(new.photo, ''), updated_at = new.updated_at,
+      fixture = coalesce(new.fixture, false)
+    where id = old.ord and kind = 'container';
+    return new;
+  else
+    delete from app.entries where id = old.ord and kind = 'container';
+    return old;
+  end if;
 end $function$;
 
 -- ===== app.contains_email(text,text)
@@ -474,7 +561,7 @@ begin
       'mapL', p_loc->'mapL', 'mapT', p_loc->'mapT', 'mapW', p_loc->'mapW', 'mapH', p_loc->'mapH'),
     new_photo);
   perform app.mark_request(p_email, p_rid);
-  perform app.audit(p_email, 'CONVERT_TO_PLACE', ex.id, app.item_obj(ex), jsonb_build_object('name', app.s(p_loc->>'name'), 'room', app.s(p_loc->>'room')));
+  perform app.audit(p_email, 'CONVERT_TO_CONTAINER', ex.id, app.item_obj(ex), jsonb_build_object('name', app.s(p_loc->>'name'), 'room', app.s(p_loc->>'room')));
   res := app.get_data(p_email);
   if new_photo <> '' and ex.photo_url <> '' then res := res || jsonb_build_object('_trash', jsonb_build_array(ex.photo_url)); end if;
   return res;
@@ -487,26 +574,6 @@ CREATE OR REPLACE FUNCTION app.count_items_at(p_code text)
 AS $function$
   select count(*)::int from app.items where container_code = p_code;
 $function$;
-
--- ===== app.delete_item(text,text,jsonb,text)
-CREATE OR REPLACE FUNCTION app.delete_item(p_email text, p_id text, p_expected jsonb, p_rid text)
- RETURNS jsonb
- LANGUAGE plpgsql
-AS $function$
-declare ex app.items; res jsonb;
-begin
-  perform app.require_login(p_email);
-  if app.seen_request(p_email, p_rid) then return app.duplicate_result(p_email); end if;
-  ex := app.verified_item(p_id, p_expected);
-  if not app.can_edit_item(p_email, ex.body, ex.room) then perform app.fail(app.who_edits(ex.body, ex.room)); end if;
-  if coalesce(ex.code, '') <> '' and exists (select 1 from app.things c where c.inside = ex.code) then perform app.fail('"' || ex.name || '" still has things inside it. Move or delete them first.'); end if;
-  delete from app.items where id = ex.id;
-  perform app.mark_request(p_email, p_rid);
-  perform app.audit(p_email, 'DELETE', ex.id, app.item_obj(ex), null);
-  res := case when not exists (select 1 from app.containers l where l.code = ex.code) and app.slim_on() then jsonb_build_object('slim', true, 'items', '[]'::jsonb, 'gone', jsonb_build_array(ex.id)) else app.get_data(p_email) end;
-  if ex.photo_url <> '' then res := res || jsonb_build_object('_trash', jsonb_build_array(ex.photo_url)); end if;
-  return res;
-end $function$;
 
 -- ===== app.delete_container(text,text,text)
 CREATE OR REPLACE FUNCTION app.delete_container(p_email text, p_code text, p_rid text)
@@ -541,11 +608,11 @@ begin
   if n > 300 then perform app.fail(n || ' items are stored here. Move some out first (300 at most can be released at once).'); end if;
   for it in select i.* from app.items i where i.container_code = p_code or i.container_code in (select app.descendants(p_code)) order by i.id loop
     update app.items set container_code = '' where id = it.id;
-    perform app.audit(p_email, 'UPDATE', it.id, app.item_obj(it), app.item_obj(it) || jsonb_build_object('locCode', ''));
+    perform app.audit(p_email, 'UPDATE', it.id, app.item_obj(it), app.item_obj(it) || jsonb_build_object('containerCode', ''));
   end loop;
   for dl in select l.* from app.containers l where l.code = p_code or l.code in (select app.descendants(p_code)) order by l.ord desc loop
     delete from app.containers where code = dl.code;
-    perform app.audit(p_email, 'LOCATION_DELETE', dl.ord, app.container_obj(dl), null);
+    perform app.audit(p_email, 'CONTAINER_DELETE', dl.ord, app.container_obj(dl), null);
   end loop;
 end $function$;
 
@@ -568,6 +635,26 @@ begin
   end loop;
   perform app.mark_request(p_email, p_rid);
   return app.get_data(p_email);
+end $function$;
+
+-- ===== app.delete_item(text,text,jsonb,text)
+CREATE OR REPLACE FUNCTION app.delete_item(p_email text, p_id text, p_expected jsonb, p_rid text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+AS $function$
+declare ex app.items; res jsonb;
+begin
+  perform app.require_login(p_email);
+  if app.seen_request(p_email, p_rid) then return app.duplicate_result(p_email); end if;
+  ex := app.verified_item(p_id, p_expected);
+  if not app.can_edit_item(p_email, ex.body, ex.room) then perform app.fail(app.who_edits(ex.body, ex.room)); end if;
+  if coalesce(ex.code, '') <> '' and exists (select 1 from app.entries c where c.inside = ex.code) then perform app.fail('"' || ex.name || '" still has things inside it. Move or delete them first.'); end if;
+  delete from app.items where id = ex.id;
+  perform app.mark_request(p_email, p_rid);
+  perform app.audit(p_email, 'DELETE', ex.id, app.item_obj(ex), null);
+  res := case when not exists (select 1 from app.containers l where l.code = ex.code) and app.slim_on() then jsonb_build_object('slim', true, 'items', '[]'::jsonb, 'gone', jsonb_build_array(ex.id)) else app.get_data(p_email) end;
+  if ex.photo_url <> '' then res := res || jsonb_build_object('_trash', jsonb_build_array(ex.photo_url)); end if;
+  return res;
 end $function$;
 
 -- ===== app.descendants(text)
@@ -611,15 +698,91 @@ CREATE OR REPLACE FUNCTION app.ensure_container(p_email text, p_code text)
  RETURNS void
  LANGUAGE plpgsql
 AS $function$
-declare t app.things;
+declare t app.entries;
 begin
   if coalesce(p_code, '') = '' then return; end if;
-  select * into t from app.things where code = upper(p_code) and kind = 'item';
+  select * into t from app.entries where code = upper(p_code) and kind = 'item';
   if not found then return; end if;
   if not app.can_edit_item(p_email, t.owner, t.room) then
     perform app.fail('You can''t put items inside "' || t.name || '". ' || app.who_edits(t.owner, t.room));
   end if;
-  update app.things set kind = 'container', counted = true where id = t.id;
+  update app.entries set kind = 'container', counted = true where id = t.id;
+end $function$;
+
+-- ===== app.entries_code()
+CREATE OR REPLACE FUNCTION app.entries_code()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+begin
+  if new.kind = 'item' and coalesce(new.code, '') = '' then new.code := app.new_container_code(); end if;
+  return new;
+end $function$;
+
+-- ===== app.entries_hold_one()
+CREATE OR REPLACE FUNCTION app.entries_hold_one()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+begin
+  if not new.fixture and new.qty > 1 and coalesce(new.code, '') <> '' and exists (select 1 from app.entries c where c.inside = new.code) then
+    perform app.fail('"' || new.name || '" holds things, so it counts as one. Its quantity cannot be more than 1 while something is inside it.');
+  end if;
+  return new;
+end $function$;
+
+-- ===== app.entries_inroom()
+CREATE OR REPLACE FUNCTION app.entries_inroom()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+begin
+  if coalesce(new.inside, '') <> '' then new.in_room := false; end if;
+  return new;
+end $function$;
+
+-- ===== app.entries_into_one()
+CREATE OR REPLACE FUNCTION app.entries_into_one()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+declare p app.entries;
+begin
+  if coalesce(new.inside, '') <> '' then
+    select * into p from app.entries where code = new.inside and not fixture;
+    if found and p.qty > 1 then
+      perform app.fail('"' || p.name || '" has a quantity of ' || p.qty || ', so nothing can be put inside it. Change its quantity to 1 first.');
+    end if;
+  end if;
+  return null;
+end $function$;
+
+-- ===== app.entries_settle()
+CREATE OR REPLACE FUNCTION app.entries_settle()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+begin
+  if tg_op = 'DELETE' then perform app.settle_container(old.inside);
+  elsif old.inside is distinct from new.inside then perform app.settle_container(old.inside);
+  end if;
+  return null;
+end $function$;
+
+-- ===== app.entry_within(text,text)
+CREATE OR REPLACE FUNCTION app.entry_within(p_code text, p_anc text)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ STABLE
+AS $function$
+declare cur text := p_code; g int := 0;
+begin
+  while coalesce(cur, '') <> '' and g < 20 loop
+    if cur = p_anc then return true; end if;
+    select inside into cur from app.entries where code = cur;
+    g := g + 1;
+  end loop;
+  return false;
 end $function$;
 
 -- ===== app.export_all()
@@ -629,7 +792,7 @@ CREATE OR REPLACE FUNCTION app.export_all()
 AS $function$
   select jsonb_build_object(
     'items', coalesce((select jsonb_agg(jsonb_build_array(i.id, i.body, i.name, i.added, i.qty, i.room, i.location, i.remarks, i.photo_url, i.description, i.container_code) order by i.id) from app.items i), '[]'),
-    'locations', coalesce((select jsonb_agg(jsonb_build_array(l.code, l.name, l.room, l.inside, l.assigned, l.contact, l.shared, l.notes, l.icon, l.qty, l.counted, l.added, l.photo, l.owner) order by l.ord) from app.containers l), '[]'),
+    'containers', coalesce((select jsonb_agg(jsonb_build_array(l.code, l.name, l.room, l.inside, l.assigned, l.contact, l.shared, l.notes, l.icon, l.qty, l.counted, l.added, l.photo, l.owner) order by l.ord) from app.containers l), '[]'),
     'audit', coalesce((select jsonb_agg(jsonb_build_array(a.at, a.email, a.action, a.row_ref, a.before::text, a.after::text) order by a.id) from (select * from app.audit order by id desc limit 3000) a), '[]'));
 $function$;
 
@@ -649,11 +812,11 @@ CREATE OR REPLACE FUNCTION app.flip_item_to_container(p_id bigint, p_code text)
 AS $function$
 declare c text := upper(app.s(p_code)); cur text;
 begin
-  select code into cur from app.things where id = p_id and kind = 'item';
+  select code into cur from app.entries where id = p_id and kind = 'item';
   if not found then perform app.fail('This item was changed by someone else. Please refresh and try again.'); end if;
   if c = '' then c := coalesce(nullif(cur, ''), app.new_container_code()); end if;
-  if exists (select 1 from app.things t where t.code = c and t.id <> p_id) then perform app.fail('That code is already used. Try again.'); end if;
-  update app.things set kind = 'container', code = c, counted = true where id = p_id and kind = 'item';
+  if exists (select 1 from app.entries t where t.code = c and t.id <> p_id) then perform app.fail('That code is already used. Try again.'); end if;
+  update app.entries set kind = 'container', code = c, counted = true where id = p_id and kind = 'item';
   return c;
 end $function$;
 
@@ -768,8 +931,8 @@ CREATE OR REPLACE FUNCTION app.import_all(p jsonb)
 AS $function$
 declare r jsonb; ni int := 0; nl int := 0; na int := 0; mx bigint;
 begin
-  if jsonb_typeof(p->'items') <> 'array' or jsonb_typeof(p->'locations') <> 'array' then perform app.fail('Invalid data.'); end if;
-  delete from app.things where true; delete from app.audit where true; delete from app.requests where true;
+  if jsonb_typeof(p->'items') <> 'array' or jsonb_typeof(p->'containers') <> 'array' then perform app.fail('Invalid data.'); end if;
+  delete from app.entries where true; delete from app.audit where true; delete from app.requests where true;
   for r in select * from jsonb_array_elements(coalesce(p->'audit','[]'::jsonb)) loop
     insert into app.audit (at, email, action, row_ref, before, after)
     values (coalesce(nullif(r->>'time','')::timestamptz, now()), app.s(r->>'user'), app.s(r->>'action'), nullif(r->>'row',''), r->'before', r->'after');
@@ -779,20 +942,20 @@ begin
   for r in select * from jsonb_array_elements(p->'items') loop
     insert into app.items (id, body, name, added, qty, room, location, remarks, photo_url, description, container_code, updated_at)
     values ((r->>'rowIndex')::bigint, app.s(r->>'body'), app.s(r->>'name'), app.s(r->>'date'), coalesce(nullif(r->>'qty','')::numeric,0)::int,
-      app.s(r->>'room'), app.s(r->>'location'), app.s(r->>'remarks'), app.s(r->>'photoUrl'), app.s(r->>'description'), upper(app.s(r->>'locCode')),
+      app.s(r->>'room'), app.s(r->>'location'), app.s(r->>'remarks'), app.s(r->>'photoUrl'), app.s(r->>'description'), upper(app.s(r->>'containerCode')),
       coalesce((select max(a.at) from app.audit a where a.row_ref = (r->>'rowIndex')), app.parse_dmy(app.s(r->>'date'))));
     ni := ni + 1;
   end loop;
-  select coalesce(max(id),0) + 1 into mx from app.things;
-  perform setval(pg_get_serial_sequence('app.things','id'), mx, false);
-  for r in select * from jsonb_array_elements(p->'locations') loop
+  select coalesce(max(id),0) + 1 into mx from app.entries;
+  perform setval(pg_get_serial_sequence('app.entries','id'), mx, false);
+  for r in select * from jsonb_array_elements(p->'containers') loop
     if exists (select 1 from app.containers o where o.code = upper(app.s(r->>'code'))) then continue; end if;
     insert into app.containers (code, name, room, inside, assigned, owner, contact, shared, notes, icon, qty, counted, added, photo, updated_at)
     values (upper(app.s(r->>'code')), app.s(r->>'name'), app.s(r->>'room'), upper(app.s(r->>'inside')), app.s(r->>'assigned'), app.s(r->>'owner'), app.s(r->>'contact'), app.s(r->>'shared'), app.s(r->>'notes'), app.s(r->>'icon'),
       coalesce(nullif(r->>'qty','')::numeric,0)::int, coalesce((r->>'counted')::boolean,false), app.s(r->>'date'), app.s(r->>'photo'), coalesce(app.parse_dmy(app.s(r->>'date'))));
     nl := nl + 1;
   end loop;
-  return jsonb_build_object('items', ni, 'locations', nl, 'audit', na);
+  return jsonb_build_object('items', ni, 'containers', nl, 'audit', na);
 end $function$;
 
 -- ===== app.is_holder(text,text)
@@ -849,7 +1012,7 @@ CREATE OR REPLACE FUNCTION app.item_obj(i app.items)
  LANGUAGE sql
 AS $function$
   select jsonb_build_object('body', i.body, 'name', i.name, 'date', i.added, 'qty', i.qty, 'room', i.room,
-    'location', i.location, 'remarks', i.remarks, 'photoUrl', i.photo_url, 'description', i.description, 'locCode', i.container_code);
+    'location', i.location, 'remarks', i.remarks, 'photoUrl', i.photo_url, 'description', i.description, 'containerCode', i.container_code);
 $function$;
 
 -- ===== app.items_for_client(text,bigint[])
@@ -882,107 +1045,20 @@ CREATE OR REPLACE FUNCTION app.items_view_write()
 AS $function$
 begin
   if tg_op = 'INSERT' then
-    insert into app.things (id, kind, owner, name, added, qty, room, legacy_location, notes, photo, description, inside, counted, updated_at)
-    values (coalesce(new.id, nextval(pg_get_serial_sequence('app.things', 'id'))), 'item', coalesce(new.body, ''), coalesce(new.name, ''), coalesce(new.added, ''),
+    insert into app.entries (id, kind, owner, name, added, qty, room, extra_detail, notes, photo, description, inside, counted, updated_at)
+    values (coalesce(new.id, nextval(pg_get_serial_sequence('app.entries', 'id'))), 'item', coalesce(new.body, ''), coalesce(new.name, ''), coalesce(new.added, ''),
       coalesce(new.qty, 0), coalesce(new.room, ''), coalesce(new.location, ''), coalesce(new.remarks, ''), coalesce(new.photo_url, ''),
       coalesce(new.description, ''), coalesce(new.container_code, ''), true, coalesce(new.updated_at, now()))
     returning id into new.id;
     return new;
   elsif tg_op = 'UPDATE' then
-    update app.things set owner = coalesce(new.body, ''), name = coalesce(new.name, ''), added = coalesce(new.added, ''), qty = coalesce(new.qty, 0),
-      room = coalesce(new.room, ''), legacy_location = coalesce(new.location, ''), notes = coalesce(new.remarks, ''), photo = coalesce(new.photo_url, ''),
+    update app.entries set owner = coalesce(new.body, ''), name = coalesce(new.name, ''), added = coalesce(new.added, ''), qty = coalesce(new.qty, 0),
+      room = coalesce(new.room, ''), extra_detail = coalesce(new.location, ''), notes = coalesce(new.remarks, ''), photo = coalesce(new.photo_url, ''),
       description = coalesce(new.description, ''), inside = coalesce(new.container_code, ''), updated_at = new.updated_at
     where id = old.id and not fixture;
     return new;
   else
-    delete from app.things where id = old.id and not fixture;
-    return old;
-  end if;
-end $function$;
-
--- ===== app.container_label(text)
-CREATE OR REPLACE FUNCTION app.container_label(p_code text)
- RETURNS text
- LANGUAGE sql
-AS $function$
-  select coalesce(nullif(l.name, ''), l.code) from app.containers l where l.code = p_code;
-$function$;
-
--- ===== app.container_obj(app.containers)
-CREATE OR REPLACE FUNCTION app.container_obj(l app.containers)
- RETURNS jsonb
- LANGUAGE sql
-AS $function$
-  select jsonb_build_object('code', l.code, 'name', l.name, 'room', l.room, 'inside', l.inside, 'assigned', l.assigned);
-$function$;
-
--- ===== app.containers_for_client(text)
-CREATE OR REPLACE FUNCTION app.containers_for_client(p_email text)
- RETURNS jsonb
- LANGUAGE plpgsql
-AS $function$
-declare anon boolean := coalesce(p_email, '') = '';
-begin
-  return coalesce((
-    select jsonb_agg(x.o order by x.ord) from (
-      select l.ord,
-        jsonb_build_object(
-          'code', l.code, 'name', l.name, 'room', l.room, 'inside', l.inside,
-          'kind', k.kind, 'holder', k.holder,
-          'icon', l.icon, 'stack', coalesce(lx.lay->>'stack', ''), 'stackOrder', coalesce((lx.lay->>'order')::int, 0), 'layer', coalesce((lx.lay->>'layer')::int, 0),
-          'counted', l.counted, 'qty', l.qty, 'date', l.added, 'photoUrl', l.photo,
-          'holds', l.holds, 'fixture', l.fixture, 'inRoom', l.in_room,
-          'elev', lx.lay->'elev', 'owner', case when anon or (l.holds and l.inside = '') then '' else l.owner end,
-          'updated', to_char(l.updated_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
-          'contact', case when k.mng or k.self then l.contact else '' end,
-          'notes', case when anon then '' else l.notes end,
-          'map', lx.lay->'p', 'also', coalesce(lx.lay->'also', '[]'::jsonb),
-          'shared', to_jsonb(app.shared_list(k.top)),
-          'canShare', app.can_share(p_email, l.code),
-          'canPlace', app.can_place(p_email, l.code),
-          'canManage', k.mng,
-          'canMoveOut', k.mng or app.is_holder(p_email, l.code)
-        ) as o
-      from app.containers l
-      cross join lateral (select (select rr.layout->'things'->l.code from app.rooms rr where rr.name = l.room) as lay) lx
-      cross join lateral (
-        select t.top, kk.kind, app.can_manage(p_email, l.code) as mng,
-          (kk.kind = 'person' and app.contains_email(ta.contact, p_email)) as self,
-          case when kk.kind = 'body' then app.s(ta.assigned)
-               when kk.kind = 'person' then case when anon then 'A student' else app.s(ta.assigned) end
-               when kk.kind = 'none' then case when exists (select 1 from app.bodies bb where bb.name = ta.owner) then app.s(ta.owner) else '' end
-               else '' end as holder
-        from (select app.top_code(l.code) as top, app.eff_code(l.code) as eff) t
-        cross join lateral (select app.assign_kind(t.eff) as kind) kk
-        left join app.containers ta on ta.code = t.eff
-      ) k
-    ) x), '[]'::jsonb);
-end $function$;
-
--- ===== app.containers_view_write()
-CREATE OR REPLACE FUNCTION app.containers_view_write()
- RETURNS trigger
- LANGUAGE plpgsql
-AS $function$
-declare h boolean; o text;
-begin
-  h := true; o := coalesce(new.assigned, '');
-  if tg_op = 'INSERT' then
-    insert into app.things (id, kind, code, name, room, inside, owner, holds, contact, shared, notes, icon, qty, counted, added, photo, updated_at, fixture)
-    values (coalesce(new.ord, nextval(pg_get_serial_sequence('app.things', 'id'))), 'container', new.code, coalesce(new.name, ''), coalesce(new.room, ''), coalesce(new.inside, ''),
-      o, h, coalesce(new.contact, ''), coalesce(new.shared, ''), coalesce(new.notes, ''), coalesce(new.icon, ''),
-      coalesce(new.qty, 0), coalesce(new.counted, false), coalesce(new.added, ''), coalesce(new.photo, ''), coalesce(new.updated_at, now()), coalesce(new.fixture, false))
-    returning id into new.ord;
-    return new;
-  elsif tg_op = 'UPDATE' then
-    update app.things set code = new.code, name = coalesce(new.name, ''), room = coalesce(new.room, ''), inside = coalesce(new.inside, ''), owner = o, holds = h,
-      contact = coalesce(new.contact, ''), shared = coalesce(new.shared, ''), notes = coalesce(new.notes, ''), icon = coalesce(new.icon, ''),
-      qty = coalesce(new.qty, 0), counted = coalesce(new.counted, false), added = coalesce(new.added, ''), photo = coalesce(new.photo, ''), updated_at = new.updated_at,
-      fixture = coalesce(new.fixture, false)
-    where id = old.ord and kind = 'container';
-    return new;
-  else
-    delete from app.things where id = old.ord and kind = 'container';
+    delete from app.entries where id = old.id and not fixture;
     return old;
   end if;
 end $function$;
@@ -1016,7 +1092,7 @@ begin
   if not allowed then perform app.fail(app.who_edits(ex.body, ex.room)); end if;
   update app.items set container_code = '' where id = ex.id;
   perform app.mark_request(p_email, p_rid);
-  perform app.audit(p_email, 'UPDATE', ex.id, app.item_obj(ex), app.item_obj(ex) || jsonb_build_object('locCode', ''));
+  perform app.audit(p_email, 'UPDATE', ex.id, app.item_obj(ex), app.item_obj(ex) || jsonb_build_object('containerCode', ''));
   sl := app.slim_reply(p_email, array[ex.id], '{}'::bigint[]);
   if sl is not null then return sl; end if;
   return app.get_data(p_email);
@@ -1047,7 +1123,7 @@ begin
   while t < 50 loop
     c := 'L-';
     for i in 1..5 loop c := c || substr(chars, 1 + floor(random() * length(chars))::int, 1); end loop;
-    if not exists (select 1 from app.things where code = c) then return c; end if;
+    if not exists (select 1 from app.entries where code = c) then return c; end if;
     t := t + 1;
   end loop;
   perform app.fail('Couldn''t make a new code. Try again.');
@@ -1164,7 +1240,7 @@ begin
   for e in select * from jsonb_array_elements(plan) loop
     select * into loc from app.containers l where l.code = e->>'code';
     update app.containers set assigned = e->>'assigned', contact = e->>'contact', shared = '' where code = loc.code;
-    perform app.audit(p_email, 'LOCATION_SAVE', loc.ord, app.container_obj(loc) || jsonb_build_object('shared', loc.shared),
+    perform app.audit(p_email, 'CONTAINER_SAVE', loc.ord, app.container_obj(loc) || jsonb_build_object('shared', loc.shared),
       app.container_obj(loc) || jsonb_build_object('assigned', e->>'assigned', 'shared', ''));
   end loop;
   perform app.mark_request(p_email, p_rid);
@@ -1334,7 +1410,7 @@ begin
     end loop;
   end if;
 
-  perform app.audit(p_email, 'LOCATION_SAVE', ords,
+  perform app.audit(p_email, 'CONTAINER_SAVE', ords,
     case when have then app.container_obj(ex) else null end,
     jsonb_build_object('code', v_code, 'name', nm, 'room', rm, 'inside', ins, 'assigned', case when v_holds then asg else 'Not storage' end));
 end $function$;
@@ -1389,11 +1465,11 @@ begin
     if k not in ('windows', 'doors', 'counters', 'extras', 'views', 'notch') then perform app.fail('Unknown shell part "' || left(k, 30) || '".'); end if;
   end loop;
 
-  v := coalesce(lay->'things', '{}'::jsonb);
-  if jsonb_typeof(v) <> 'object' then perform app.fail('"things" must be an object.'); end if;
+  v := coalesce(lay->'containers', '{}'::jsonb);
+  if jsonb_typeof(v) <> 'object' then perform app.fail('"containers" must be an object.'); end if;
   for k in select jsonb_object_keys(v) loop
     -- MAP_ANY_THING: an item standing in this room becomes a place when it is put on the map
-    update app.things set kind = 'container', counted = true, inside = '', in_room = true
+    update app.entries set kind = 'container', counted = true, inside = '', in_room = true
       where code = k and room = v_room and kind = 'item' and not fixture;
     if not exists (select 1 from app.containers l where l.code = k and l.room = v_room) then dropped := dropped + 1; continue; end if;
     p := v->k;
@@ -1405,7 +1481,7 @@ begin
        or (p->'p'->>0)::numeric < 0 or (p->'p'->>1)::numeric < 0 then perform app.fail(k || ': the size must be 1 to 100 and the position 0 or more.'); end if;
     if p->'also' is not null and p->'also' <> 'null'::jsonb then
       if jsonb_typeof(p->'also') <> 'array' then perform app.fail(k || ': "also" must be a list of [left, top, width, depth].'); end if;
-      if jsonb_array_length(p->'also') + 1 > greatest(coalesce((select qty from app.things where code = k limit 1), 1), 1) then
+      if jsonb_array_length(p->'also') + 1 > greatest(coalesce((select qty from app.entries where code = k limit 1), 1), 1) then
         perform app.fail(k || ': it can be drawn at most as many times as there are of it.');
       end if;
       for j in 0..jsonb_array_length(p->'also') - 1 loop
@@ -1427,9 +1503,9 @@ begin
     n := n + 1;
   end loop;
 
-  update app.rooms set layout = jsonb_build_object('shell', sh, 'things', t), layout_ver = layout_ver + 1, width = v_w, depth = v_d, door = v_door where name = v_room;
+  update app.rooms set layout = jsonb_build_object('shell', sh, 'containers', t), layout_ver = layout_ver + 1, width = v_w, depth = v_d, door = v_door where name = v_room;
   perform app.audit(p_email, 'ROOM_LAYOUT', r.ord, jsonb_build_object('name', v_room, 'version', r.layout_ver),
-    jsonb_build_object('name', v_room, 'version', r.layout_ver + 1, 'things', n, 'dropped', dropped));
+    jsonb_build_object('name', v_room, 'version', r.layout_ver + 1, 'containers', n, 'dropped', dropped));
   perform app.mark_request(p_email, p_rid);
   return app.get_data(p_email);
 end $function$;
@@ -1461,7 +1537,7 @@ begin
     if not app.can_edit_item(p_email, ex.body, ex.room) then perform app.fail('You can''t edit "' || ex.name || '".'); end if;
     ids := ids || ex.id;
   end loop;
-  update app.things set bringing = p_val where id = any (ids) and bringing is distinct from p_val;
+  update app.entries set bringing = p_val where id = any (ids) and bringing is distinct from p_val;
   perform app.mark_request(p_email, p_rid);
   return jsonb_build_object('slim', true, 'items', app.items_for_client(p_email, ids), 'gone', '[]'::jsonb);
 end $function$;
@@ -1471,21 +1547,21 @@ CREATE OR REPLACE FUNCTION app.settle_container(p_code text)
  RETURNS void
  LANGUAGE plpgsql
 AS $function$
-declare t app.things; own text; cur text; g int := 0;
+declare t app.entries; own text; cur text; g int := 0;
 begin
   if coalesce(p_code, '') = '' then return; end if;
-  select * into t from app.things where code = p_code and kind = 'container';
+  select * into t from app.entries where code = p_code and kind = 'container';
   if not found or t.fixture or not t.counted then return; end if;
-  if exists (select 1 from app.things c where c.inside = p_code) then return; end if;
-  if exists (select 1 from app.rooms r where r.name = t.room and r.layout->'things' ? p_code) then return; end if;
+  if exists (select 1 from app.entries c where c.inside = p_code) then return; end if;
+  if exists (select 1 from app.rooms r where r.name = t.room and r.layout->'containers' ? p_code) then return; end if;
   if coalesce(t.shared, '') <> '' or coalesce(t.contact, '') <> '' then return; end if;
   own := nullif(t.owner, ''); cur := t.inside;
   while own is null and coalesce(cur, '') <> '' and g < 12 loop
-    select nullif(x.owner, ''), x.inside into own, cur from app.things x where x.code = cur;
+    select nullif(x.owner, ''), x.inside into own, cur from app.entries x where x.code = cur;
     g := g + 1;
   end loop;
   if own is null or not exists (select 1 from app.bodies b where b.name = own) then return; end if;
-  update app.things set kind = 'item', owner = own where id = t.id;
+  update app.entries set kind = 'item', owner = own where id = t.id;
 end $function$;
 
 -- ===== app.share_container(text,text,jsonb,text)
@@ -1514,7 +1590,7 @@ begin
   newshared := array_to_string(clean, ', ');
   update app.containers set shared = newshared where code = v_code;
   perform app.mark_request(p_email, p_rid);
-  perform app.audit(p_email, 'LOCATION_SAVE', loc.ord, app.container_obj(loc) || jsonb_build_object('shared', app.s(loc.shared)),
+  perform app.audit(p_email, 'CONTAINER_SAVE', loc.ord, app.container_obj(loc) || jsonb_build_object('shared', app.s(loc.shared)),
     app.container_obj(loc) || jsonb_build_object('shared', newshared));
   return app.get_data(p_email);
 end $function$;
@@ -1570,82 +1646,6 @@ CREATE OR REPLACE FUNCTION app.sync_bodies(p_bodies jsonb, p_rooms jsonb)
 AS $function$
   select jsonb_build_object('bodies', 0, 'rooms', 0, 'note', 'Bodies now come from the records database. This sync is retired.')
 $function$;
-
--- ===== app.thing_within(text,text)
-CREATE OR REPLACE FUNCTION app.thing_within(p_code text, p_anc text)
- RETURNS boolean
- LANGUAGE plpgsql
- STABLE
-AS $function$
-declare cur text := p_code; g int := 0;
-begin
-  while coalesce(cur, '') <> '' and g < 20 loop
-    if cur = p_anc then return true; end if;
-    select inside into cur from app.things where code = cur;
-    g := g + 1;
-  end loop;
-  return false;
-end $function$;
-
--- ===== app.things_code()
-CREATE OR REPLACE FUNCTION app.things_code()
- RETURNS trigger
- LANGUAGE plpgsql
-AS $function$
-begin
-  if new.kind = 'item' and coalesce(new.code, '') = '' then new.code := app.new_container_code(); end if;
-  return new;
-end $function$;
-
--- ===== app.things_hold_one()
-CREATE OR REPLACE FUNCTION app.things_hold_one()
- RETURNS trigger
- LANGUAGE plpgsql
-AS $function$
-begin
-  if not new.fixture and new.qty > 1 and coalesce(new.code, '') <> '' and exists (select 1 from app.things c where c.inside = new.code) then
-    perform app.fail('"' || new.name || '" holds things, so it counts as one. Its quantity cannot be more than 1 while something is inside it.');
-  end if;
-  return new;
-end $function$;
-
--- ===== app.things_inroom()
-CREATE OR REPLACE FUNCTION app.things_inroom()
- RETURNS trigger
- LANGUAGE plpgsql
-AS $function$
-begin
-  if coalesce(new.inside, '') <> '' then new.in_room := false; end if;
-  return new;
-end $function$;
-
--- ===== app.things_into_one()
-CREATE OR REPLACE FUNCTION app.things_into_one()
- RETURNS trigger
- LANGUAGE plpgsql
-AS $function$
-declare p app.things;
-begin
-  if coalesce(new.inside, '') <> '' then
-    select * into p from app.things where code = new.inside and not fixture;
-    if found and p.qty > 1 then
-      perform app.fail('"' || p.name || '" has a quantity of ' || p.qty || ', so nothing can be put inside it. Change its quantity to 1 first.');
-    end if;
-  end if;
-  return null;
-end $function$;
-
--- ===== app.things_settle()
-CREATE OR REPLACE FUNCTION app.things_settle()
- RETURNS trigger
- LANGUAGE plpgsql
-AS $function$
-begin
-  if tg_op = 'DELETE' then perform app.settle_container(old.inside);
-  elsif old.inside is distinct from new.inside then perform app.settle_container(old.inside);
-  end if;
-  return null;
-end $function$;
 
 -- ===== app.today()
 CREATE OR REPLACE FUNCTION app.today()
@@ -1709,14 +1709,14 @@ begin
   ex := app.verified_item(p_id, p->'expected');
   it := app.clean_item(p, true, ex.body, ex.room, ex.description);
   old_code := upper(app.s(ex.container_code));
-  code := case when it ? 'locCode' then it->>'locCode' else old_code end;
+  code := case when it ? 'containerCode' then it->>'containerCode' else old_code end;
   code := app.check_placement(p_email, code, it->>'room', case when it->>'room' = ex.room then old_code else '' end);
   if not app.can_edit_item(p_email, ex.body, ex.room) or not app.can_edit_item(p_email, it->>'body', it->>'room') then
     perform app.fail(case when not app.can_edit_item(p_email, ex.body, ex.room) then app.who_edits(ex.body, ex.room) else app.who_edits(it->>'body', it->>'room') end);
   end if;
   if coalesce(ex.code, '') <> '' then
-    if (it->>'room') <> ex.room and exists (select 1 from app.things c where c.inside = ex.code) then perform app.fail('Take what is inside "' || ex.name || '" out before moving it to another room.'); end if;
-    if coalesce(code, '') <> '' and (code = ex.code or app.thing_within(code, ex.code)) then perform app.fail('"' || ex.name || '" can''t be put inside itself.'); end if;
+    if (it->>'room') <> ex.room and exists (select 1 from app.entries c where c.inside = ex.code) then perform app.fail('Take what is inside "' || ex.name || '" out before moving it to another room.'); end if;
+    if coalesce(code, '') <> '' and (code = ex.code or app.entry_within(code, ex.code)) then perform app.fail('"' || ex.name || '" can''t be put inside itself.'); end if;
   end if;
   before := app.item_obj(ex);
   update app.items set body = it->>'body', name = it->>'name', qty = (it->>'qty')::int, room = it->>'room',
@@ -1726,13 +1726,13 @@ begin
   if it ? 'inRoom' then
     if (it->>'inRoom') = 'true' and coalesce(code, '') = '' then
       if not app.governs_room(p_email, it->>'room') then perform app.fail('Only the body in charge of ' || (it->>'room') || ' (or an admin) can place something directly in the room.'); end if;
-      update app.things set in_room = true where id = ex.id;
+      update app.entries set in_room = true where id = ex.id;
     else
-      update app.things set in_room = false where id = ex.id;
+      update app.entries set in_room = false where id = ex.id;
     end if;
   end if;
   perform app.audit(p_email, 'UPDATE', ex.id, before, jsonb_build_object('body', it->>'body', 'name', it->>'name', 'qty', (it->>'qty')::int,
-    'room', it->>'room', 'location', it->>'location', 'locCode', code, 'remarks', it->>'remarks',
+    'room', it->>'room', 'location', it->>'location', 'containerCode', code, 'remarks', it->>'remarks',
     'photoUrl', case when new_photo <> '' then new_photo else ex.photo_url end, 'description', it->>'description'));
   return case when new_photo <> '' and ex.photo_url <> '' then ex.photo_url else '' end;
 end $function$;
