@@ -8,7 +8,7 @@ Nothing here has been applied. Order is lowest risk first.
 |---|---|---|
 | Is admin? | `records.is_admin()` = row in `records.admins` for `me_email()` | `app.master_admin()` hardcoded `lkcmedsoc@gmail.com`; the API Edge Function hardcodes the same |
 | Is ExCo? | `activities.is_exco()` = admin **or** on the ExCo roster of the newest open year | `app.is_super(email)` = master admin or `user_bodies(email).sup` |
-| Per body | `can_edit_body`, `can_do(b, cap)`, role grants (`body_role_access`), group contact email | `app.can_edit_item`, `governs_room`, `is_holder` walk the location tree, reading body names as text |
+| Per body | `can_edit_body`, `can_do(b, cap)`, role grants (`body_role_access`), body contact email | `app.can_edit_item`, `governs_room`, `is_holder` walk the container tree, reading body names as text |
 | Identity | `me_email()` from the Supabase JWT | the email passed in as a parameter by the API |
 
 Key facts:
@@ -24,8 +24,8 @@ One definition each, in `records`: `is_admin()`, `is_exco()`, `can_do(body, cap)
 
 1. **Admin.** Add `lkcmedsoc@gmail.com` to `records.admins` (if wanted). Make `app.master_admin()` and the Edge Function read `admins` instead of the hardcoded string. Effect: one list of admins. Risk: low, as long as the row exists first.
 2. **ExCo.** Make `app.is_super(email)` use the ExCo roster (a variant of `is_exco` that takes an email). Effect: Inventory superusers = ExCo + admins, matching Activities. Risk: anyone who is `sup` in Inventory today but not on the ExCo roster loses it. List them first.
-3. **Per-body access.** Add `records.can_do_email(email, body, cap)`, the same logic as `can_do` but taking an email. Point Inventory's `can_edit_item` and Drive's sharing at it. Effect: role grants and group contact emails work in Inventory and Drive too. Risk: medium; Inventory matches bodies by name text, so map names to ids first.
-4. **Retire `body_managers`.** After step 3, remove its readers (sign-in, Inventory membership, Drive), then the table. Risk: medium; check the Accounts tab still lists group accounts.
+3. **Per-body access.** Add `records.can_do_email(email, body, cap)`, the same logic as `can_do` but taking an email. Point Inventory's `can_edit_item` and Drive's sharing at it. Effect: role grants and body contact emails work in Inventory and Drive too. Risk: medium; Inventory matches bodies by name text, so map names to ids first.
+4. **Retire `body_managers`.** After step 3, remove its readers (sign-in, Inventory membership, Drive), then the table. Risk: medium; check the Accounts tab still lists body accounts.
 5. **Policies.** The ~47 RLS policies already call `is_admin`/`is_exco`, so they need no change, except to confirm none reference `body_managers` directly.
 
 ## Before step 2 and 4: checks to run
@@ -55,7 +55,7 @@ Proposed changes, smallest first:
 
 Not touched: room "governors" (`app.rooms.bodies`), item assignment text, Inventory's permission columns.
 
-Risks: widening Inventory rights to role holders (needs a rule for which role boxes imply Inventory); the 5-minute cache in the api for group emails; `refresh_bodies` runs on every `body_managers` change but not on `body_role_access` changes, so a trigger is needed there.
+Risks: widening Inventory rights to role holders (needs a rule for which role boxes imply Inventory); the 5-minute cache in the api for body emails; `refresh_bodies` runs on every `body_managers` change but not on `body_role_access` changes, so a trigger is needed there.
 
 ## Status (2026-12-09)
 Done and live: step 1 (one admin list, `records.admins`), step 2 (Inventory superuser = admin or ExCo body), Inventory role box and alternate emails,

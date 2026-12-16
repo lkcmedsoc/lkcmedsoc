@@ -148,7 +148,7 @@
     try { me = must(await sb.rpc('whoami')); } catch (e) { toast(friendly(e), true); loginView(); return; }
     $who.replaceChildren(h('span', null, me.name || me.email), (!me.matric && (!window.LKCSignIn || LKCSignIn.hasPassword()) ? h('button', { class: 'who-btn', onclick: newPasswordView }, 'Password') : null), h('button', { class: 'who-btn', onclick: async function () { await sb.auth.signOut(); me = null; loginView(); } }, 'Sign out'));
     if (/^#\/access/.test(location.hash || '')) tab = 'manage';
-    if (/^#\/account/.test(location.hash || '')) tab = 'record';   // the header's profile button   // a link from another app's "ask your group leader" hint
+    if (/^#\/account/.test(location.hash || '')) tab = 'record';   // the header's profile button   // a link from another app's "ask your body leader" hint
     var tabs = [['record', 'My record']];
     if (me.can_manage || me.is_admin) tabs.push(['manage', 'Manage body']);
     // ExCo view: one place for ExCo (and admins): the people table and (admins only) the yearly set-up. The database checks this again on every call.
@@ -810,7 +810,7 @@
     if (!years) return;
     var ay = h('input', { placeholder: 'AY27/28' }), sync = h('div');
     el.replaceChildren(
-      h('p', { class: 'muted' }, 'Leaders can edit rosters in open years; ExCo and admins can edit any year. Two years can be open together: add the next year as soon as a group elects, so incoming teams can be entered, and finish the old year at your own handover. People who lead a body in an open year can edit it, so finishing a year also ends the old leaders\' access.'),
+      h('p', { class: 'muted' }, 'Leaders can edit rosters in open years; ExCo and admins can edit any year. Two years can be open together: add the next year as soon as the new team is elected, so incoming teams can be entered, and finish the old year at your own handover. People who lead a body in an open year can edit it, so finishing a year also ends the old leaders\' access.'),
       h('p', { class: 'muted' }, 'The photo is that year\'s MedSoc photo: it heads the year\'s page on the website\'s honour roll. A wide group photo works best.'),
       table(['Year', 'Status', 'Photo', ''], years.map(function (y) {
         return [y.ay, h('span', { class: 'pill ' + (y.is_open ? 'ok' : '') }, y.is_open ? 'Open' : 'Finished'), yearPhotoCell(y, function () { adminYears(el); }),

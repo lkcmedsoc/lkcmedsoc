@@ -194,15 +194,15 @@
         });
         return [h('span', null, h('strong', null, r.role), who(r))].concat(cells);
       });
-      if (d.contacts.length) rows.unshift([h('span', null, h('strong', null, 'Group email'), h('span', { class: 'acct-sub' }, d.contacts.join(', ')))]
-        .concat(PERMS.map(function (p) { return h('input', { type: 'checkbox', checked: true, disabled: true, 'aria-label': 'Group email: ' + p[1] }); })));
+      if (d.contacts.length) rows.unshift([h('span', null, h('strong', null, 'Body email'), h('span', { class: 'acct-sub' }, d.contacts.join(', ')))]
+        .concat(PERMS.map(function (p) { return h('input', { type: 'checkbox', checked: true, disabled: true, 'aria-label': 'Body email: ' + p[1] }); })));
       slot.replaceChildren(
         h('h3', null, 'Who can manage ' + b.name),
-        h('p', { class: 'muted' }, 'Access follows a person’s role, for as long as their year is open. The top role and the group email always have everything. For the other roles, tick what that role may do. Changes save straight away.'),
+        h('p', { class: 'muted' }, 'Access follows a person’s role, for as long as their year is open. The top role and the body email always have everything. For the other roles, tick what that role may do. Changes save straight away.'),
         h('p', { class: 'muted' }, canGive ? 'You can only tick what you can do yourself. Access on a committee also applies to the student groups under it.'
           : 'You can see who has access. Only people with “Give access” can change it.'),
         canGive ? null : (window.LKCAccess ? window.LKCAccess.el({ here: true }) || h('p', { class: 'muted' }, window.LKCAccess.text) : null),
-        rows.length ? kit.table(['Role'].concat(PERMS.map(function (p) { return p[1]; })), rows) : h('p', { class: 'muted' }, 'This kind of group has no roles yet.'));
+        rows.length ? kit.table(['Role'].concat(PERMS.map(function (p) { return p[1]; })), rows) : h('p', { class: 'muted' }, 'This kind of body has no roles yet.'));
     }
 
     // ---- Name, level, status, parent committee (admins) ----

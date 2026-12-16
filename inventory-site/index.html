@@ -551,7 +551,7 @@
     .rm-hd-xy { right: 4px; bottom: 4px; width: 26px; height: 26px; border-radius: 50%; cursor: nwse-resize; }
     .rm-hd::after { content: ''; position: absolute; inset: -12px; }
     .rm-size-chip { position: absolute; left: 10px; bottom: 10px; z-index: 6; background: var(--btn); color: var(--on-btn); border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 700; pointer-events: none; }
-    /* Colour = the owning body's own colour (Records). Per-body rules are written at run time (.g-b1, .g-b2, ...).
+    /* Colour = the owner's own colour (Records). Per-body rules are written at run time (.g-b1, .g-b2, ...).
        Communal is left blank, an individual is blank with stripes, and something with no owner is pale grey. */
     .g-M { --bg: #ffffff; --bd: #8f8499; --fg: #1b1024; }
     .g-I { --bg: repeating-linear-gradient(135deg, #ffffff 0 5px, #dccfe6 5px 8px); --bd: #8f8499; --fg: #1b1024; }
@@ -1164,12 +1164,12 @@
   <div class="search-container" id="searchContainer">
     <div class="search-row">
       <div class="search-field" id="searchField">
-        <button type="button" id="scopeBtn" class="scope-chip" aria-haspopup="listbox" aria-expanded="false" aria-controls="scopeMenu" aria-label="Location: all locations"><svg class="ic"><use href="#i-map"/></svg><span id="scopeLabel">All locations</span><svg class="ic caret"><use href="#i-chev"/></svg></button>
-        <button type="button" id="scopeClear" class="scope-x" aria-label="Clear location" hidden>&times;</button>
+        <button type="button" id="scopeBtn" class="scope-chip" aria-haspopup="listbox" aria-expanded="false" aria-controls="scopeMenu" aria-label="Room: all rooms"><svg class="ic"><use href="#i-map"/></svg><span id="scopeLabel">All rooms</span><svg class="ic caret"><use href="#i-chev"/></svg></button>
+        <button type="button" id="scopeClear" class="scope-x" aria-label="Clear room" hidden>&times;</button>
         <span class="scope-div" aria-hidden="true"></span>
         <label class="sf-in"><svg class="ic"><use href="#i-search"/></svg>
         <input type="search" id="searchBox" placeholder="Search inventory" aria-label="Search inventory" oninput="debouncedRender()" autocomplete="off"></label>
-        <div id="scopeMenu" class="scope-menu" role="listbox" aria-label="Location" hidden></div>
+        <div id="scopeMenu" class="scope-menu" role="listbox" aria-label="Room" hidden></div>
       </div>
       <button type="button" id="filterBtn" class="icon-btn" aria-expanded="false" aria-controls="filterPanel" onclick="toggleFilters()">
         <svg class="ic"><use href="#i-filter"/></svg><span>Filters</span><span id="filterCount" class="count" hidden></span>
@@ -1197,8 +1197,8 @@
           </select>
         </div>
         <div class="fgroup">
-          <label for="bodyFilter">Owning body</label>
-          <input type="text" id="bodyFilter" placeholder="Any body" oninput="debouncedRender()" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-controls="bodyFilterCombo">
+          <label for="bodyFilter">Owner</label>
+          <input type="text" id="bodyFilter" placeholder="Any owner" oninput="debouncedRender()" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-controls="bodyFilterCombo">
           <div id="bodyFilterCombo" class="combo-list" role="listbox" hidden></div>
         </div>
         <input type="hidden" id="roomFilter" value="">
@@ -1297,7 +1297,7 @@
         <div class="ex-sec"><div class="ex-h">Printed checklist</div>
           <label class="ex-opt"><input type="checkbox" id="exKeep" checked> <span>Keep and Let go boxes to tick</span></label>
           <label class="ex-opt"><input type="checkbox" id="exThumb"> <span>Small photo beside each item</span></label>
-          <div class="hint">One page per room, and under each room one heading per place, so movers can walk the room and tick as they go.</div>
+          <div class="hint">One page per room, and under each room one heading per container, so movers can walk the room and tick as they go.</div>
         </div>
       </div>
       <div class="modal-foot" style="flex-wrap:wrap;">
@@ -1312,14 +1312,14 @@
     <div class="modal tall" role="dialog" aria-modal="true" aria-labelledby="placesTitle" onclick="event.stopPropagation()">
       <div class="grip" data-sheet="placesModal"></div>
       <div class="modal-head">
-        <h2 id="placesTitle">Storage locations</h2>
+        <h2 id="placesTitle">Containers</h2>
         <button type="button" class="x-btn" aria-label="Close" onclick="closePlaces()"><svg class="ic"><use href="#i-x"/></svg></button>
       </div>
       <div class="act-tools">
         <div class="row-flex">
           <select id="placesRoom" aria-label="Room" onchange="renderPlaces()"></select>
         </div>
-        <input type="search" id="placesSearch" placeholder="Search by code, name or who it is assigned to" aria-label="Search storage locations" oninput="renderPlaces()" autocomplete="off">
+        <input type="search" id="placesSearch" placeholder="Search by code, name or who it is assigned to" aria-label="Search containers" oninput="renderPlaces()" autocomplete="off">
         <div class="row-flex" style="flex-wrap:wrap;">
           <button type="button" class="loc-mini" onclick="openRoomMap(el('placesRoom').value)">Room map</button>
           <button type="button" class="loc-mini" id="placesLabelsBtn" onclick="openLabels()" style="display:none;">Print labels</button>
@@ -1327,7 +1327,7 @@
       </div>
       <div class="modal-scroll" style="flex:1;"><div id="placesBody"></div></div>
       <div class="modal-foot">
-        <button class="btn-soft" id="placesAddBtn" onclick="openLocEdit(null)" style="display:none;">Add location</button>
+        <button class="btn-soft" id="placesAddBtn" onclick="openLocEdit(null)" style="display:none;">Add container</button>
         <button class="btn-primary" onclick="closePlaces()">Close</button>
       </div>
     </div>
@@ -1371,7 +1371,7 @@
     <div class="modal tall" role="dialog" aria-modal="true" aria-labelledby="locTitle" onclick="event.stopPropagation()">
       <div class="grip" data-sheet="locModal"></div>
       <div class="modal-head">
-        <h2 id="locTitle">Location</h2>
+        <h2 id="locTitle">Container</h2>
         <button type="button" class="x-btn" aria-label="Close" onclick="closeLoc()"><svg class="ic"><use href="#i-x"/></svg></button>
       </div>
       <div class="modal-scroll" style="flex:1;"><div id="locBody"></div></div>
@@ -1572,7 +1572,7 @@
           <button type="button" id="placePick" class="place-pick" aria-expanded="false" aria-controls="placePanel" onclick="togglePlacePanel()"><span id="placePickTxt"></span><svg class="ic"><use href="#i-chev"/></svg></button>
           <div id="placePanel" class="place-panel" hidden>
             <div class="pp-crumb" id="ppCrumb"></div>
-            <input type="search" id="ppSearch" placeholder="Search places" aria-label="Search places" oninput="renderPlacePanel()" autocomplete="off">
+            <input type="search" id="ppSearch" placeholder="Search containers" aria-label="Search containers" oninput="renderPlacePanel()" autocomplete="off">
             <div id="ppList" class="pp-list"></div>
           </div>
           <label id="mInRoomWrap" class="inroom-tick" style="display:none;"><input type="checkbox" id="mInRoom" onchange="onInRoomTick()"> <span>Directly in the room (not inside anything)</span></label>
@@ -1587,7 +1587,7 @@
         </div>
 
         <div class="form-group" id="mLocGroup">
-          <label for="mLoc"><span id="mLocLabel">Specific location</span></label>
+          <label for="mLoc"><span id="mLocLabel">Extra detail</span></label>
           <input type="text" id="mLoc" maxlength="120" autocomplete="off">
         </div>
 
@@ -1670,7 +1670,7 @@
           <button type="button" data-f="updated" aria-pressed="false" onclick="setActivityFilter('updated')">Updated</button>
           <button type="button" data-f="deleted" aria-pressed="false" onclick="setActivityFilter('deleted')">Deleted</button>
         </div>
-        <input type="search" id="activitySearch" placeholder="Search by item, body, room or person" aria-label="Search activity" oninput="onActivitySearch(this.value)" autocomplete="off">
+        <input type="search" id="activitySearch" placeholder="Search by item, owner, room or person" aria-label="Search activity" oninput="onActivitySearch(this.value)" autocomplete="off">
         <div id="activityCount"></div>
       </div>
       <div class="modal-scroll" style="flex:1;"><div id="activityBody"></div></div>
@@ -1973,7 +1973,7 @@
       bar.textContent = '';
       bar.className = 'inapp-bar' + (kind === 'phone' ? ' soft' : '');
       const msg = document.createElement('div');
-      if (kind === 'app') msg.textContent = "Google sign-in (for group Gmail accounts) doesn't work in this app's browser. Open the link in Safari or Chrome (⋯ or share icon).";
+      if (kind === 'app') msg.textContent = "Google sign-in (for body Gmail accounts) doesn't work in this app's browser. Open the link in Safari or Chrome (⋯ or share icon).";
       else if (kind === 'stalled') msg.textContent = "Google sign-in not finishing? If a blank white page appeared, sign-in can't work in this browser window. Open this page in Safari or Chrome (not inside Telegram, WhatsApp etc.), or try the full-page sign-in.";
       else msg.textContent = "To sign in on your phone, open this page in Safari or Chrome, not inside another app.";
       if (kind === 'phone') {
@@ -2044,7 +2044,7 @@
       if (!clientIdSet()) return;
       const lab = document.createElement('div');
       lab.className = 'g-alt';
-      lab.textContent = 'Signing in with a group, committee, house or year Gmail account?';
+      lab.textContent = 'Signing in with a body’s Gmail account?';
       const g = document.createElement('div');
       g.className = 'g-slot';
       t.appendChild(lab);
@@ -2071,7 +2071,7 @@
     function openSigninChooser() {
       pendingAction = null;
       el('sipTitle').textContent = 'Sign in';
-      el('signinPopMsg').textContent = 'One sign-in for every LKCMedSoc site: your NTU email, or Google for group accounts.';
+      el('signinPopMsg').textContent = 'One sign-in for every LKCMedSoc site: your NTU email, or Google for body accounts.';
       el('signinPopHint').style.display = 'none';
       drawGsiButton('gsiPopBtn');
       el('signinModal').style.display = 'flex';
@@ -2191,7 +2191,7 @@
       el('signinPopHint').style.display = '';
       el('signinModal').style.display = 'flex';
       drawGsiButton('gsiPopBtn');
-      ['leSave', 'rsSave', 'moveSave'].forEach(function (id) { const b = el(id); if (b && b.disabled && /…$/.test(b.textContent)) { b.disabled = false; b.textContent = id === 'leSave' ? 'Save location' : id === 'rsSave' ? 'Save size' : 'Move here'; } });
+      ['leSave', 'rsSave', 'moveSave'].forEach(function (id) { const b = el(id); if (b && b.disabled && /…$/.test(b.textContent)) { b.disabled = false; b.textContent = id === 'leSave' ? 'Save container' : id === 'rsSave' ? 'Save size' : 'Move here'; } });
     }
     function closeSigninPop() { el('signinModal').style.display = 'none'; pendingAction = null; }
 
@@ -2761,10 +2761,10 @@
           });
           const mr = p.managedRooms || [];
           if (mr.length > 0) {
-            h += accessSection("Storage you can organise", chips(mr) + '<div class="hint">You can manage cabinets, lockers and containers here (use the map).</div>');
+            h += accessSection("Containers you can organise", chips(mr) + '<div class="hint">You can manage containers here (use the map).</div>');
           }
           if (!canEditAny) {
-            h += '<p class="hint">View only. ' + (window.LKCAccess ? esc(window.LKCAccess.text) + ' <a href="' + esc(window.LKCAccess.url()) + '" target="_blank" rel="noopener">Open the Access screen</a>' : 'Ask your group leader to give you access in Records.') + '</p>';
+            h += '<p class="hint">View only. ' + (window.LKCAccess ? esc(window.LKCAccess.text) + ' <a href="' + esc(window.LKCAccess.url()) + '" target="_blank" rel="noopener">Open the Access screen</a>' : 'Ask your body leader to give you access in Records.') + '</p>';
           }
         }
         if (canEditAny) {
@@ -2773,7 +2773,7 @@
       }
 
       if (!isAnon && locations.some(printable)) {
-        h += accessSection("Storage labels", '<div class="hint">QR labels for cabinets and lockers.</div><button type="button" class="loc-mini" onclick="closeAccess();openLabels()">Print storage labels</button>');
+        h += accessSection("Container labels", '<div class="hint">QR labels for containers.</div><button type="button" class="loc-mini" onclick="closeAccess();openLabels()">Print container labels</button>');
       }
       h += '<p class="hint">Permission changes can take up to 5 minutes. Tap <b>Refresh</b> to check.</p>';
       if (!isAnon) {
@@ -2830,7 +2830,7 @@
       el('mFix').checked = k === 'fixture'; el('mInv').checked = k !== 'fixture';
       if (k === 'fixture') {   // a fixture can only sit inside another fixture, never inside an item
         const at = locMap[curInside()];
-        if (parentRow || (at && !at.fixture)) { selectPlace(''); toast('A fixture can only sit inside another fixture, so the place was cleared.'); }
+        if (parentRow || (at && !at.fixture)) { selectPlace(''); toast('A fixture can only sit inside another fixture, so the container was cleared.'); }
       }
       formDirty = true; applyMode(); refreshPlaceBtn();
     }
@@ -3060,8 +3060,8 @@
     function renderLocCrumb() {
       const nav = el('locCrumb'), room = el('roomFilter').value.trim();
       if (!nav) return;
-      el('scopeLabel').textContent = room || 'All locations';
-      el('scopeBtn').setAttribute('aria-label', 'Location: ' + (room || 'all locations') + '. Change');
+      el('scopeLabel').textContent = room || 'All rooms';
+      el('scopeBtn').setAttribute('aria-label', 'Room: ' + (room || 'all rooms') + '. Change');
       el('scopeBtn').classList.toggle('on', !!room); el('scopeClear').hidden = !room;
       const pc = selCard || curLoc, pl = room && pc && locMap[pc];
       if (!(pl && pl.room === room)) { nav.hidden = true; nav.innerHTML = ''; return; }   // the path only shows while something is picked
@@ -3077,7 +3077,7 @@
       const m = el('scopeMenu'), b = el('scopeBtn');
       if (!on) { m.hidden = true; b.setAttribute('aria-expanded', 'false'); return; }
       const room = el('roomFilter').value.trim();
-      const items = [['', 'All locations', '']].concat(crumbRooms.map(function (r) { const n = locations.filter(function (l) { return l.room === r && !l.inside; }).length; return [r, r, n + (n === 1 ? ' container' : ' containers')]; }));
+      const items = [['', 'All rooms', '']].concat(crumbRooms.map(function (r) { const n = locations.filter(function (l) { return l.room === r && !l.inside; }).length; return [r, r, n + (n === 1 ? ' container' : ' containers')]; }));
       m.innerHTML = items.map(function (t, k) { return '<button type="button" role="option" class="scope-opt" data-room="' + esc(t[0]) + '" aria-selected="' + ((t[0] === room) ? 'true' : 'false') + '" tabindex="-1"><b>' + esc(t[1]) + '</b>' + (t[2] ? '<small>' + esc(t[2]) + '</small>' : '') + '</button>'; }).join('');
       m.hidden = false; b.setAttribute('aria-expanded', 'true');
       const cur = m.querySelector('[aria-selected="true"]') || m.firstChild; cur && cur.focus();
@@ -3340,7 +3340,7 @@
 
       const total = masterData.length;
       const countTxt = '<b>' + filtered.length + '</b> ' + (filtered.length === total ? (total === 1 ? 'item' : 'items') : 'of ' + total + ' items');
-      const sortOpts = [['body', 'Owning body'], ['name', 'Item name'], ['updated', 'Last updated']].map(function (o) {
+      const sortOpts = [['body', 'Owner'], ['name', 'Item name'], ['updated', 'Last updated']].map(function (o) {
         return '<option value="' + o[0] + '"' + (sortCol === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
       }).join('');
       // an empty cabinet or locker still gets its card, if it fits the filters that are on
@@ -3551,7 +3551,7 @@
       const hasInside = n > 0 || !!(l && descTree(l.code).length);
       const box = (l && l.fixture) ? '<span class="sel-spacer" aria-hidden="true"></span>' : '<span class="sel-box' + (all ? ' on' : '') + '" data-selgrp="' + esc(g.code) + '" role="checkbox" aria-checked="' + (all ? 'true' : 'false') + '" tabindex="0" aria-label="Select everything in ' + esc(name) + '">' + ico('check') + '</span>' ;
       const ownerName = l ? ((l.inside ? (l.owner || '') : (l.kind !== 'none' ? assigneesText(l) : '')) || (rootOf(l).kind === 'communal' ? 'Communal' : (rootOf(l).holder || ''))) : '';
-      const typeTxt = !l ? 'No place yet' : '';
+      const typeTxt = !l ? 'No container yet' : '';
       const meta = '<span class="grp-meta">' + (typeTxt ? '<span class="grp-type">' + typeTxt + '</span>' : '') + (l && ownerName ? '<span class="grp-ownr"><i class="dot-c"></i>' + esc(ownerName) + '</span>' : '') + (n ? '<span class="grp-n">' + (l && !l.fixture ? 'holds ' + n : n + (n === 1 ? ' item' : ' items')) + '</span>' : (l && descTree(l.code).length && !nested ? '<span class="grp-n">' + descTree(l.code).length + (descTree(l.code).length === 1 ? ' fixture' : ' fixtures') + '</span>' : '')) + '</span>';
       const label = '<button type="button" class="grp-tog" data-gsel="' + esc(g.code) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' + iconTile(l) +
         '<span class="grp-txt">' + (crumbs.length ? '<span class="grp-path">' + crumbs.join(' \u203a ') + ' \u203a</span>' : '') + '<b>' + esc(name) + '</b>' + meta + '</span>' +
@@ -3687,7 +3687,7 @@
     }
     function dropOntoItem(rows, targetRow) {
       const tgt = itemAt(targetRow), moving = rows.filter(function (r) { return r !== targetRow; });
-      if (!dropItemAllowed(rows, targetRow)) { toast(tgt && !tgt.canEdit ? "You can't put things inside " + tgt.name + '. It belongs to another body.' : 'You can only move items you can edit.'); return; }
+      if (!dropItemAllowed(rows, targetRow)) { toast(tgt && !tgt.canEdit ? "You can't put items inside " + tgt.name + '. It belongs to another body.' : 'You can only move items you can edit.'); return; }
       if (!getValidToken()) { askSignIn(function () { dropOntoItem(rows, targetRow); }, 'Sign in to move items.'); return; }
       spinOn();
       makeItemPlace(targetRow).then(function (code) {
@@ -3792,7 +3792,7 @@
         if (!t) return;
         if (t.top) { if (dropTopAllowed(rows)) dropTop(rows); else toast("Only the room's managers can make something stand on its own."); return; }
         if (t.itemRow !== undefined) { dropOntoItem(rows, t.itemRow); return; }
-        if (!dropAllowed(rows, t.code)) { toast(!(locMap[t.code] && locMap[t.code].canPlace) ? "You can't put things in " + ((locMap[t.code] && locMap[t.code].name) || 'that container') + '.' : 'You can only move items you can edit.'); return; }
+        if (!dropAllowed(rows, t.code)) { toast(!(locMap[t.code] && locMap[t.code].canPlace) ? "You can't put items in " + ((locMap[t.code] && locMap[t.code].name) || 'that container') + '.' : 'You can only move items you can edit.'); return; }
         dropMove(rows, t.code);
       });
       document.addEventListener('pointercancel', function () { end(); setTimeout(function () { rdragSwallow = false; }, 0); });
@@ -3949,7 +3949,7 @@
     function exPlace(it) {
       const l = it.locCode ? locMap[it.locCode] : null;
       if (l) return ancestorsOf(l).concat([l]).map(function (x) { return x.name || ''; }).filter(Boolean).join(' › ');
-      return it.inRoom ? 'Directly in the room' : 'No place yet';
+      return it.inRoom ? 'Directly in the room' : 'No container yet';
     }
     // a link anyone with access can open (Drive photos need access to the folder)
     function exPhoto(it) {
@@ -4292,7 +4292,7 @@
     function onActivitySearch(v) { auditQuery = String(v || '').toLowerCase(); renderActivity(); }
     function showMoreActivity() { auditLimit = Math.min(auditLimit + 200, 500); loadActivity(); }
 
-    const AUDIT_FIELDS = [['name', 'Name'], ['body', 'Owning body'], ['qty', 'Quantity'], ['room', 'Room'], ['location', 'Location'], ['locCode', 'Container'], ['remarks', 'Remarks'], ['description', 'Description / brand']];
+    const AUDIT_FIELDS = [['name', 'Name'], ['body', 'Owner'], ['qty', 'Quantity'], ['room', 'Room'], ['location', 'Extra detail'], ['locCode', 'Container'], ['remarks', 'Remarks'], ['description', 'Description / brand']];
     function shortText(s, n) {
       s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
       if (!s) return 'none';
@@ -4328,7 +4328,7 @@
       const dm = function (n) { return (n === undefined || n === null || n === '') ? '' : '$' + Number(n).toFixed(2); };
       if (kind === 'upd') {
         const out = [];
-        [['name', 'Name'], ['body', 'Owning body'], ['start', 'Starts'], ['end', 'Ends'], ['lines', 'Items'], ['plannedTotal', 'Planned spending']].forEach(function (f) {
+        [['name', 'Name'], ['body', 'Owner'], ['start', 'Starts'], ['end', 'Ends'], ['lines', 'Items'], ['plannedTotal', 'Planned spending']].forEach(function (f) {
           if (String(b[f[0]] == null ? '' : b[f[0]]) !== String(a[f[0]] == null ? '' : a[f[0]])) {
             const fx = f[0] === 'plannedTotal' ? dm : function (v) { return shortText(v, 40); };
             out.push('<div class="act-line"><span class="act-k">' + f[1] + '</span> <s>' + esc(fx(b[f[0]])) + '</s> → <b>' + esc(fx(a[f[0]])) + '</b></div>');
@@ -4394,7 +4394,7 @@
         const isLoc = String(e.action).indexOf('LOCATION_') === 0;
         const verb = kind === 'add' ? ((isEv || isLoc) ? 'Created' : 'Added') : (kind === 'del' ? 'Deleted' : (kind === 'act' ? 'Recorded actuals' : 'Updated'));
         const icon = kind === 'add' ? 'plus' : (kind === 'del' ? 'trash' : (kind === 'act' ? 'cal' : 'edit'));
-        const name = (e.after && e.after.name) || (e.before && e.before.name) || (isEv ? '(unnamed event)' : (isLoc ? '(unnamed location)' : '(unnamed item)'));
+        const name = (e.after && e.after.name) || (e.before && e.before.name) || (isEv ? '(unnamed event)' : (isLoc ? '(unnamed container)' : '(unnamed item)'));
         let detail = '';
         if (isEv) {
           detail = eventDetail(e, kind);
@@ -4486,7 +4486,7 @@
     function buildLocPicker(room, selected) {
       const grp = el('locGroup'), sel = el('mLocCode');
       grp.style.display = locations.length ? 'block' : 'none';
-      el('mLocLabel').textContent = locations.length ? 'Old extra detail (use a container or Remarks instead)' : 'Specific location';
+      el('mLocLabel').textContent = locations.length ? 'Old extra detail (use a container or Remarks instead)' : 'Extra detail';
       if (!locations.length) { sel.innerHTML = ''; el('locHint').textContent = ''; refreshPlaceBtn(); return; }
       const req = !!(permissions && permissions.requireLocation);
       const inRoom = locations.filter(function (l) { return l.room === room; });
@@ -4509,7 +4509,7 @@
       const hint = el('locHint');
       if (!room) hint.textContent = 'Pick a room first.';
       else if (!inRoom.length) hint.textContent = 'No containers are set up in this room yet.';
-      else if (!shown && !placeM) hint.textContent = "You can't store items in this room's labelled storage. Ask the body in charge of the room.";
+      else if (!shown && !placeM) hint.textContent = "You can't store items in this room's labelled containers. Ask the body in charge of the room.";
       else onLocPick();
       updateBoxRow();
       refreshPlaceBtn();
@@ -4603,7 +4603,7 @@
       return m;
     }
     function ppLabel(v, o) {
-      if (!v) return (o[''] && o[''].text) || 'Choose a place';
+      if (!v) return (o[''] && o[''].text) || 'Choose a container';
       if (v === '@room') return 'Directly in the room';
       if (v.indexOf('i:') === 0) { const it = itemAt(Number(v.slice(2))); return it ? 'Inside ' + (it.name || '(no name)') : 'Inside an item'; }
       const l = locMap[v]; return l ? ancestorsOf(l).concat([l]).map(function (x) { return x.name || '(no name)'; }).join(' \u203a ') : v;
@@ -4654,7 +4654,7 @@
           if (v.indexOf('i:') !== 0 || o[v].text.toLowerCase().indexOf(q) < 0) return;
           h += row(v, 'Inside ' + o[v].text, '', { off: o[v].off });
         });
-        list.innerHTML = h || '<div class="pp-empty">No places match.</div>';
+        list.innerHTML = h || '<div class="pp-empty">No containers match.</div>';
         return;
       }
       const inItems = ppPath[0] === '@items';
@@ -4712,7 +4712,7 @@
       return apiWrite('CONVERT_ITEM_TO_PLACE', { rowIndex: Number(tgt.rowIndex), expected: { body: tgt.body, name: tgt.name, room: tgt.room }, location: loc }, newRequestId()).then(function (p) {
         setData(p); writeCache(p);
         const made = locations.filter(function (x) { return x.room === loc.room && (x.inside || '') === loc.inside && x.name.toLowerCase() === loc.name.toLowerCase(); })[0];
-        if (!made) throw new Error(tgt.name + ' is now a place, but it could not be found. Pick it again from the list.');
+        if (!made) throw new Error(tgt.name + ' is now a container, but it could not be found. Pick it again from the list.');
         return made.code;
       });
     }
@@ -4892,7 +4892,7 @@
       if (!locations.length) return;
       mvRows = items.map(function (i) { return i.rowIndex; }); mvRoom = items[0].room; mvMixed = uniq(items.map(function (i) { return i.room; })).length > 1; mvDest = null; mvReq = newRequestId();
       el('moveTitle').textContent = 'Move ' + (items.length === 1 ? '"' + items[0].name + '"' : items.length + ' items');
-      el('moveHint').textContent = mvOutOnly ? 'Some of these belong to other bodies. You can take them out of storage here, but only their owners can move them elsewhere.' : 'Choosing a place in another room moves the items to that room too.';
+      el('moveHint').textContent = mvOutOnly ? 'Some of these belong to other bodies. You can take them out of storage here, but only their owners can move them elsewhere.' : 'Choosing a container in another room moves the items to that room too.';
       el('moveSearch').value = '';
       el('moveSave').disabled = true; el('moveSave').textContent = 'Move here';
       const one = items.length === 1 && items[0].qty > 1 && !(items[0].code && locMap[items[0].code]) ? items[0] : null;
@@ -5065,7 +5065,7 @@
       el('saveBtn').textContent = (exItem && place) ? 'Save' : 'Save';
       el('modalTitle').textContent = fm.readOnly ? 'Details' : (fm.title || (fm.isNew && !exItem ? 'Add' : 'Edit'));
     }
-    // One Owner dropdown for items and places. Underneath, items still use mCategory/mBody (the owning body) and places use mAssigned.
+    // One Owner dropdown for items and places. Underneath, items still use mCategory/mBody (the owner) and places use mAssigned.
     let ownerBusy = false;
     function fillOwner() {
       const sel = el('mOwner'); if (!sel) return;
@@ -5129,7 +5129,7 @@
       const n = masterData.filter(function (i) { return String(i.locCode || '').toUpperCase() === l.code; }).length;
       h.textContent = curInside()
         ? 'Moving to ' + el('mRoom').value + '.' + (n ? ' Its ' + n + (n === 1 ? ' item moves' : ' items move') + ' there too.' : '')
-        : 'Pick the cabinet or locker it will sit in.';
+        : 'Pick the container it will sit in.';
       h.style.display = '';
     }
     function showFormPhoto(photoUrl) {
@@ -5155,7 +5155,7 @@
       const l = code ? locMap[code] : null;
       if (code && !l) return;
       fm = { kind: 'place', code: l ? l.code : null, isNew: !l, preset: preset || null, map: l && l.map ? l.map.slice() : null, icon: l ? (l.icon || '') : '', itemRoom: '', title: '', readOnly: false };
-      fm.title = l ? (preset && preset.move ? 'Move ' : 'Edit ') + (l.name || 'place') : (preset && preset.fixture ? 'Add a fixture' : (preset && (preset.inside || preset.container) ? 'Add a container' : 'Add a place'));
+      fm.title = l ? (preset && preset.move ? 'Move ' : 'Edit ') + (l.name || 'place') : (preset && preset.fixture ? 'Add a fixture' : (preset && (preset.inside || preset.container) ? 'Add a container' : 'Add a container'));
       const root = el('formModal');
       root.dataset.pm = '1'; root.dataset.ownKey = ''; parentRow = 0; roomHome = false;
       root.style.display = 'flex';
@@ -5225,11 +5225,11 @@
       if (loc.counted) { const ol = fm.kind === 'place' && fm.code ? locMap[fm.code] : null; loc.qty = ol ? Math.max(1, Number(ol.qty) || 1) : 1; }   // keeps its count; the +/- on the list changes it
       if (!name) { alert("Give it a name."); return; }
       if (!room) { alert("Choose a room."); return; }
-      if (containerOnly() && !inside) { alert("Pick the cabinet or container it sits in."); return; }
+      if (containerOnly() && !inside) { alert("Pick the container it sits in."); return; }
       if (holds && !nested && !loc.assigned) { alert("Say who it is assigned to, or type Communal."); return; }
       { const ol = fm.kind === 'place' && fm.code ? locMap[fm.code] : null;
-        if (ol && ol.inside && ol.room !== room && !inside) { alert("Pick the cabinet or locker it will sit in in " + room + "."); return; } }
-      if (conv && Number(el('mQty').value) > 1) { alert('This item has a quantity of ' + el('mQty').value + ', so it cannot hold things. Change its quantity to 1 first.'); return; }
+        if (ol && ol.inside && ol.room !== room && !inside) { alert("Pick the container it will sit in in " + room + "."); return; } }
+      if (conv && Number(el('mQty').value) > 1) { alert('This item has a quantity of ' + el('mQty').value + ', so it cannot hold items. Change its quantity to 1 first.'); return; }
       if (!getValidToken()) { askSignIn(saveData); return; }
       if (parentRow) {
         startBusy(el('saveBtn'), 'Saving'); el('saveBtn').disabled = true; el('deleteBtn').disabled = true;
@@ -5246,7 +5246,7 @@
       const withShare = (!conv && formShare && fm.code && shareKey(formShare) !== formShareOrig)
         ? call.then(function () { return apiWrite('SHARE_LOCATION', { code: fm.code, bodies: Array.from(formShare) }, newRequestId()); }) : call;
       withShare.then(function (p) {
-        actionComplete(p, conv ? 'Turned into a place' : (loc.isNew ? 'Added ' + name : 'Saved ' + name));
+        actionComplete(p, conv ? 'Turned into a container' : (loc.isNew ? 'Added ' + name : 'Saved ' + name));
         const made = loc.isNew || conv ? locations.filter(function (x) { return x.room === loc.room && x.inside === loc.inside && x.name.toLowerCase() === loc.name.toLowerCase(); })[0] : null;
         if (made && toMap) { m3AddCodes([made.code]); return; }
         if (made && !made.inside && made.kind !== 'none' && el('locModal').style.display !== 'flex' && !rmEdit) openLoc(made.code);
@@ -5257,7 +5257,7 @@
     function deleteLocation() {
       if (!(fm.kind === 'place' && fm.code)) return;
       const code = fm.code;
-      const dn = (locMap[code] && locMap[code].name) || 'this place';
+      const dn = (locMap[code] && locMap[code].name) || 'this container';
       if (!confirm(deleteWarning([code]))) return;
       if (!getValidToken()) { askSignIn(deleteLocation); return; }
       startBusy(el('deleteBtn'), 'Deleting');
@@ -5354,7 +5354,7 @@
       if (!m3) return;
       const mem = m3Members(), un = m3Unplaced(), t = m3Things();
       el('m3Gap').innerHTML = un.length
-        ? '<div class="m3-gap"><div class="m3-gh"><b>' + un.length + (un.length === 1 ? ' thing is' : ' things are') + ' not on the map yet</b><button type="button" class="loc-mini" data-m3all="1">Place all</button></div>' +
+        ? '<div class="m3-gap"><div class="m3-gh"><b>' + un.length + (un.length === 1 ? ' item is' : ' items are') + ' not on the map yet</b><button type="button" class="loc-mini" data-m3all="1">Place all</button></div>' +
           un.map(function (l) { return '<div class="m3-row">' + m3Icon(l) + '<div class="m3-t"><b>' + esc(l.name) + '</b><small>' + (l.fixture ? 'Fixture' : 'Item') + ' \u00b7 ' + esc(holderText(l)) + '</small></div><button type="button" class="loc-mini" data-m3add="loc:' + esc(l.code) + '">Place</button></div>'; }).join('') + '</div>'
         : '<div class="m3-ok">Everything standing in this room is on the map.</div>';
       // laid out like the main list: each top-level thing, with whatever inside it has a place of its own stepped in underneath
@@ -5364,7 +5364,7 @@
           (l.inside ? '<button type="button" class="m3-rm" data-m3rm="' + esc(l.code) + '" aria-label="Take ' + esc(l.name) + ' off the map">Remove</button>' : '') +
           (!depth && l.counted && !l.fixture && l.qty > 1 && t[l.code] ? m3CopyCtl(l, t[l.code]) : '') + '</div>';
       };
-      el('m3Count').textContent = tops.length ? tops.length + (tops.length === 1 ? ' thing' : ' things') : 'nothing yet';
+      el('m3Count').textContent = tops.length ? tops.length + (tops.length === 1 ? ' item' : ' items') : 'nothing yet';
       el('m3Mem').innerHTML = tops.length ? tops.map(function (l) {
         return '<div class="m3-grp">' + row(l, 0) + descTree(l.code).filter(function (d) { return t[d.loc.code]; }).map(function (d) { return row(d.loc, d.depth); }).join('') + '</div>';
       }).join('') : '<div class="act-msg" style="padding:12px 0;">Nothing is placed yet.</div>';
@@ -5417,7 +5417,7 @@
       const things = JSON.parse(JSON.stringify(m3Things()));
       if (!codes.length) return Promise.resolve();
       codes.forEach(function (c) { if (!things[c]) things[c] = { p: m3Spot(things) }; });
-      return m3Save(things, codes.length === 1 ? m3Name(codes[0]) + ' is on the map' : codes.length + ' things are on the map. Download the room file to arrange them.').catch(m3Fail);
+      return m3Save(things, codes.length === 1 ? m3Name(codes[0]) + ' is on the map' : codes.length + ' items are on the map. Download the room file to arrange them.').catch(m3Fail);
     }
     function openRoomMapModalFor() { /* the Add form closes back to the map */ }
     function m3Remove(code) {
@@ -5525,8 +5525,8 @@
       const nf = placesIn(f).length, nt = placesIn(t).length;
       const nitems = masterData.filter(function (i) { return i.room === f; }).length;
       let msg = f === t ? 'Choose two different rooms.' :
-        'This copies ' + nf + ' storage place' + (nf === 1 ? '' : 's') + ' and where they sit on the map. Photos are not copied.' +
-        (nt ? ' ' + t + ' already has ' + nt + ' place' + (nt === 1 ? '' : 's') + '; the copies are added next to them, so you may need to move things.' : '') +
+        'This copies ' + nf + ' container' + (nf === 1 ? '' : 's') + ' and where they sit on the map. Photos are not copied.' +
+        (nt ? ' ' + t + ' already has ' + nt + ' container' + (nt === 1 ? '' : 's') + '; the copies are added next to them, so you may need to move items.' : '') +
         ' If ' + t + ' has no size yet it takes ' + f + "'s.";
       if (el('clItems').checked) msg += ' ' + nitems + ' item' + (nitems === 1 ? '' : 's') + ' will be copied too (the originals stay where they are).';
       el('clInfo').textContent = msg;
@@ -5539,12 +5539,12 @@
     function whoEditsText(body, room) {
       const b = fullBodyList.filter(function (x) { return x.name === body; })[0], par = b && b.parent;
       const rb = roomBodiesOf(room).filter(function (x) { return x !== body; });
-      return 'Only ' + (body || 'the owning body') + (par ? ' (or ' + par + ')' : '') + (rb.length ? ', ' + rb.join(' and ') + ' (in charge of ' + room + ')' : '') + ' and admins can edit this.' + accessTail();
+      return 'Only ' + (body || 'the owner') + (par ? ' (or ' + par + ')' : '') + (rb.length ? ', ' + rb.join(' and ') + ' (in charge of ' + room + ')' : '') + ' and admins can edit this.' + accessTail();
     }
     function accessTail() { return window.LKCAccess ? ' ' + window.LKCAccess.text : ''; }   // shared wording: access-hint.js
     function whoManagesText(room, inside) {
       const rb = roomBodiesOf(room), top = inside && locMap[inside] ? locMap[inside] : null;
-      return 'Only ' + (rb.length ? rb.join(' and ') + ' (in charge of ' + room + ')' : 'admins') + (top ? ' or the holder of ' + (top.name || 'the place it sits in') : '') + (rb.length ? ' and admins' : '') + ' can change this.' + accessTail();
+      return 'Only ' + (rb.length ? rb.join(' and ') + ' (in charge of ' + room + ')' : 'admins') + (top ? ' or the owner of ' + (top.name || 'the container it sits in') : '') + (rb.length ? ' and admins' : '') + ' can change this.' + accessTail();
     }
     const TE_COLS = [
       ['name', 'Name', 14], ['bring', 'Bringing?', 6], ['type', 'Type', 6], ['description', 'Description / brand', 11], ['qty', 'Qty', 5], ['body', 'Owner / assigned to', 11],
@@ -5611,7 +5611,7 @@
         .sort(function (a, b) { return a.label.localeCompare(b.label, undefined, { numeric: true }); });
       if (row.kind === 'place') return [{ code: '', label: 'Directly in the room' }].concat(list);
       const home = can3dEdit(room) || (row.orig && row.orig.place === '@room');   // only room governors can put an item directly in the room
-      return (row.isNew ? [] : [{ code: '', label: 'No place yet' }]).concat(home ? [{ code: '@room', label: 'Directly in the room' }] : [], list);   // "No place yet" is for things already on the list, not for new ones
+      return (row.isNew ? [] : [{ code: '', label: 'No container yet' }]).concat(home ? [{ code: '@room', label: 'Directly in the room' }] : [], list);   // "No place yet" is for things already on the list, not for new ones
     }
     function teIsPerson(v) {
       const t = String(v || '').trim().toLowerCase();
@@ -5644,7 +5644,7 @@
       if (f === 'photo') return row.photo || '';
       if (f === 'type') return row.kind === 'place' && row.fx ? 'Fixture' : 'Item';
       if (row.kind === 'item' && TE_TICK[f]) return f === 'counted' ? '\u2611' : f === 'nostore' ? (v === '' ? '\u2611' : '\u2610') : ((v === '1' && row.cur.nostore === '' && !row.cur.place) ? '\u2611' : '\u2610');
-      if (f === 'place') return v === '@room' ? 'Directly in the room' : v ? teLabel(v) : (row.kind === 'place' ? 'Directly in the room' : 'No place yet');
+      if (f === 'place') return v === '@room' ? 'Directly in the room' : v ? teLabel(v) : (row.kind === 'place' ? 'Directly in the room' : 'No container yet');
       if (f === 'counted') return row.kind === 'place' ? (v === '1' ? '\u2611' : '\u2610') : '';
       if (f === 'onmap') return (row.kind === 'place' && !row.cur.place) ? (v === '1' ? '\u2611' : '\u2610') : '';
       if (f === 'nostore') return (row.kind === 'place' && !row.cur.place) ? (v === '1' ? '\u2610' : '\u2611') : '';   // shown the other way round: Holds items ticked = storage
@@ -5772,7 +5772,7 @@
       teRows.forEach(function (r, ri) {
         const rm = r.cur.room || '';
         if (rm !== lastRoom) { h += '<tr class="te-sep te-room"><td colspan="' + (TE_COLS.length + 1) + '"><span>' + esc(teTabLabel(rm)) + '</span></td></tr>'; lastRoom = rm; noPlaceDone = false; }
-        if (!noPlaceDone && r.kind === 'item' && !r.cur.place && !r.inRoom && !r.isNew) { h += '<tr class="te-sep"><td colspan="' + (TE_COLS.length + 1) + '"><span>\u2014 No place yet \u2014</span></td></tr>'; noPlaceDone = true; }
+        if (!noPlaceDone && r.kind === 'item' && !r.cur.place && !r.inRoom && !r.isNew) { h += '<tr class="te-sep"><td colspan="' + (TE_COLS.length + 1) + '"><span>\u2014 No container yet \u2014</span></td></tr>'; noPlaceDone = true; }
         h += teRowHtml(r, ri);
       });
       el('teTbl').innerHTML = h + '</tbody>'; teApplyWidths();
@@ -5944,7 +5944,7 @@
       if (f === 'place') {
         const t = v.trim().toLowerCase();
         if (t === 'directly in the room' && row.kind === 'item') return tePlaceOptsFor(row).some(function (x) { return x.code === '@room'; }) ? '@room' : null;
-        if (t === '' || t === '(none)' || t === 'directly in the room' || t === 'no place yet') return '';
+        if (t === '' || t === '(none)' || t === 'directly in the room' || t === 'no place yet' || t === 'no container yet') return '';
         const opts = tePlaceOptsFor(row).filter(function (x) { return x.code; });
         let m = opts.filter(function (x) { return x.label.toLowerCase() === t || x.code.toLowerCase() === t; })[0];
         if (!m) { const part = opts.filter(function (x) { return x.label.toLowerCase().split(' \u203a ').pop() === t; }); if (part.length === 1) m = part[0]; }
@@ -5998,7 +5998,7 @@
         if (row.kind === 'place' && ((f === 'nostore' && x.to === '1') || (f === 'body' && x.to === 'Not storage')) && row.cur.nostore !== '1' && teHasContents(row.code)) { blockedHold++; return false; }
         return true;
       });
-      if (blockedHold) toast('That place still has things in it. Move them out first, then untick Holds items.');
+      if (blockedHold) toast('That container still has items in it. Move them out first, then untick Holds items.');
       const has = function (r, c) { return cells.some(function (y) { return y.r === r && y.c === c; }); };
       cells.slice().forEach(function (x) {
         const row = teRows[x.r], f = TE_COLS[x.c][0];
@@ -6171,7 +6171,7 @@
       }
       teSet(cells);
       if (head) toast('The first line looked like column names, so it was left out.');
-      if (bad) toast(bad + ' pasted value' + (bad === 1 ? ' was' : 's were') + ' skipped (a name or room can\'t be blank or unknown, quantities must be whole numbers, places must exist in that room).');
+      if (bad) toast(bad + ' pasted value' + (bad === 1 ? ' was' : 's were') + ' skipped (a name or room can\'t be blank or unknown, quantities must be whole numbers, containers must exist in that room).');
     }
 
     // ----- adding rows -----
@@ -6269,7 +6269,7 @@
       const r = teSel.fr, c = teSel.fc, row = teRows[r];
       if (row.del) { toast('This row is marked for deletion. Press Undo to bring it back.'); return; }
       if (!teEditable(r, c)) {
-        toast(row.ro ? (isStale ? 'Still loading the latest data. Try again in a moment.' : row.kind === 'item' ? whoEditsText(row.orig.body, row.orig.room) : whoManagesText(row.orig.room, row.orig.place)) : row.kind === 'place' ? 'This cell follows the place it sits in.' : 'That cell can\'t be changed here.');
+        toast(row.ro ? (isStale ? 'Still loading the latest data. Try again in a moment.' : row.kind === 'item' ? whoEditsText(row.orig.body, row.orig.room) : whoManagesText(row.orig.room, row.orig.place)) : row.kind === 'place' ? 'This cell follows the container it sits in.' : 'That cell can\'t be changed here.');
         return;
       }
       const td = teCells[r][c], f = TE_COLS[c][0];
@@ -6280,7 +6280,7 @@
         const opts = f === 'body' ? teOwnersFor(row).map(function (n) { return { v: n, t: n }; })
           : f === 'room' ? teRoomsFor(row).map(function (n) { return { v: n, t: n }; })
           : f === 'icon' ? [{ v: '', t: '(default)' }].concat(TE_ICONS.map(function (n) { return { v: n, t: n }; }))
-          : tePlaceOptsFor(row).map(function (x) { return { v: x.code, t: x.label || 'Not in a labelled place' }; });
+          : tePlaceOptsFor(row).map(function (x) { return { v: x.code, t: x.label || 'Not in a labelled container' }; });
         inp = tePicker(td, opts, row.cur[f], initial);
       } else {
         inp = document.createElement('input'); inp.type = 'text'; inp.autocomplete = 'off';
@@ -6313,7 +6313,7 @@
       if (e.inp.parentNode === e.td) e.td.removeChild(e.inp);
       if (commit) {
         const n = teNorm(e.r, e.c, v), f = TE_COLS[e.c][0];
-        if (n === null) toast(f === 'qty' ? 'Quantity must be a whole number, 0 or more.' : f === 'body' ? 'Pick an owner from the list.' : f === 'room' ? 'Pick a room from the list.' : f === 'place' ? 'Pick a place from the list.' : f === 'contact' ? 'That doesn\'t look like an email address.' : f === 'icon' ? 'Pick an icon from the list.' : 'A name can\'t be empty.');
+        if (n === null) toast(f === 'qty' ? 'Quantity must be a whole number, 0 or more.' : f === 'body' ? 'Pick an owner from the list.' : f === 'room' ? 'Pick a room from the list.' : f === 'place' ? 'Pick a container from the list.' : f === 'contact' ? 'That doesn\'t look like an email address.' : f === 'icon' ? 'Pick an icon from the list.' : 'A name can\'t be empty.');
         else teSet([{ r: e.r, c: e.c, to: n }]);
       }
       teRefreshCell(e.r, e.c); teFhPos();
@@ -6384,7 +6384,7 @@
       el('teSave').disabled = true; el('teSave').textContent = 'Saving…';
       // places first (a container before what sits in it), then items, then deletions
       const convRows = ch.filter(function (r) { return r.kind === 'item' && r.cur.nostore === ''; });
-      if (convRows.length && !confirm('Turn ' + convRows.length + (convRows.length === 1 ? ' item' : ' items') + ' into ' + (convRows.length === 1 ? 'a place' : 'places') + '? A place counts as one thing, so quantities become 1. Description and remarks move into the place notes.')) { el('teSave').disabled = false; el('teSave').textContent = 'Save changes'; return; }
+      if (convRows.length && !confirm('Turn ' + convRows.length + (convRows.length === 1 ? ' item' : ' items') + ' into ' + (convRows.length === 1 ? 'a container' : 'containers') + '? A container counts as one item, so quantities become 1. Description and remarks move into the container notes.')) { el('teSave').disabled = false; el('teSave').textContent = 'Save changes'; return; }
       const placeRows = nw.concat(ch).filter(function (r) { return r.kind === 'place'; });
       const depthOf = function (r) { let d = 0, c = r.cur.place, g = 0; while (c && g++ < 12) { d++; const l = teLoc(c); c = l ? l.inside : ''; } return d; };
       placeRows.sort(function (a, b) { return (b.isNew - a.isNew) || (depthOf(a) - depthOf(b)); });
@@ -6708,7 +6708,7 @@
 
     let mapFilter = null;       // storage codes picked on the map; they narrow the item list
     let rmLastRF = '';          // last room filter the map reacted to
-    let rmForm = null;          // the inline "add / edit storage" panel
+    let rmForm = null;          // the inline "add / edit container" panel
     let rmMulti = null;         // Set of unit keys while several are picked, else null
     let rmMultiTap = false;     // true after Pick several: tapping toggles a block (no dragging)
     let rmClip = null;          // blocks copied with Copy: { room, items, pastes }
@@ -6824,7 +6824,7 @@
       { const gb = el('r3Gap'), gl = el('r3GapList');
         gb.hidden = !showGap;
         if (showGap) {
-          gb.setAttribute('data-n', gapN); el('r3GapLbl').textContent = gapN + (gapN === 1 ? ' thing is' : ' things are') + ' not on the 3D model yet';
+          gb.setAttribute('data-n', gapN); el('r3GapLbl').textContent = gapN + (gapN === 1 ? ' item is' : ' items are') + ' not on the 3D model yet';
           gl.innerHTML = '<div class="loc-h">Not on the 3D model yet (' + gapN + ')</div>' + (can3dEdit(rmRoom) ? '<div class="hint">Add them with Edit map.</div>' : '') + '<div>' +
             un.map(function (l) { return '<button type="button" class="chip" style="cursor:pointer;" data-gloc="' + esc(l.code) + '">' + esc(l.name) + (l.counted && l.qty > 1 ? ' \u00d7' + Number(l.qty) : '') + '</button>'; }).join('') +
             loose.map(function (i) { return '<button type="button" class="chip" style="cursor:pointer;" data-grow="' + Number(i.rowIndex) + '">' + esc(i.name) + (i.qty > 1 ? ' \u00d7' + Number(i.qty) : '') + '</button>'; }).join('') + '</div>';
@@ -7462,7 +7462,7 @@
       if (can3dEdit(itemData.room)) { itemData.inRoom = roomHome; if (roomHome) itemData.locCode = ''; }   // governors set "Directly in the room"; others leave it as it is
 
       if (!itemData.name || !itemData.room) { alert("Item name and room are required."); return; }
-      if (!itemData.body) { alert("Choose an owning body."); return; }
+      if (!itemData.body) { alert("Choose an owner."); return; }
       if (qtyRaw === "" || !Number.isInteger(qty) || qty < 0) { alert("Quantity must be a whole number, 0 or more."); return; }
       if (locations.length && permissions && permissions.requireLocation && !itemData.locCode && !parentRow && !roomHome) { alert("Choose where it is kept."); return; }
 

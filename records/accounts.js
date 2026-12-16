@@ -252,7 +252,7 @@
           d.access.length ? h('ul', { class: 'pp-list' }, d.access.map(function (a) {
             var ticks = Object.keys(PERM_NAMES).filter(function (k) { return a.perms[k]; }).map(function (k) { return PERM_NAMES[k]; });
             return h('li', null, h('strong', null, a.body), h('span', { class: 'acct-sub' }, ticks.length ? ticks.join(', ') : 'Nothing ticked'),
-              h('span', { class: 'acct-sub' }, a.source === 'group email' ? 'Through the group’s email' : a.added_by ? 'Set on the Access tab by ' + a.added_by + (a.added_at ? ' on ' + date(a.added_at) : '') : 'Through their role'));
+              h('span', { class: 'acct-sub' }, a.source === 'group email' ? 'Through the body’s email' : a.added_by ? 'Set on the Access tab by ' + a.added_by + (a.added_at ? ' on ' + date(a.added_at) : '') : 'Through their role'));
           })) : null,
           any ? null : h('p', { class: 'muted' }, 'None.'));
       });

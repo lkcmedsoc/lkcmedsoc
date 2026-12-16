@@ -14,7 +14,7 @@
 //   LKCSignIn.close()
 //   LKCSignIn.hasPassword()   false for an account made with Continue with Google (it has no password to change)
 //
-// Continue with Google: for the shared Gmail accounts of student groups, committees, houses and years, and for a personal Gmail a student has added to their record as an alternate email.
+// Continue with Google: for the shared Gmail accounts of bodies (ExCo, committees, student groups, houses and year levels), and for a personal Gmail a student has added to their record as an alternate email.
 // It goes through Supabase's Google sign-in, so the session is the same shared one as an email sign-in. Google's page cannot open inside
 // a frame, so the whole window goes to Google; Google sends it back to the app it came from (inside the website header's frame, that
 // is the app around the frame). Who may sign in is decided by the sign-up list in the database (records.email_allowed).
@@ -168,7 +168,7 @@
   function refusal(e) {
     var d = (e && e.message) || '';
     return /Database error saving new user|sign-in list/i.test(d)
-      ? "That Google account can't sign in here, because its address isn't registered. Group Gmail accounts are registered by their group; for a personal Gmail, sign in with your NTU email first and add it under My record > Other emails you can sign in with."
+      ? "That Google account can't sign in here, because its address isn't registered. Body Gmail accounts are registered by their body; for a personal Gmail, sign in with your NTU email first and add it under My record > Other emails you can sign in with."
       : 'Google sign-in did not finish: ' + (d || 'please try again');
   }
   function google(o, btn) {
@@ -190,7 +190,7 @@
     var q = new URLSearchParams(raw), d = q.get('error_description') || '';
     try { history.replaceState(null, '', location.pathname); } catch (e) { /* old browser */ }
     var msg = /Database error saving new user|sign-in list/i.test(d)
-      ? "That Google account can't sign in here, because its address isn't registered. Group Gmail accounts are registered by their group; for a personal Gmail, sign in with your NTU email first and add it under My record > Other emails you can sign in with."
+      ? "That Google account can't sign in here, because its address isn't registered. Body Gmail accounts are registered by their body; for a personal Gmail, sign in with your NTU email first and add it under My record > Other emails you can sign in with."
       : 'Google sign-in did not finish: ' + d;
     setTimeout(function () { alert(msg); }, 0);
   })();
@@ -365,7 +365,7 @@
         var gholder = el('div', { 'class': 'lkcsi-gis', style: 'display:none;justify-content:center;min-height:40px' });
         var gbox = el('div', { style: 'display:grid;gap:8px' }, gholder);
         var gmore = el('p', { 'class': 'lkcsi-hint', style: 'display:none;margin:0' }, link('Google button not working? Continue another way', function () { google(o, gb); }, 'quiet'));
-        alt = [el('div', { 'class': 'lkcsi-sep', text: 'or' }), gb, gbox, gmore, el('p', { 'class': 'lkcsi-hint', text: 'For Gmail accounts: a group’s Gmail, or a personal Gmail you added to your record.' })];
+        alt = [el('div', { 'class': 'lkcsi-sep', text: 'or' }), gb, gbox, gmore, el('p', { 'class': 'lkcsi-hint', text: 'For Gmail accounts: a body’s Gmail, or a personal Gmail you added to your record.' })];
         setTimeout(function () {
           if (!gholder.isConnected) return;
           gholder.style.display = 'flex';   // visible while drawing, so Google measures it; hidden again below if it fails

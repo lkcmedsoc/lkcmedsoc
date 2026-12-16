@@ -11,8 +11,8 @@ What the website serves today, plus notes on the structure. Keep it in step with
 | `/` | Home | Yes |
 | `/events` | Events list | Yes |
 | `/events/[id]` | One event | Coded only |
-| `/student-groups` | All groups (committees and CCAs) | Yes |
-| `/student-groups/[committee]/[body]` | One group (CCA) | Coded only |
+| `/student-groups` | All student groups | Yes |
+| `/student-groups/[committee]/[body]` | One student group (CCA) | Coded only |
 | `/gazette` | Gazette home | Yes |
 | `/gazette/all` | Archive | Coded only |
 | `/gazette/[slug]` | A story, or a category (the categories are data: Activities, Announcements, Creative, Publications and so on) | Coded only |
@@ -21,7 +21,7 @@ What the website serves today, plus notes on the structure. Keep it in step with
 | `/about/leadership` | Every ExCo member, committee, year rep and house rep | Yes |
 | `/about/house-system` | Overview of the house system and every house | Yes |
 | `/about/house-system/[house]` | One house, with its reps | Yes |
-| `/about/committee/[committee]` | One committee and its groups (there is no `/about/committee` index) | Yes |
+| `/about/committee/[committee]` | One committee and its student groups (there is no `/about/committee` index) | Yes |
 | `/about/honour-roll`, `/about/honour-roll/[ay]` | Honour roll, and one MedSoc term | Coded only |
 | `/resources` | Resources and apps (one "Resources" menu, apps included) | Yes |
 | `/sign-in` | Plain sign-in page (`?next=` says where to go afterwards: this site or another lkcmedsoc.com address). The header's Sign in button opens a lightbox instead; this page is for email links and links from the other apps. Not indexed | Coded only |
@@ -33,7 +33,7 @@ Old Wix and renamed addresses redirect (see `site/next.config.ts`): `/news` and 
 
 ## Structure notes
 
-- Committees live under About: `/about/committee/[committee]`. `/student-groups` lists every group; `/student-groups/[committee]/[body]` is one group's page.
+- Committees live under About: `/about/committee/[committee]`. `/student-groups` lists every student group; `/student-groups/[committee]/[body]` is one student group's page.
 - Redirects (see `site/next.config.ts`): `/about/meet-the-team` to `/about/leadership`, `/about/houses` to `/about/house-system`, `/student-groups/[committee]` to `/about/committee/[committee]`, `/exco/ay26-27` to `/about/honour-roll/ay26-27`. The old Wix committee addresses point straight at `/about/committee/...`.
 - The menu is `shared/menu.json` (copies synced with `node tools/sync-shared.mjs`). The Student Groups drop-down fills from the database and its committee links go to `/about/committee/<slug>`. A menu edited inside the Plasmic header block replaces the shared one for that header only, so keep it in step.
 - Back links: Leadership, House system and Honour roll go "← About"; a committee goes "← Leadership"; a house goes "← House system"; a term goes "← Honour roll".

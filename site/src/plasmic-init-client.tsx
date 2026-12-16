@@ -164,7 +164,7 @@ PLASMIC.registerComponent(EventsListing, {
     defaultView: { type: 'choice', options: ['list', 'month'], defaultValue: 'list', displayName: 'Starts in' },
     defaultCommittee: { type: 'string', displayName: 'Only this committee (optional)' },
     defaultRsvpOnly: { type: 'boolean', defaultValue: false, displayName: 'Start with RSVP-open only' },
-    searchPlaceholder: { type: 'string', defaultValue: 'Search by event, venue or group', displayName: 'Search box hint' },
+    searchPlaceholder: { type: 'string', defaultValue: 'Search by event, venue or body', displayName: 'Search box hint' },
     emptyTitle: { type: 'string', defaultValue: 'Nothing on the calendar yet', displayName: 'No events: heading' },
     emptyText: { type: 'string', defaultValue: 'Committees add their events here once they are approved. Check back soon.', displayName: 'No events: text' },
   },
@@ -222,7 +222,7 @@ PLASMIC.registerComponent(GroupsHub, {
   props: {
     limit: { type: 'number', defaultValue: 0, displayName: 'Show at most (0 = all)', description: 'For a small preview, e.g. 3 or 4 on the home page.' },
     pageSize: { type: 'number', defaultValue: 0, displayName: 'Items per page (0 = no pages)', description: 'Turns on paging. Use nextPage, prevPage and goToPage with $ctx page, pageCount, hasNextPage, hasPrevPage and pages. Takes over from "Show at most".' },
-    defaultRecruitingOnly: { type: 'boolean', defaultValue: false, displayName: 'Start with recruiting groups only', hidden: () => true }, // the site no longer uses a recruiting idea; kept so older designs still load
+    defaultRecruitingOnly: { type: 'boolean', defaultValue: false, displayName: 'Start with recruiting student groups only', hidden: () => true }, // the site no longer uses a recruiting idea; kept so older designs still load
     defaultCommittee: { type: 'string', displayName: 'Start with this committee', description: 'A committee name or slug, e.g. careers. Leave empty for all.' },
     order: { type: 'choice', options: ['a-z', 'random'], defaultValue: 'a-z', displayName: 'Order', description: 'Random gives a different mix on each visit.' },
     children: {
@@ -234,7 +234,7 @@ PLASMIC.registerComponent(GroupsHub, {
   refActions: {
     setSearch: { description: 'Set the search words', argTypes: [{ name: 'query', type: 'string' }] },
     toggleCommittee: { description: 'Turn a committee filter on or off (use the committee slug)', argTypes: [{ name: 'slug', type: 'string' }] },
-    setRecruitingOnly: { description: 'Show only recruiting groups (true) or all (false)', argTypes: [{ name: 'on', type: 'boolean' }] },
+    setRecruitingOnly: { description: 'Show only recruiting student groups (true) or all (false)', argTypes: [{ name: 'on', type: 'boolean' }] },
     toggleRecruitingOnly: { description: 'Flip the recruiting-only filter', argTypes: [] },
     nextPage: { description: 'Go to the next page', argTypes: [] },
     prevPage: { description: 'Go to the previous page', argTypes: [] },
@@ -245,23 +245,23 @@ PLASMIC.registerComponent(GroupsHub, {
 });
 // One student group's own page: the hub loads the group; the pieces below read it. Build the page at /student-groups/[committee]/[body].
 PLASMIC.registerComponent(GroupPageHub, {
-  name: 'GroupPageHub', displayName: 'Group page hub (one group)',
-  description: 'Loads one student group with its colour, pictures, write-up, icon links, leaders, upcoming events, news and the other groups in its committee. Draws nothing: use Studio elements with $ctx.groupPage.',
+  name: 'GroupPageHub', displayName: 'Student group page hub (one student group)',
+  description: 'Loads one student group with its colour, pictures, write-up, icon links, leaders, upcoming events, news and the other student groups in its committee. Draws nothing: use Studio elements with $ctx.groupPage.',
   props: {
     children: { type: 'slot' as const, displayName: 'Contents', defaultValue: { type: 'text' as const, value: "Design the page here with Studio's own elements, using $ctx.groupPage." } },
-    committee: { type: 'string', displayName: 'Committee address', helpText: 'On a page at /student-groups/[committee]/[body], set this to $ctx.params.committee. Leave empty while designing: a real group is shown as a preview.' },
-    body: { type: 'string', displayName: 'Group address', helpText: 'Set this to $ctx.params.body on that page.' },
+    committee: { type: 'string', displayName: 'Committee address', helpText: 'On a page at /student-groups/[committee]/[body], set this to $ctx.params.committee. Leave empty while designing: a real student group is shown as a preview.' },
+    body: { type: 'string', displayName: 'Student group address', helpText: 'Set this to $ctx.params.body on that page.' },
   },
   providesData: true,
   importPath: '@/components/groups/GroupPageHub',
 });
 PLASMIC.registerComponent(GroupAbout, {
-  name: 'GroupAbout', displayName: 'Widget: group page write-up',
-  description: "The group's write-up, with every block the students can add (columns, toggles, callouts, photos, buttons, quotes, video) already styled in the group's colour. Put it inside the Group page hub.",
+  name: 'GroupAbout', displayName: 'Widget: student group page write-up',
+  description: "The student group's write-up, with every block the students can add (columns, toggles, callouts, photos, buttons, quotes, video) already styled in the student group's colour. Put it inside the Student group page hub.",
   props: {}, importPath: '@/components/groups/GroupPageParts', importName: 'GroupAbout',
 });
 PLASMIC.registerComponent(GroupSocialIcon, {
-  name: 'GroupSocialIcon', displayName: 'Widget: group social icon',
+  name: 'GroupSocialIcon', displayName: 'Widget: student group social icon',
   description: 'An icon for a link kind (instagram, telegram, tiktok, youtube, facebook, linkedin, whatsapp, discord, x, email, website, join). Inside a repeat of $ctx.groupPage.links, bind "Which icon" to currentItem.kind. It takes the text colour, so colour it like any text.',
   props: {
     kind: { type: 'string', displayName: 'Which icon', helpText: 'Bind to currentItem.kind inside a repeat of $ctx.groupPage.links.' },
@@ -372,7 +372,7 @@ PLASMIC.registerComponent(PeopleHub, {
   },
   providesData: true,
   refActions: {
-    setSearch: { description: 'Search people by name, title or group', argTypes: [{ name: 'query', type: 'string' }] },
+    setSearch: { description: 'Search people by name, title or body', argTypes: [{ name: 'query', type: 'string' }] },
     clearFilters: { description: 'Clear the search', argTypes: [] },
   },
   importPath: '@/components/hubs/PeopleHub',
@@ -398,7 +398,7 @@ PLASMIC.registerComponent(HonourWriteup, {
 // About pages: one committee, one house, and the house system overview.
 PLASMIC.registerComponent(CommitteePageHub, {
   name: 'CommitteePageHub', displayName: 'Committee page hub (one committee)',
-  description: 'Loads one committee with its colour, write-up, leaders, groups, and the events and news of the committee and its groups. Draws nothing: use Studio elements with $ctx.committeePage.',
+  description: 'Loads one committee with its colour, write-up, leaders, student groups, and the events and news of the committee and its student groups. Draws nothing: use Studio elements with $ctx.committeePage.',
   props: { children: hubSlot('$ctx.committeePage'), committee: { type: 'string', displayName: 'Committee address', helpText: 'On /about/committee/[committee] set this to $ctx.params.committee. Empty shows the first committee.' } },
   providesData: true, importPath: '@/components/hubs/BodyHubs', importName: 'CommitteePageHub',
 });

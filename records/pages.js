@@ -116,7 +116,7 @@
 
   function editor(kit, bodyId, initial) {
     var h = kit.h;
-    var ta = h('textarea', { class: 'md', rows: 16, placeholder: 'Tell people what your group does, who it is for and how to get involved.' });
+    var ta = h('textarea', { class: 'md', rows: 16, placeholder: 'Tell people what your student group does, who it is for and how to get involved.' });
     ta.value = initial || '';
     var preview = h('div', { class: 'md-preview prose', hidden: true });
     var fileIn = h('input', { type: 'file', accept: 'image/*', hidden: true });
@@ -263,7 +263,7 @@
     var h = kit.h, value = (COLORS[initial] || HEX.test(initial || '')) ? initial : '';
     var note = h('p', { class: 'muted' }, '');
     var preview = h('div', { class: 'tonepreview' });
-    var shortName = String(name || 'Your group').replace(/ Committee$/, '');
+    var shortName = String(name || 'Your student group').replace(/ Committee$/, '');
     function chipEl(cls, st, text) { return h('span', { class: 'tp-chip ' + cls, style: st }, text); }
     // The same four tones the website derives in site/src/lib/tones.ts: solid, white-on-solid text, a 12% wash and a 55% photo wash.
     function paintPreview(shown) {
@@ -283,7 +283,7 @@
           h('div', { class: 'tp-card' },
             h('div', { class: 'tp-photo', style: 'background:' + photo }, h('div', { class: 'tp-over', style: 'background:' + over }), h('span', { class: 'tp-badge', style: 'background:' + shown }, shortName.charAt(0))),
             h('div', { class: 'tp-bar', style: 'background:' + shown }, shortName),
-            h('div', { class: 'tp-body' }, h('strong', null, name || 'Your group'), h('span', { class: 'muted' }, 'Your card on the Student Groups page'))),
+            h('div', { class: 'tp-body' }, h('strong', null, name || 'Your student group'), h('span', { class: 'muted' }, 'Your card on the Student Groups page'))),
           h('div', { class: 'tp-side' },
             h('div', { class: 'muted' }, 'Filter chips'),
             h('div', { class: 'row' }, chipEl('', 'background:' + tint + ';color:' + shown + ';border-color:' + shown, shortName), chipEl('', 'background:' + shown + ';color:#fff;border-color:' + shown, shortName + ' ✓')),
@@ -317,7 +317,7 @@
     custom.addEventListener('input', function () { value = custom.value.toLowerCase(); paint(); });
     var row = h('div', { class: 'swatches' }, swatch('', 'Automatic', null), Object.keys(COLORS).map(function (k) { return swatch(k, k.charAt(0).toUpperCase() + k.slice(1), COLORS[k]); }), customBtn);
     paint();
-    return { get: function () { return value; }, el: h('div', { class: 'card' }, h('strong', null, 'Group colour'), h('p', { class: 'muted' }, 'Used for your filter chip, your badge and your card on the website. Pick a suggested colour or choose any colour you like with Any. Auto picks one for you; a group with no colour of its own uses its committee’s.'), row, preview, note) };
+    return { get: function () { return value; }, el: h('div', { class: 'card' }, h('strong', null, 'Student group colour'), h('p', { class: 'muted' }, 'Used for your filter chip, your badge and your card on the website. Pick a suggested colour or choose any colour you like with Any. Auto picks one for you; a group with no colour of its own uses its committee’s.'), row, preview, note) };
   }
 
   async function load(kit, body) {
@@ -364,7 +364,7 @@
       color.el,
       h('div', { class: 'card' }, h('strong', null, 'Short description'), h('p', { class: 'muted' }, 'Appears on your card in the Student Groups list.'), blurb, count),
       links ? links.el : h('div', { class: 'card' }, h('strong', null, 'Links'), kit.field('Join / sign-up link', join), kit.field('Instagram', ig), kit.field('Website', web)),
-      h('div', { class: 'card' }, h('strong', null, 'About your group'), h('p', { class: 'muted' }, 'The full write-up on your group’s page. Add photos, links and highlighted blocks.'), about.el),
+      h('div', { class: 'card' }, h('strong', null, 'About your student group'), h('p', { class: 'muted' }, 'The full write-up on your student group’s page. Add photos, links and highlighted blocks.'), about.el),
       h('div', { class: 'row' }, save));
   }
 

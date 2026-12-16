@@ -24,7 +24,7 @@ Tokens live in the `@theme` block of `site/src/app/globals.css`. Use the tokens 
 | Success / error | `ok` / `bad` | `#1d7a4d` / `#b3261e` |
 
 - **Yellow is retired.** `acid` (`#e9ee2e`) stays in the code only for the legacy notice strip. Do not use it in new work. The notice strip's new colour is an open decision.
-- **Committee and group colours are separate from the brand palette.** Each body stores a colour name in `records.bodies.color`; `site/src/lib/tones.ts` turns it into one of eight vivid, non-purple colours (blue, cyan, teal, green, amber, orange, red, slate), each with white text. Purple, magenta and plum are never given to a body. Never hard-code a body colour in a layout: use the derived `color` (fill), `onColor` (white), `tint` (about 12% see-through, for light resting states) and `overlay` (about 55%, a wash over a photo).
+- **Body colours are separate from the brand palette.** Each body stores a colour name in `records.bodies.color`; `site/src/lib/tones.ts` turns it into one of eight vivid, non-purple colours (blue, cyan, teal, green, amber, orange, red, slate), each with white text. Purple, magenta and plum are never given to a body. Never hard-code a body colour in a layout: use the derived `color` (fill), `onColor` (white), `tint` (about 12% see-through, for light resting states) and `overlay` (about 55%, a wash over a photo).
 - Contrast: AA for text. Do not rely on colour alone to show state.
 
 ## Type

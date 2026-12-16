@@ -92,3 +92,8 @@ Plan corrections:
 - **Shared files:** edit only `shared/*` and run `node tools/sync-shared.mjs` (`--check` passes today). `signin.js` has 7 copies (site/public, records, activities, feedback, gazette, policy, inventory) and `access-hint.js` has 6 (feedback-site and inventory-site were missing from the list above).
 - **Pass 3 needs a compatibility window:** the API must accept both `CONVERT_ITEM_TO_PLACE` and the new names, and both `location` and any new payload name, before the site switches, because Vercel pushes are batched.
 - **Order:** commit the picker before Pass 1 edits the same file. Pass 1's SQL message patch and the site deploy are independent.
+
+## Pass 1 status (2026-12-16)
+Done, uncommitted: shared sign-in and access-hint copy (synced to all apps); Inventory UI strings (container, Kept in, Owner, All rooms, item); Records, Activities copy; Plasmic display names and hints in `site/src/plasmic-init-client.tsx`; README, SITEMAP, DESIGN, PERMISSIONS-PLAN. Written but NOT applied to the database: `sql/wording_container_messages.sql` (23 message patches, all 23 old messages verified present in the live functions).
+Left alone on purpose: the room-file help text (it names the JSON keys `things` and `_places`); code comments; the `groups` prop on Header/layout.tsx; "Email groups" in Records (Google Groups); `ACTIVITIES-SLIM-PLAN.md` (has the user's own uncommitted edits); table paste hint "name, details, quantity, location, container, photo link".
+Still to do: dump the rest of the live `app.*` functions into `sql/` (only the message patch is written); Pass 3.

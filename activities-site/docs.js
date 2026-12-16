@@ -31,7 +31,7 @@
           (!q || (r.title + ' ' + r.body + ' ' + r.committee).toLowerCase().indexOf(q) >= 0);
       });
       count.textContent = vis.length + ' of ' + rows.length + ' activities';
-      holder.replaceChildren(vis.length ? P.table(['Group', 'Activity', 'Status', 'Drive folder', 'Last edited'], vis.map(function (r) {
+      holder.replaceChildren(vis.length ? P.table(['Body', 'Activity', 'Status', 'Drive folder', 'Last edited'], vis.map(function (r) {
         var e = edits[r.id];
         return [
           h('div', null, r.body, r.committee !== r.body ? h('div', { class: 'sub' }, r.committee) : null),
@@ -49,7 +49,7 @@
     }
     var aySel = P.select(ays.map(function (y) { return [y.ay, y.ay + (y.is_open ? '' : ' (closed)')]; }), filt.ay,
       { onchange: function () { filt.ay = aySel.value; P.prefs.set('ay', filt.ay); view(); } });
-    var search = h('input', { class: 'grow', placeholder: 'Search activity or group', value: filt.q, oninput: function () { filt.q = search.value; draw(); } });
+    var search = h('input', { class: 'grow', placeholder: 'Search activity or body', value: filt.q, oninput: function () { filt.q = search.value; draw(); } });
     var c = h('input', { type: 'checkbox', checked: filt.nofolder, onchange: function () { filt.nofolder = c.checked; draw(); } });
 
     // ExCo: point the document templates at the copies in our Drive. It changes template settings only, and does nothing until pressed.
@@ -77,7 +77,7 @@
       h('h2', { style: 'margin:0' }, 'Documents'),
       h('p', { class: 'muted', style: 'margin:0' }, 'Each activity has one Drive folder with its documents. Open the folder, or the activity\'s Paperwork tab for the list.'),
       h('div', { class: 'row' }, aySel, sel(uniq(function (r) { return r.committee; }), 'committee', 'All committees', 'grow'),
-        sel(uniq(function (r) { return r.body; }), 'body', 'All groups', 'grow')),
+        sel(uniq(function (r) { return r.body; }), 'body', 'All bodies', 'grow')),
       h('div', { class: 'row' }, search, h('label', { class: 'chk' }, c, 'No folder yet')),
       relink, count, holder));
   }

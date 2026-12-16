@@ -4,7 +4,7 @@
 // shared/menu.json       the site menu      -> website (site/public) and the app menu bar
 // shared/suite-nav.js    the app menu bar   -> records, activities-site, feedback-site
 // shared/sso.js          one sign-in cookie -> records, activities-site, feedback-site
-// shared/access-hint.js the standard "ask your group leader for access in Records" hint -> every app
+// shared/access-hint.js the standard "ask your body leader for access in Records" hint -> every app
 // shared/signin.js       the sign-in lightbox -> the website (site/public), records, activities-site, feedback-site, gazette-site, policy-site
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 

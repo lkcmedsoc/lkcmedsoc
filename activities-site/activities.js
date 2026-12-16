@@ -171,7 +171,7 @@
     }
     drawDue();
     return h('div', { class: 'stack' },
-      body ? P.field('Group or committee', body) : null,
+      body ? P.field('Body', body) : null,
       ay ? P.field('Academic year (MedSoc term)', ay, opts.ayHint) : null,
       h('div', { class: 'row' }, P.field('Kind', kind)),
       P.field('Event name', title), P.field('Event description', desc),
