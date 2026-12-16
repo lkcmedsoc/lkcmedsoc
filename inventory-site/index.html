@@ -1268,7 +1268,7 @@
       </div>
       <div class="modal-scroll" style="flex:1;">
         <div id="copyList"></div>
-        <div class="cp-note">Set quantities. Pastes as: name, details, quantity, location, container, photo link. Tick a container for a bold row above its contents.</div>
+        <div class="cp-note">Set quantities. Pastes as: name, details, quantity, room and top container, inner container, photo link. Tick a container for a bold row above its contents.</div>
       </div>
       <div class="modal-foot">
         <button class="btn-soft" onclick="closeCopySheet()">Back</button>
@@ -4879,6 +4879,7 @@
       openModal(null, curLoc);
     }
     // ---------- move items (one or many) to a container, or out of storage ----------
+    let mvNav = { room: '', path: [] };   // where the Move list is open: a room, then containers inside it
     let mvQty = 0, mvOutOnly = false, mvRows = [], mvRoom = '', mvMixed = false, mvDest = null, mvReq = null, mvNewRoom = '';
     let pendingMove = null;   // items waiting while the person makes a new container on the map
 
@@ -4890,7 +4891,7 @@
       mvOutOnly = items.some(function (i) { return !i.canEdit; });
       if (mvOutOnly && items.some(function (i) { return !i.canEdit && !(i.locCode && locMap[i.locCode] && locMap[i.locCode].canMoveOut); })) { alert("Some of these items belong to other bodies. Only their body, the room's body and admins can edit them."); return; }
       if (!locations.length) return;
-      mvRows = items.map(function (i) { return i.rowIndex; }); mvRoom = items[0].room; mvMixed = uniq(items.map(function (i) { return i.room; })).length > 1; mvDest = null; mvReq = newRequestId();
+      mvRows = items.map(function (i) { return i.rowIndex; }); mvRoom = items[0].room; mvMixed = uniq(items.map(function (i) { return i.room; })).length > 1; mvDest = null; mvReq = newRequestId(); mvNav = { room: '', path: [] };
       el('moveTitle').textContent = 'Move ' + (items.length === 1 ? '"' + items[0].name + '"' : items.length + ' items');
       el('moveHint').textContent = mvOutOnly ? 'Some of these belong to other bodies. You can take them out of storage here, but only their owners can move them elsewhere.' : 'Choosing a container in another room moves the items to that room too.';
       el('moveSearch').value = '';
@@ -4913,6 +4914,7 @@
         const here = code.indexOf('@room:') === 0 ? (items.length && items.every(function (i) { return i.inRoom && i.room === code.slice(6); })) : allIn(code);
         return '<label class="loc-row" style="gap:12px;' + (indent ? 'padding-left:28px;' : '') + (here ? 'opacity:.5;' : '') + '"><input type="radio" name="mvDest" data-mv="' + esc(code) + '"' + (mvDest === code ? ' checked' : '') + (here ? ' disabled' : '') + ' style="width:20px;height:20px;"><div class="grow"><div class="loc-name">' + (indent ? '↳ ' : '') + esc(label) + '</div>' + (sub || here ? '<div class="loc-sub">' + esc(here ? 'already here' : sub) + '</div>' : '') + '</div></label>';
       };
+      if (!q) { renderMoveTree(row); return; }
       let h = '';
       const mine = (permissions && permissions.managedRooms) || [];   // rooms this person governs: they may put things directly in the room
       if (mvOutOnly && (!q || 'take out of storage'.indexOf(q) > -1)) h += row('', 'Take out of storage', 'Stays in its room until its owners say where it goes', false);
@@ -4928,6 +4930,36 @@
         if (part) h += '<div class="loc-h">' + esc(room) + (room === mvRoom && !mvMixed ? ' (current room)' : '') + '</div>' + part;
       });
       el('moveBody').innerHTML = h || '<div class="act-msg">No containers match.</div>';
+    }
+    // The Move list without a search: rooms first, then the containers in a room, then what is inside each one, a level at a time.
+    function renderMoveTree(row) {
+      const mine = (permissions && permissions.managedRooms) || [];
+      const canIn = function (l) { return l.kind !== 'none' && l.canPlace; };
+      const hasKids = function (l) { return descTree(l.code).some(function (d) { return canIn(d.loc); }); };
+      const rooms = mvOutOnly ? [] : uniq(locations.filter(function (l) { return l.kind !== 'none'; }).map(function (l) { return l.room; })).sort(function (a, b) { return (a === mvRoom ? -1 : b === mvRoom ? 1 : a.localeCompare(b)); });
+      if (!mvNav.room && rooms.length === 1) mvNav.room = rooms[0];
+      const go = function (label, sub, nav) { return '<button type="button" class="pp-row" data-mvgo="' + esc(JSON.stringify(nav)) + '"><span class="grow"><span class="loc-name">' + esc(label) + '</span>' + (sub ? '<span class="loc-sub" style="display:block">' + esc(sub) + '</span>' : '') + '</span>' + ico('chev', 'pp-go') + '</button>'; };
+      const at = mvNav.path.length ? locMap[mvNav.path[mvNav.path.length - 1]] : null;
+      // breadcrumb
+      const steps = [];
+      if (rooms.length > 1 || !mvNav.room) steps.push({ n: 'All rooms', nav: { room: '', path: [] } });
+      if (mvNav.room) steps.push({ n: mvNav.room, nav: { room: mvNav.room, path: [] } });
+      mvNav.path.forEach(function (c, i) { const l = locMap[c]; steps.push({ n: (l && l.name) || c, nav: { room: mvNav.room, path: mvNav.path.slice(0, i + 1) } }); });
+      let h = '<div class="pp-crumb" style="padding:4px 2px 8px;">' + steps.map(function (st, i) { return i === steps.length - 1 ? '<b>' + esc(st.n) + '</b>' : '<button type="button" data-mvgo="' + esc(JSON.stringify(st.nav)) + '">' + esc(st.n) + '</button>'; }).join(' \u203a ') + '</div>';
+      if (!mvNav.room) {
+        if (mvOutOnly) h += row('', 'Take out of storage', 'Stays in its room until its owners say where it goes', false);
+        rooms.forEach(function (r) { h += go(r, r === mvRoom && !mvMixed ? 'Current room' : '', { room: r, path: [] }); });
+        el('moveBody').innerHTML = h || '<div class="act-msg">No containers match.</div>';
+        return;
+      }
+      if (at) { if (canIn(at)) h += row(at.code, 'Move into ' + (at.name || '(no name)'), assigneesText(at), false); }
+      else if (!isStale && !mvOutOnly && mine.indexOf(mvNav.room) > -1) h += row('@room:' + mvNav.room, 'Directly in the room', 'Stands on its own, not inside anything', false);
+      const kids = at ? kidsOf(at.code) : locations.filter(function (l) { return l.room === mvNav.room && !l.inside; }).sort(byName);
+      kids.filter(function (l) { return l.kind !== 'none'; }).forEach(function (l) {
+        if (hasKids(l)) h += go(l.name || '(no name)', assigneesText(l), { room: mvNav.room, path: mvNav.path.concat([l.code]) });
+        else if (canIn(l)) h += row(l.code, l.name || '(no name)', assigneesText(l), false);
+      });
+      el('moveBody').innerHTML = h;
     }
     function saveMove() {
       if (mvDest === null || !mvRows.length) return;
@@ -6939,6 +6971,11 @@
     }
     // wall view: tapping a door does what tapping a block does (show its card and only its items); the tabs switch view
     function setupMapDrag() {   // the clicks that survive now the 2D map is gone
+      el('moveBody').addEventListener('click', function (e) {
+        const g = e.target.closest('[data-mvgo]'); if (!g) return;
+        mvNav = JSON.parse(g.getAttribute('data-mvgo')); renderMove();
+        const f = el('moveBody').querySelector('.pp-row, .loc-row input:not(:disabled)'); if (f) f.focus();
+      });
       el('moveBody').addEventListener('change', function (e) {
         const r = e.target.closest('[data-mv]'); if (!r) return;
         mvDest = r.getAttribute('data-mv'); el('moveSave').disabled = false; renderMove();
