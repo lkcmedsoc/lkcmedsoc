@@ -1,4 +1,4 @@
--- Snapshot of every function in the live `app` schema (90 functions) AFTER Pass 3 stage 1 (names say "container"), 2026-12-16.
+-- Snapshot of every function in the live `app` schema (90 functions) AFTER Pass 3 stages 1 and 2a (names say "container"; the API also accepts the old action names), 2026-12-16.
 -- Reference copy, not a migration. The pre-rename copy is live_app_functions_2026-12-16.sql (needed by pass3_stage1_rollback.sql).
 -- Changed functions were checked against the live database's md5 when this file was made.
 
@@ -68,19 +68,21 @@ begin
   -- every write waits its turn, so two people saving at once can't trip over each other
   perform pg_advisory_xact_lock(7101);
   perform set_config('app.slim', case when p_action in ('ASSIGN_ITEMS', 'ADD_ITEM', 'UPDATE_ITEM', 'DELETE_ITEM', 'MOVE_OUT', 'BULK_EDIT') and pl->>'slim' = 'true' then '1' else '' end, true);
+  p_action := case p_action when 'SAVE_LOCATION' then 'SAVE_CONTAINER' when 'CONVERT_ITEM_TO_PLACE' then 'CONVERT_ITEM_TO_CONTAINER' when 'SAVE_LOCATIONS' then 'SAVE_CONTAINERS'
+    when 'SHARE_LOCATION' then 'SHARE_CONTAINER' when 'REVIEW_LOCATIONS' then 'REVIEW_CONTAINERS' when 'DELETE_LOCATION' then 'DELETE_CONTAINER' when 'DELETE_LOCATIONS' then 'DELETE_CONTAINERS' else p_action end;
   return case p_action
     when 'ADD_ITEM'               then app.add_item(email, pl->'itemData', rid)
     when 'UPDATE_ITEM'            then app.update_item(email, pl->>'rowIndex', pl->'itemData', rid)
     when 'BULK_EDIT'              then app.bulk_edit(email, pl, rid)
     when 'DELETE_ITEM'            then app.delete_item(email, pl->>'rowIndex', pl->'expected', rid)
-    when 'SAVE_LOCATION'          then app.save_container(email, pl->'location', rid)
-    when 'CONVERT_ITEM_TO_PLACE'  then app.convert_item_to_container(email, pl->>'rowIndex', pl->'expected', pl->'location', rid)
-    when 'SAVE_LOCATIONS'         then app.save_containers(email, pl->'locations', rid)
-    when 'SHARE_LOCATION'         then app.share_container(email, pl->>'code', pl->'bodies', rid)
+    when 'SAVE_CONTAINER'         then app.save_container(email, pl->'location', rid)
+    when 'CONVERT_ITEM_TO_CONTAINER' then app.convert_item_to_container(email, pl->>'rowIndex', pl->'expected', pl->'location', rid)
+    when 'SAVE_CONTAINERS'        then app.save_containers(email, coalesce(pl->'containers', pl->'locations'), rid)
+    when 'SHARE_CONTAINER'        then app.share_container(email, pl->>'code', pl->'bodies', rid)
     when 'SAVE_ROOM_LAYOUT'       then app.save_room_layout(email, pl->>'room', pl->'layout', coalesce(nullif(pl->>'expectedVer', ''), '-1')::int, rid)
-    when 'REVIEW_LOCATIONS'       then app.review_containers(email, pl->'decisions', rid)
-    when 'DELETE_LOCATION'        then app.delete_container(email, pl->>'code', rid)
-    when 'DELETE_LOCATIONS'       then app.delete_containers(email, pl->'codes', rid)
+    when 'REVIEW_CONTAINERS'      then app.review_containers(email, pl->'decisions', rid)
+    when 'DELETE_CONTAINER'       then app.delete_container(email, pl->>'code', rid)
+    when 'DELETE_CONTAINERS'      then app.delete_containers(email, pl->'codes', rid)
     when 'MOVE_OUT'               then app.move_out(email, pl->>'rowIndex', pl->'expected', rid)
     when 'ASSIGN_ITEMS'           then app.assign_items(email, pl->>'code', pl->'items', rid)
     when 'SET_BRINGING'           then app.set_bringing(email, pl->'items', (pl->>'value')::boolean, rid)
@@ -427,7 +429,7 @@ begin
     'remarks', app.clean_text(p->>'remarks', 500, true),
     'description', case when not (p ? 'description') and p_has_existing then coalesce(p_ex_desc, '')
                         else app.clean_text(p->>'description', 200, false) end);
-  if p ? 'locCode' then out := out || jsonb_build_object('locCode', left(upper(app.s(p->>'locCode')), 30)); end if;
+  if p ? 'containerCode' or p ? 'locCode' then out := out || jsonb_build_object('locCode', left(upper(app.s(coalesce(p->>'containerCode', p->>'locCode'))), 30)); end if;
   if p ? 'inRoom' then out := out || jsonb_build_object('inRoom', coalesce(p->>'inRoom', '') in ('true', 'Y', 'y', '1')); end if;
   return out;
 end $function$;
