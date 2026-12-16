@@ -5215,10 +5215,8 @@
       if (!l) setTimeout(function () { el('mName').focus(); }, 60);
       else if (preset && preset.move) setTimeout(function () { el('mRoom').focus(); }, 60);
     }
-    // Save for anything that is a place: a new place, an existing place, or an item being turned into one.
+    // Save for anything that is a container or fixture: a new one or an existing one.
     function saveContainerForm() {
-      const rowIndex = el('editRowIndex').value;                 // set when an existing item is being turned into a place
-      const conv = fm.kind === 'item' && !!rowIndex;
       const room = el('mRoom').value;
       const parentItem = parentRow ? itemAt(parentRow) : null;
       const inside = parentItem ? (parentItem.code || '') : curInside();
@@ -5247,21 +5245,18 @@
       if (!nested && !loc.assigned) { alert("Say who it is assigned to, or type Communal."); return; }
       { const ol = fm.kind === 'place' && fm.code ? containerMap[fm.code] : null;
         if (ol && ol.inside && ol.room !== room && !inside) { alert("Pick the container it will sit in in " + room + "."); return; } }
-      if (conv && Number(el('mQty').value) > 1) { alert('This item has a quantity of ' + el('mQty').value + ', so it cannot hold items. Change its quantity to 1 first.'); return; }
       if (!getValidToken()) { askSignIn(saveData); return; }
       if (parentItem && Number(parentItem.qty) > 1) { alert(parentItem.name + ' has a quantity of ' + parentItem.qty + ', so nothing can be put inside it. Change its quantity to 1 first.'); return; }
-      const toMap = loc.isNew && !conv && !!(fm.preset && fm.preset.toMap);
-      const askAdd = loc.isNew && !conv && !!(fm.preset && (fm.preset.container || fm.preset.inside));
+      const toMap = loc.isNew && !!(fm.preset && fm.preset.toMap);
+      const askAdd = loc.isNew && !!(fm.preset && (fm.preset.container || fm.preset.inside));
       startBusy(el('saveBtn'), currentPhotoBase64 ? 'Uploading photo & saving' : 'Saving');
       el('saveBtn').disabled = true; el('deleteBtn').disabled = true;
-      const call = conv
-        ? apiWrite('CONVERT_ITEM_TO_CONTAINER', { rowIndex: parseInt(rowIndex, 10), expected: currentExpected, container: loc })
-        : apiWrite('SAVE_CONTAINER', { container: loc });
-      const withShare = (!conv && formShare && fm.code && shareKey(formShare) !== formShareOrig)
+      const call = apiWrite('SAVE_CONTAINER', { container: loc });
+      const withShare = (formShare && fm.code && shareKey(formShare) !== formShareOrig)
         ? call.then(function () { return apiWrite('SHARE_CONTAINER', { code: fm.code, bodies: Array.from(formShare) }, newRequestId()); }) : call;
       withShare.then(function (p) {
-        actionComplete(p, conv ? 'Turned into a container' : (loc.isNew ? 'Added ' + name : 'Saved ' + name));
-        const made = loc.isNew || conv ? containers.filter(function (x) { return x.room === loc.room && x.inside === loc.inside && x.name.toLowerCase() === loc.name.toLowerCase(); })[0] : null;
+        actionComplete(p, loc.isNew ? 'Added ' + name : 'Saved ' + name);
+        const made = loc.isNew ? containers.filter(function (x) { return x.room === loc.room && x.inside === loc.inside && x.name.toLowerCase() === loc.name.toLowerCase(); })[0] : null;
         if (made && toMap) { m3AddCodes([made.code]); return; }
         if (made && !made.inside && el('containerModal').style.display !== 'flex' && !rmEdit) openContainer(made.code);
         if (askAdd && made && made.inside && !(p && p.duplicate) && confirm('Add items to ' + made.name + ' now?')) { addRunStart(made.code); openModal(null, made.code); }
