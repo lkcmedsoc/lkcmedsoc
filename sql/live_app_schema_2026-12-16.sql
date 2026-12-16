@@ -3,9 +3,9 @@
 -- Reference copy, not a migration: do not run it over a database that has moved on.
 --
 -- Things worth knowing before a rename (Pass 3 in TERMINOLOGY-PLAN.md):
---   * One real table, app.things, holds items and containers; kind = 'item' or 'place' tells them apart.
---   * app.items is a view of app.things WHERE NOT fixture, so it includes every kind = 'place' row that is not a fixture.
---   * app.locations is a view of app.things WHERE kind = 'place', with INSTEAD OF trigger locations_view_write. It has no `holds` filter,
+--   * One real table, app.things, holds items and containers; kind = 'item' or 'container' tells them apart.
+--   * app.items is a view of app.things WHERE NOT fixture, so it includes every kind = 'container' row that is not a fixture.
+--   * app.containers is a view of app.things WHERE kind = 'container', with INSTEAD OF trigger containers_view_write. It has no `holds` filter,
 --     so it includes pillars, TVs and sofas. It also writes the text 'Not storage' into `assigned` when holds is false.
 --   * app.items_old, app.locations_old and app.items_location_backup_20261202 are old copies from before things existed.
 --   * No row level security policies exist in `app`: RLS is on, and the app reaches the data only through the functions.
@@ -35,7 +35,7 @@ create table app.things (
   fixture boolean not null default false,
   in_room boolean not null default false,
   bringing boolean not null default false,
-  constraint things_kind_check CHECK ((kind = ANY (ARRAY['item'::text, 'place'::text]))),
+  constraint things_kind_check CHECK ((kind = ANY (ARRAY['item'::text, 'container'::text]))),
   constraint things_pkey PRIMARY KEY (id)
 );
 
@@ -136,7 +136,7 @@ create or replace view app.items as
     notes AS remarks,
     photo AS photo_url,
     description,
-    inside AS loc_code,
+    inside AS container_code,
     updated_at,
     code,
     in_room,
@@ -144,7 +144,7 @@ create or replace view app.items as
    FROM app.things t
   WHERE NOT fixture;
 
-create or replace view app.locations as
+create or replace view app.containers as
  SELECT code,
     id AS ord,
     name,
@@ -168,7 +168,7 @@ create or replace view app.locations as
     fixture,
     in_room
    FROM app.things t
-  WHERE kind = 'place'::text;
+  WHERE kind = 'container'::text;
 
 create or replace view app.bodies as
  SELECT name,
@@ -181,7 +181,7 @@ create or replace view app.bodies as
 -- ===== triggers
 
 CREATE TRIGGER items_view_write INSTEAD OF INSERT OR DELETE OR UPDATE ON app.items FOR EACH ROW EXECUTE FUNCTION app.items_view_write();
-CREATE TRIGGER locations_view_write INSTEAD OF INSERT OR DELETE OR UPDATE ON app.locations FOR EACH ROW EXECUTE FUNCTION app.locations_view_write();
+CREATE TRIGGER containers_view_write INSTEAD OF INSERT OR DELETE OR UPDATE ON app.containers FOR EACH ROW EXECUTE FUNCTION app.containers_view_write();
 CREATE TRIGGER things_code BEFORE INSERT ON app.things FOR EACH ROW EXECUTE FUNCTION app.things_code();
 CREATE TRIGGER things_hold_one BEFORE INSERT OR UPDATE OF qty, code ON app.things FOR EACH ROW EXECUTE FUNCTION app.things_hold_one();
 CREATE TRIGGER things_inroom BEFORE INSERT OR UPDATE ON app.things FOR EACH ROW EXECUTE FUNCTION app.things_inroom();
