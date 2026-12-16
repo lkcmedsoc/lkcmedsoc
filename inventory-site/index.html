@@ -841,7 +841,7 @@
     .te-up:hover { background: var(--paper); }
     .te-up[disabled] { opacity: .5; cursor: wait; }
     .te-tbl tr.nw td.tc { background: rgba(60, 180, 110, 0.10); }
-    .te-tbl td.f-counted, .te-tbl td.f-nostore, .te-tbl td.f-onmap, .te-tbl td.f-bring { text-align: center; font-size: 17px; }
+    .te-tbl td.f-counted, .te-tbl td.f-onmap, .te-tbl td.f-bring { text-align: center; font-size: 17px; }
     .te-mv { cursor: grab; opacity: 0.45; margin-right: 6px; font-size: 12px; letter-spacing: -2px; touch-action: none; }
     .te-mv:hover { opacity: 1; }
     .te-tbl th.dropL { box-shadow: inset 3px 0 0 var(--link); } .te-tbl th.dropR { box-shadow: inset -3px 0 0 var(--link); }
@@ -2836,7 +2836,7 @@
     }
     // parents a person may put a new container in: anything inside a place they can place containers in
     function canHoldNewContainer(l) {
-      if (!l || l.kind === 'none') return false;
+      if (!l) return false;
       const root = rootOf(l);
       if (!boxCanCreate(root) && !l.canManage) return false;
       return nestDepthC(l) + 1 <= MAX_NEST;
@@ -3439,7 +3439,7 @@
       const dropDup = function () { Object.keys(by).forEach(function (c) { const g = by[c]; const keep = function (it) { return !(it.code && by[it.code]); }; g.items = g.items.filter(keep); g.rows = g.rows.filter(function (r) { const it = itemAt(r); return !it || keep(it); }); }); };
       // containers that are still empty get a card too, under a cabinet that is shown (not while searching or filtering by map)
       if (!el('searchBox').value.trim() && !mapFilterCodes()) {
-        containers.forEach(function (l) { if (!l.inside && l.kind !== 'none' && (!emptyOk || emptyOk(l))) ensure(l.code, l.room); });
+        containers.forEach(function (l) { if (!l.inside && (!emptyOk || emptyOk(l))) ensure(l.code, l.room); });
         Object.keys(by).slice().forEach(function (code) {   // after the line above, so an empty column also shows its shelves
           if (!by[code].real) return;
           descTree(code).forEach(function (d) { ensure(d.loc.code); });
@@ -3550,7 +3550,7 @@
       const open = !grpCollapsed.has(g.code);
       const hasInside = n > 0 || !!(l && descTree(l.code).length);
       const box = (l && l.fixture) ? '<span class="sel-spacer" aria-hidden="true"></span>' : '<span class="sel-box' + (all ? ' on' : '') + '" data-selgrp="' + esc(g.code) + '" role="checkbox" aria-checked="' + (all ? 'true' : 'false') + '" tabindex="0" aria-label="Select everything in ' + esc(name) + '">' + ico('check') + '</span>' ;
-      const ownerName = l ? ((l.inside ? (l.owner || '') : (l.kind !== 'none' ? assigneesText(l) : '')) || (rootOf(l).kind === 'communal' ? 'Communal' : (rootOf(l).holder || ''))) : '';
+      const ownerName = l ? ((l.inside ? (l.owner || '') : assigneesText(l)) || (rootOf(l).kind === 'communal' ? 'Communal' : (rootOf(l).holder || ''))) : '';
       const typeTxt = !l ? 'No container yet' : '';
       const meta = '<span class="grp-meta">' + (typeTxt ? '<span class="grp-type">' + typeTxt + '</span>' : '') + (l && ownerName ? '<span class="grp-ownr"><i class="dot-c"></i>' + esc(ownerName) + '</span>' : '') + (n ? '<span class="grp-n">' + (l && !l.fixture ? 'holds ' + n : n + (n === 1 ? ' item' : ' items')) + '</span>' : (l && descTree(l.code).length && !nested ? '<span class="grp-n">' + descTree(l.code).length + (descTree(l.code).length === 1 ? ' fixture' : ' fixtures') + '</span>' : '')) + '</span>';
       const label = '<button type="button" class="grp-tog" data-gsel="' + esc(g.code) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' + iconTile(l) +
@@ -3568,7 +3568,7 @@
       }
       const ow = (l && !l.fixture && l.counted) ? ownRowOf(l.code) : null;   // a thing that stands in the room on its own (a table, a sofa) is still an item: it gets the same switch
       const bring = ow ? '<span class="grp-bring">' + bringHtml(ow) + '</span>' : '';
-      const ownTxt = !l ? '' : (!l.inside ? (l.kind !== 'none' ? assigneesText(l) : '') : (l.owner || ''));   // a container inside another shows its owner only when it has one of its own
+      const ownTxt = !l ? '' : (!l.inside ? assigneesText(l) : (l.owner || ''));   // a container inside another shows its owner only when it has one of its own
       const cls = ((l && l.inside) ? 'sub' : 'top') + (l && l.fixture ? ' fx' : (l ? ' cn' : ' nh'));
       return table ? '<tr class="grp-row ' + cls + '"><td class="td-sel">' + box + '</td><td colspan="4"><div class="grp-line">' + label + bring + '</div>' + acts + '</td></tr>'
         : '<div class="grp-card ' + cls + (picked ? ' picked' : '') + '"' + (g.real ? ' data-gdrop="' + esc(g.code) + '"' : '') + ((ownTxt || (l && rootOf(l).holder)) ? ' style="--h:' + bodyHue(ownTxt || rootOf(l).holder) + '"' : '') + '>' + box + label + bring + acts + '</div>';
@@ -3701,7 +3701,7 @@
       });
     }
     function dropAllowed(rows, code) {
-      const l = containerMap[code]; if (!l || !l.canPlace || l.kind === 'none') return false;
+      const l = containerMap[code]; if (!l || !l.canPlace) return false;
       return rows.length > 0 && rows.every(function (r) { const it = itemAt(r); return it && it.canEdit; });
     }
     function setupRowDrag() {
@@ -4466,7 +4466,6 @@
       return h;
     }
     function holderText(l) {
-      if (l.kind === 'none') return (l.owner || l.holder) ? (l.owner || l.holder) + ' \u00b7 not storage' : 'Not storage';
       if (l.kind === 'communal') return 'Communal';
       if (l.kind === 'person') return l.holder || 'A student';
       return l.holder || 'Unassigned';
@@ -4565,7 +4564,7 @@
       const noneOk = placeM ? !containerOnly() : !req;
       let h = '<option value=""' + (noneOk ? '' : ' disabled') + '>' + (placeM ? (containerOnly() ? 'Choose what it sits inside' : 'Nothing (stands alone in the room)') : (req ? 'Choose where it is kept' : 'Not in a labelled container')) + '</option>';
       const own0 = el('editRowIndex').value, selfRow = own0 ? itemAt(Number(own0)) : null, selfCode = (fm.kind === 'place' && fm.code) || (selfRow && selfRow.code) || '';   // a thing can't be kept inside itself or anything inside it
-      containers.filter(function (l) { return !l.inside && l.room === room && l.kind !== 'none' && l.code !== selfCode; }).sort(byName).forEach(function (t) {
+      containers.filter(function (l) { return !l.inside && l.room === room && l.code !== selfCode; }).sort(byName).forEach(function (t) {
         [{ loc: t, depth: 0 }].concat(descTree(t.code)).forEach(function (d) {
           if (selfCode && (d.loc.code === selfCode || containerWithin(d.loc.code, selfCode))) return;
           const l = d.loc, can = placeM ? placeCanSit(l) : (l.canPlace || l.code === curCode);
@@ -4706,7 +4705,7 @@
     }
     // The old free-text "extra detail" field only shows when there are no containers, or the item already has text in it (Remarks covers new notes).
     function syncContainerDetail() { el('mContainerGroup').style.display = (!containers.length || el('mContainer').value.trim()) ? '' : 'none'; }
-    function boxCanCreate(t) { return !!(t && !t.inside && t.kind !== 'none' && (t.canManage || (t.kind !== 'communal' && t.canPlace))); }
+    function boxCanCreate(t) { return !!(t && !t.inside && (t.canManage || (t.kind !== 'communal' && t.canPlace))); }
     function updateBoxRow() {
       const t = containerMap[el('mContainerCode').value];
       const boxes = t ? descTree(t.code) : [];
@@ -4736,7 +4735,7 @@
     function renderContainers() {
       const roomSel = el('containersRoom');
       const rooms = uniq(containers.map(function (l) { return l.room; }).concat(officialRooms.map(function (r) { return r.name; }))).filter(function (r) {
-        return containers.some(function (l) { return l.room === r && l.kind !== 'none'; });
+        return containers.some(function (l) { return l.room === r; });
       });
       const keep = roomSel.value || '';
       roomSel.innerHTML = '<option value="">All rooms</option>' + rooms.map(function (r) { return optionHtml(r); }).join('');
@@ -4749,10 +4748,10 @@
       };
       let html = '', any = false;
       rooms.forEach(function (room) {
-        const inRoom = containers.filter(function (l) { return l.room === room && l.kind !== 'none'; });
+        const inRoom = containers.filter(function (l) { return l.room === room; });
         let part = '';
         inRoom.filter(function (l) { return !l.inside; }).sort(byName).forEach(function (t) {
-          const kids = descTree(t.code).filter(function (d) { return d.loc.kind !== 'none'; });
+          const kids = descTree(t.code);
           const kidHits = kids.filter(function (d) { return hit(d.loc); });
           if (!hit(t) && !kidHits.length) return;
           part += containerRow(t, false, 0);
@@ -4907,13 +4906,13 @@
       const mine = (permissions && permissions.managedRooms) || [];   // rooms this person governs: they may put things directly in the room
       if (mvOutOnly && (!q || 'take out of storage'.indexOf(q) > -1)) h += row('', 'Take out of storage', 'Stays in its room until its owners say where it goes', false);
       const match = function (l) { return !q || (l.name || '').toLowerCase().indexOf(q) > -1 || (l.room || '').toLowerCase().indexOf(q) > -1; };
-      const rooms = mvOutOnly ? [] : uniq(containers.filter(function (l) { return l.kind !== 'none'; }).map(function (l) { return l.room; })).sort(function (a, b) { return (a === mvRoom ? -1 : b === mvRoom ? 1 : a.localeCompare(b)); });
+      const rooms = mvOutOnly ? [] : uniq(containers.map(function (l) { return l.room; })).sort(function (a, b) { return (a === mvRoom ? -1 : b === mvRoom ? 1 : a.localeCompare(b)); });
       rooms.forEach(function (room) {
-        const inRoom = containers.filter(function (l) { return l.room === room && l.kind !== 'none'; });
+        const inRoom = containers.filter(function (l) { return l.room === room; });
         let part = (!isStale && !mvOutOnly && mine.indexOf(room) > -1 && (!q || 'directly in the room'.indexOf(q) > -1 || room.toLowerCase().indexOf(q) > -1)) ? row('@room:' + room, 'Directly in the room', 'Stands on its own, not inside anything', false) : '';
         inRoom.filter(function (l) { return !l.inside; }).sort(byName).forEach(function (t) {
           if (match(t) && t.canPlace) part += row(t.code, t.name, assigneesText(t), false);
-          descTree(t.code).forEach(function (d) { const b = d.loc; if (b.kind !== 'none' && b.canPlace && (match(b) || match(t))) part += row(b.code, (d.depth > 1 ? '↳ '.repeat(1) : '') + b.name, 'in ' + (containerMap[b.inside] ? containerMap[b.inside].name : t.name), true); });
+          descTree(t.code).forEach(function (d) { const b = d.loc; if (b.canPlace && (match(b) || match(t))) part += row(b.code, (d.depth > 1 ? '↳ '.repeat(1) : '') + b.name, 'in ' + (containerMap[b.inside] ? containerMap[b.inside].name : t.name), true); });
         });
         if (part) h += '<div class="container-h">' + esc(room) + (room === mvRoom && !mvMixed ? ' (current room)' : '') + '</div>' + part;
       });
@@ -4922,9 +4921,9 @@
     // The Move list without a search: rooms first, then the containers in a room, then what is inside each one, a level at a time.
     function renderMoveTree(row) {
       const mine = (permissions && permissions.managedRooms) || [];
-      const canIn = function (l) { return l.kind !== 'none' && l.canPlace; };
+      const canIn = function (l) { return l.canPlace; };
       const hasKids = function (l) { return descTree(l.code).some(function (d) { return canIn(d.loc); }); };
-      const rooms = mvOutOnly ? [] : uniq(containers.filter(function (l) { return l.kind !== 'none'; }).map(function (l) { return l.room; })).sort(function (a, b) { return (a === mvRoom ? -1 : b === mvRoom ? 1 : a.localeCompare(b)); });
+      const rooms = mvOutOnly ? [] : uniq(containers.map(function (l) { return l.room; })).sort(function (a, b) { return (a === mvRoom ? -1 : b === mvRoom ? 1 : a.localeCompare(b)); });
       if (!mvNav.room && rooms.length === 1) mvNav.room = rooms[0];
       const go = function (label, sub, nav) { return '<button type="button" class="pp-row" data-mvgo="' + esc(JSON.stringify(nav)) + '"><span class="grow"><span class="container-name">' + esc(label) + '</span>' + (sub ? '<span class="container-sub" style="display:block">' + esc(sub) + '</span>' : '') + '</span>' + ico('chev', 'pp-go') + '</button>'; };
       const at = mvNav.path.length ? containerMap[mvNav.path[mvNav.path.length - 1]] : null;
@@ -4943,7 +4942,7 @@
       if (at) { if (canIn(at)) h += row(at.code, 'Move into ' + (at.name || '(no name)'), assigneesText(at), false); }
       else if (!isStale && !mvOutOnly && mine.indexOf(mvNav.room) > -1) h += row('@room:' + mvNav.room, 'Directly in the room', 'Stands on its own, not inside anything', false);
       const kids = at ? kidsOf(at.code) : containers.filter(function (l) { return l.room === mvNav.room && !l.inside; }).sort(byName);
-      kids.filter(function (l) { return l.kind !== 'none'; }).forEach(function (l) {
+      kids.forEach(function (l) {
         if (hasKids(l)) h += go(l.name || '(no name)', assigneesText(l), { room: mvNav.room, path: mvNav.path.concat([l.code]) });
         else if (canIn(l)) h += row(l.code, l.name || '(no name)', assigneesText(l), false);
       });
@@ -5012,7 +5011,7 @@
       return resolveBoxPath(top, el('boxRow').dataset.on !== '0' ? el('mBox').value : '').at.code;
     }
     function placeCanSit(l) {
-      if (!l || l.kind === 'none') return false;
+      if (!l) return false;
       const own = fm.kind === 'place' && fm.code;
       if (own) {
         if (l.code === fm.code) return false;
@@ -5192,7 +5191,7 @@
       el('mName').value = l ? l.name : '';
       el('mRem').value = l ? l.notes : '';
       el('mDesc').value = ''; el('mQty').value = '1'; el('mContainer').value = ''; syncContainerDetail();
-      el('mAssigned').value = l ? (l.inside || l.kind === 'none' ? (l.owner || '') : (l.kind === 'communal' ? 'Communal' : l.holder)) : ((preset && (preset.inside || preset.container)) ? '' : 'Communal');
+      el('mAssigned').value = l ? (l.inside ? (l.owner || '') : (l.kind === 'communal' ? 'Communal' : l.holder)) : ((preset && (preset.inside || preset.container)) ? '' : 'Communal');
       el('mContact').value = l ? l.contact : '';
       el('leAssignList').innerHTML = ['Communal'].concat(fullBodyList.map(function (b) { return b.name; })).map(function (n) { return '<option value="' + esc(n) + '"></option>'; }).join('');
       if (l) { el('dateGroup').style.display = 'block'; el('dateGroup').dataset.has = '1'; el('mDate').value = l.date || '-'; } else { el('dateGroup').style.display = 'none'; el('dateGroup').dataset.has = ''; }
@@ -5224,7 +5223,6 @@
       const parentItem = parentRow ? itemAt(parentRow) : null;
       const inside = parentItem ? (parentItem.code || '') : curInside();
       const nested = !!inside || leContainerMode() || !!parentRow;
-      const holds = true;
       const name = el('mName').value.trim();
       const mp = ['', '', '', ''];   // positions live in the room file now
       let notes = el('mRem').value.trim();
@@ -5234,7 +5232,6 @@
         isNew: fm.kind === 'place' ? fm.isNew : true,
         name: name, room: room, inside: inside,
         assigned: el('mAssigned').value.trim(),
-        holds: holds,
         contact: el('mContact').value.trim(),
         notes: notes.slice(0, 300),
         icon: nested ? '' : fm.icon,
@@ -5247,7 +5244,7 @@
       if (!name) { alert("Give it a name."); return; }
       if (!room) { alert("Choose a room."); return; }
       if (containerOnly() && !inside) { alert("Pick the container it sits in."); return; }
-      if (holds && !nested && !loc.assigned) { alert("Say who it is assigned to, or type Communal."); return; }
+      if (!nested && !loc.assigned) { alert("Say who it is assigned to, or type Communal."); return; }
       { const ol = fm.kind === 'place' && fm.code ? containerMap[fm.code] : null;
         if (ol && ol.inside && ol.room !== room && !inside) { alert("Pick the container it will sit in in " + room + "."); return; } }
       if (conv && Number(el('mQty').value) > 1) { alert('This item has a quantity of ' + el('mQty').value + ', so it cannot hold items. Change its quantity to 1 first.'); return; }
@@ -5266,7 +5263,7 @@
         actionComplete(p, conv ? 'Turned into a container' : (loc.isNew ? 'Added ' + name : 'Saved ' + name));
         const made = loc.isNew || conv ? containers.filter(function (x) { return x.room === loc.room && x.inside === loc.inside && x.name.toLowerCase() === loc.name.toLowerCase(); })[0] : null;
         if (made && toMap) { m3AddCodes([made.code]); return; }
-        if (made && !made.inside && made.kind !== 'none' && el('containerModal').style.display !== 'flex' && !rmEdit) openContainer(made.code);
+        if (made && !made.inside && el('containerModal').style.display !== 'flex' && !rmEdit) openContainer(made.code);
         if (askAdd && made && made.inside && !(p && p.duplicate) && confirm('Add items to ' + made.name + ' now?')) { addRunStart(made.code); openModal(null, made.code); }
       }).catch(function (err) { actionError(err, saveData); });
     }
@@ -5336,9 +5333,9 @@
     function m3AsContainer(i) { return { code: i.code, name: i.name, room: i.room, inside: '', kind: 'body', holder: i.body, owner: i.body, icon: '', qty: i.qty, counted: true, fixture: false, inRoom: true, shared: [], map: null, _item: i }; }
     function m3Standing() { return masterData.filter(function (i) { return i.room === m3.room && i.code && i.inRoom && !i.containerCode && !containerMap[i.code]; }).map(m3AsContainer); }
     // everything in the room file: every top-level thing (they all belong on the map), plus anything inside one that already has a position
-    function m3Members() { const t = m3OnMap(); return containers.filter(function (l) { return l.room === m3.room && l.kind !== 'none' && (!l.inside || t[l.code]); }).concat(m3Standing()).sort(byName); }
+    function m3Members() { const t = m3OnMap(); return containers.filter(function (l) { return l.room === m3.room && (!l.inside || t[l.code]); }).concat(m3Standing()).sort(byName); }
     // top-level things with no place on the map yet (a thing counts as placed when something inside it is)
-    function m3Unplaced() { const t = m3OnMap(); return containers.filter(function (l) { return l.room === m3.room && !l.inside && l.kind !== 'none' && !t[l.code] && !descTree(l.code).some(function (d) { return t[d.loc.code]; }); }).concat(m3Standing().filter(function (l) { return !t[l.code]; })).sort(byName); }
+    function m3Unplaced() { const t = m3OnMap(); return containers.filter(function (l) { return l.room === m3.room && !l.inside && !t[l.code] && !descTree(l.code).some(function (d) { return t[d.loc.code]; }); }).concat(m3Standing().filter(function (l) { return !t[l.code]; })).sort(byName); }
     function m3Icon(l) { return l._item ? thumbHtml(l._item) : iconTile(l); }
     function m3Name(code) { const l = containerMap[code]; if (l) return l.name; const i = masterData.filter(function (x) { return x.code === code; })[0]; return i ? i.name : 'It'; }
     function open3dModal() {
@@ -5569,7 +5566,7 @@
     const TE_COLS = [
       ['name', 'Name', 14], ['bring', 'Bringing?', 6], ['type', 'Type', 6], ['description', 'Description / brand', 11], ['qty', 'Qty', 5], ['body', 'Owner / assigned to', 11],
       ['room', 'Room', 8], ['place', 'Sits in', 16], ['remarks', 'Remarks / notes', 10], ['photo', 'Photo link', 12], ['location', 'Old extra detail', 8],
-      ['contact', 'Their email', 9], ['counted', 'Is an inventory item', 8], ['nostore', 'Holds items', 6], ['onmap', 'Shown on map', 6],
+      ['contact', 'Their email', 9], ['counted', 'Is an inventory item', 8], ['onmap', 'Shown on map', 6],
     ];
     try {   // column order is remembered on this device
       const saved = JSON.parse(localStorage.getItem('teColOrder') || 'null');
@@ -5581,7 +5578,7 @@
     const TE_CI = {};
     function teIndexCols() { Object.keys(TE_CI).forEach(function (k) { delete TE_CI[k]; }); TE_COLS.forEach(function (c, i) { TE_CI[c[0]] = i; }); }
     teIndexCols();
-    const TE_TICK = { counted: 1, nostore: 1, onmap: 1, bring: 1 };   // the tick-box columns
+    const TE_TICK = { counted: 1, onmap: 1, bring: 1 };   // the tick-box columns
     // "Bringing?" is the same temporary bringing / not bringing switch as in the list: it saves straight away and is not part of Save changes
     let teWidths = null;   // column widths in pixels, kept while the page is open
     const TE_ITEM_COLS = ['name', 'description', 'qty', 'body', 'room', 'place', 'remarks', 'location'];
@@ -5625,7 +5622,6 @@
       const list = teAllContainerCodes().filter(function (c) {
         const l = teContainer(c); if (!l || l.room !== room) return false;
         if (self && teIsInside(c, self)) return false;               // not inside itself or what it holds
-        if (l.kind === 'none') return false;                          // not storage
         return l.canPlace || c === own || (row.orig && c === row.orig.place);
       }).map(function (c) { return { code: c, label: teLabel(c) }; })
         .sort(function (a, b) { return a.label.localeCompare(b.label, undefined, { numeric: true }); });
@@ -5635,7 +5631,7 @@
     }
     function teIsPerson(v) {
       const t = String(v || '').trim().toLowerCase();
-      if (!t || t === 'communal' || t === 'not storage') return false;
+      if (!t || t === 'communal') return false;
       return !fullBodyList.some(function (b) { return b.name.toLowerCase() === t; });
     }
     function teEditable(r, c) {
@@ -5643,16 +5639,14 @@
       if (!row || row.del || row.ro) return false;
       const f = TE_COLS[c][0];
       if (row.kind === 'item') {
-        if (f === 'qty' && !row.isNew && row.cur.nostore === '') return false;   // a place counts as one thing
+        if (f === 'qty' && !row.isNew && row.kind === 'place') return false;   // a place counts as one thing
         if (TE_ITEM_COLS.indexOf(f) > -1) return true;
         if (row.isNew) return false;
-        if (f === 'nostore') return row.kind === 'item';                          // any place can hold things; only an item can be turned into one. Ticking "Holds items" turns the item into a place
-        if (f === 'onmap') return row.cur.nostore === '' && !row.cur.place;
+        if (f === 'onmap') return row.kind === 'place' && !row.cur.place;
         return false;
       }
       const top = !row.cur.place;
       if (f === 'name' || f === 'remarks' || f === 'place' || f === 'counted') return true;
-      if (f === 'nostore') return false;                      // any place can hold things
       if (f === 'room' || f === 'icon' || f === 'onmap') return top;
       if (f === 'body') return true;
       if (f === 'contact') return teIsPerson(row.cur.body);
@@ -5663,11 +5657,10 @@
       if (f === 'bring') return (row.bringKey == null || row.isNew) ? '' : v === '1' ? '\u2611' : '\u2610';
       if (f === 'photo') return row.photo || '';
       if (f === 'type') return row.kind === 'place' && row.fx ? 'Fixture' : 'Item';
-      if (row.kind === 'item' && TE_TICK[f]) return f === 'counted' ? '\u2611' : f === 'nostore' ? (v === '' ? '\u2611' : '\u2610') : ((v === '1' && row.cur.nostore === '' && !row.cur.place) ? '\u2611' : '\u2610');
+      if (row.kind === 'item' && TE_TICK[f]) return f === 'counted' ? '\u2611' : '\u2610';
       if (f === 'place') return v === '@room' ? 'Directly in the room' : v ? teLabel(v) : (row.kind === 'place' ? 'Directly in the room' : 'No container yet');
       if (f === 'counted') return row.kind === 'place' ? (v === '1' ? '\u2611' : '\u2610') : '';
       if (f === 'onmap') return (row.kind === 'place' && !row.cur.place) ? (v === '1' ? '\u2611' : '\u2610') : '';
-      if (f === 'nostore') return (row.kind === 'place' && !row.cur.place) ? (v === '1' ? '\u2610' : '\u2611') : '';   // shown the other way round: Holds items ticked = storage
       if (f === 'body' && row.kind === 'place' && row.cur.place) return teHolderOf(row.cur.place);
       if (row.kind === 'place' && (f === 'description' || f === 'location')) return '';
       if (row.kind === 'item' && (f === 'contact' || f === 'icon')) return '';
@@ -5682,13 +5675,13 @@
     // ----- opening -----
     function teRowFromItem(i) {
       const code = String(i.containerCode || '').toUpperCase();
-      const o = { name: i.name, description: i.description || '', qty: String(i.qty), body: i.body, room: i.room, place: containerMap[code] ? code : (i.inRoom ? '@room' : ''), remarks: i.remarks || '', location: i.location || '', counted: '', nostore: '1', onmap: '', contact: '', icon: '', bring: i.bringing ? '1' : '' };
+      const o = { name: i.name, description: i.description || '', qty: String(i.qty), body: i.body, room: i.room, place: containerMap[code] ? code : (i.inRoom ? '@room' : ''), remarks: i.remarks || '', location: i.location || '', counted: '', onmap: '', contact: '', icon: '', bring: i.bringing ? '1' : '' };
       return { id: ++teSeq, kind: 'item', isNew: false, key: i.rowIndex, bringKey: i.rowIndex, code: '', origCode: o.place, ro: !i.canEdit || isStale, photo: exPhoto(i), inRoom: !!i.inRoom, depth: 0, orig: o, cur: Object.assign({}, o), del: false };
     }
     function teRowFromContainer(l) {
       const top = !l.inside, own = (!l.fixture && l.counted) ? ownRowOf(l.code) : null;   // a counted thing standing on its own has the same switch as an item
-      const o = { name: l.name, description: '', qty: String(l.counted ? l.qty : ''), body: top ? (l.kind === 'none' ? (l.owner || '') : holderText(l)) : (l.owner || ''), room: l.room, place: l.inside || '', remarks: l.notes || '', location: '',
-        counted: l.counted ? '1' : '', nostore: (top && l.kind === 'none') ? '1' : '', onmap: (top && l.map) ? '1' : '', contact: l.contact || '', icon: top ? (l.icon || '') : '', bring: (own && own.bringing) ? '1' : '' };
+      const o = { name: l.name, description: '', qty: String(l.counted ? l.qty : ''), body: top ? holderText(l) : (l.owner || ''), room: l.room, place: l.inside || '', remarks: l.notes || '', location: '',
+        counted: l.counted ? '1' : '', onmap: (top && l.map) ? '1' : '', contact: l.contact || '', icon: top ? (l.icon || '') : '', bring: (own && own.bringing) ? '1' : '' };
       if (l.kind === 'person' && (top || l.owner)) o.body = top ? (l.holder || '') : l.owner;
       return { id: ++teSeq, kind: 'place', isNew: false, key: l.code, bringKey: own ? own.rowIndex : null, code: l.code, origCode: '', ro: !l.canManage || isStale, fx: !!l.fixture, photo: (function () { const it = masterData.find(function (x) { return x.code === l.code; }); return it ? exPhoto(it) : ''; })(), depth: 0, orig: o, cur: Object.assign({}, o), del: false };
     }
@@ -5777,7 +5770,7 @@
     // fixtures and where things stand are set in Edit map, not here
     // ----- drawing -----
     // Columns kept in the data but not shown: where it sits shows as the indented tree, the old free-text detail is retired, and emails come from Records.
-    const TE_HIDE = { type: 1, location: 1, contact: 1, counted: 1, nostore: 1, onmap: 1 };   // kept in the data, not shown: 'inventory item' and 'holds items' are now settled by what a thing is, and map positions are set in Edit map
+    const TE_HIDE = { type: 1, location: 1, contact: 1, counted: 1, onmap: 1 };   // kept in the data, not shown: 'inventory item' is now settled by what a thing is, and map positions are set in Edit map
     const TE_VIS_LAST = TE_COLS.reduce(function (n, c, i) { return TE_HIDE[c[0]] ? n : i; }, 0);
     function teRowHtml(row, ri) {
       return '<tr data-r="' + ri + '" class="' + (row.kind === 'place' ? 'pl ' : '') + (row.fx ? 'fx ' : '') + (row.isNew ? 'nw ' : '') + (row.ro ? 'rowro' : '') + '"><td class="rh" data-rh="' + ri + '">' + (ri + 1) + '</td>' +
@@ -5970,7 +5963,7 @@
         if (!m) { const part = opts.filter(function (x) { return x.label.toLowerCase().split(' \u203a ').pop() === t; }); if (part.length === 1) m = part[0]; }
         return m ? m.code : null;
       }
-      if (TE_TICK[f]) { const t = v.trim().toLowerCase(); let on = null; if (['1', 'true', 'yes', 'y', 'x', '\u2611', '\u2713', '\u2714'].indexOf(t) > -1) on = true; else if (['', '0', 'false', 'no', 'n', '\u2610'].indexOf(t) > -1) on = false; if (on === null) return null; return f === 'nostore' ? (on ? '' : '1') : (on ? '1' : ''); }
+      if (TE_TICK[f]) { const t = v.trim().toLowerCase(); let on = null; if (['1', 'true', 'yes', 'y', 'x', '\u2611', '\u2713', '\u2714'].indexOf(t) > -1) on = true; else if (['', '0', 'false', 'no', 'n', '\u2610'].indexOf(t) > -1) on = false; if (on === null) return null; return on ? '1' : ''; }
       if (f === 'contact') { v = v.trim(); return (v === '' || /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(v)) ? v : null; }
       if (f === 'icon') { v = v.trim().toLowerCase(); return (v === '' || TE_ICONS.indexOf(v) > -1) ? v : null; }
       return v;   // remarks, old extra detail
@@ -5980,8 +5973,8 @@
       const f = TE_COLS[c][0];
       if (f === 'bring') return (row.bringKey == null || row.isNew) ? '' : row.cur.bring === '1' ? 'Yes' : '';   // Yes or blank, like the export
       if (TE_TICK[f]) {
-        if (row.kind === 'item') return (f === 'counted' || (f === 'nostore' && row.cur.nostore === '') || (f === 'onmap' && row.cur.onmap === '1' && row.cur.nostore === '' && !row.cur.place)) ? 'TRUE' : 'FALSE';
-        return (f === 'counted' || !row.cur.place) ? ((f === 'nostore' ? row.cur[f] !== '1' : row.cur[f] === '1') ? 'TRUE' : 'FALSE') : '';
+        if (row.kind === 'item') return f === 'counted' ? 'TRUE' : 'FALSE';
+        return (f === 'counted' || !row.cur.place) ? (row.cur[f] === '1' ? 'TRUE' : 'FALSE') : '';
       }
       return teShow(row, c);
     }
@@ -6012,13 +6005,6 @@
       }
       const e = { cells: [], rows: [], adds: (extra && extra.adds) || [] };
       cells = cells.filter(function (x) { return teEditable(x.r, x.c); });
-      let blockedHold = 0;   // a place with things inside can't become "not storage"
-      cells = cells.filter(function (x) {
-        const row = teRows[x.r], f = TE_COLS[x.c][0];
-        if (row.kind === 'place' && ((f === 'nostore' && x.to === '1') || (f === 'body' && x.to === 'Not storage')) && row.cur.nostore !== '1' && teHasContents(row.code)) { blockedHold++; return false; }
-        return true;
-      });
-      if (blockedHold) toast('That container still has items in it. Move them out first, then untick Holds items.');
       const has = function (r, c) { return cells.some(function (y) { return y.r === r && y.c === c; }); };
       cells.slice().forEach(function (x) {
         const row = teRows[x.r], f = TE_COLS[x.c][0];
@@ -6032,11 +6018,9 @@
           const l = teContainer(x.to); if (l && l.room !== row.cur.room) cells.push({ r: x.r, c: TE_CI.room, to: l.room });
         }
               });
-      cells.slice().forEach(function (x) {   // keep "Not storage", the owner and "Counts as an item" in step
+      cells.slice().forEach(function (x) {   // keep the owner and "Counts as an item" in step
         const row = teRows[x.r], f = TE_COLS[x.c][0];
         if (row.kind === 'item') {
-          if (f === 'nostore' && x.to === '' && row.cur.qty !== '1' && !has(x.r, TE_CI.qty)) cells.push({ r: x.r, c: TE_CI.qty, to: '1' });
-          if (f === 'nostore' && x.to === '1' && !has(x.r, TE_CI.onmap)) cells.push({ r: x.r, c: TE_CI.onmap, to: '' });
           if (f === 'place' && x.to && !has(x.r, TE_CI.onmap)) cells.push({ r: x.r, c: TE_CI.onmap, to: '' });
           return;
         }
@@ -6082,7 +6066,7 @@
           if (!teEditable(r, c)) continue;
           const f = TE_COLS[c][0];
           if (f === 'name' || f === 'room' || (f === 'body' && teRows[r].kind === 'item')) { blocked = true; continue; }
-          cells.push({ r: r, c: c, to: f === 'qty' ? '0' : f === 'body' ? 'Communal' : f === 'nostore' ? '1' : '' });
+          cells.push({ r: r, c: c, to: f === 'qty' ? '0' : f === 'body' ? 'Communal' : '' });
         }
       }
       teSet(cells);
@@ -6216,10 +6200,10 @@
         const probe = { cur: { room: ctx.room, body: '' }, orig: null };
         const owners = teOwnersFor(probe);
         const body = ctx.body && owners.indexOf(ctx.body) > -1 ? ctx.body : (owners[0] || '');
-        const cur = { name: '', description: '', qty: '1', body: body, room: ctx.room, place: ctx.place || (can3dEdit(ctx.room) ? '@room' : ''), remarks: '', location: '', counted: '', nostore: '1', onmap: '', contact: '', icon: '' };
+        const cur = { name: '', description: '', qty: '1', body: body, room: ctx.room, place: ctx.place || (can3dEdit(ctx.room) ? '@room' : ''), remarks: '', location: '', counted: '', onmap: '', contact: '', icon: '' };
         row = { id: ++teSeq, kind: 'item', isNew: true, key: null, code: '', origCode: '', ro: false, depth: ctx.place ? (teRows.filter(function (r) { return r.code === ctx.place; })[0] || { depth: -1 }).depth + 1 : 0, orig: null, cur: cur, del: false };
       } else {
-        const cur = { name: '', description: '', qty: '', body: ctx.place ? '' : 'Communal', room: ctx.room, place: ctx.place, remarks: '', location: '', counted: '1', nostore: '', onmap: '', contact: '', icon: '' };
+        const cur = { name: '', description: '', qty: '', body: ctx.place ? '' : 'Communal', room: ctx.room, place: ctx.place, remarks: '', location: '', counted: '1', onmap: '', contact: '', icon: '' };
         row = { id: ++teSeq, kind: 'place', isNew: true, key: null, code: teNewCode(), origCode: '', ro: false, depth: ctx.place ? (teRows.filter(function (r) { return r.code === ctx.place; })[0] || { depth: -1 }).depth + 1 : 0, orig: null, cur: cur, del: false };
       }
       teSet([], [], { adds: [row] });
@@ -6233,7 +6217,7 @@
       for (let r = g.r1; r <= g.r2; r++) {
         const row = teRows[r];
         if (row.kind !== 'item' || row.del) { skipped++; continue; }
-        adds.push({ id: ++teSeq, kind: 'item', isNew: true, key: null, code: '', origCode: '', ro: false, depth: row.depth, orig: null, cur: Object.assign({}, row.cur, { name: row.cur.name + ' (copy)', nostore: '1', onmap: '' }), del: false });
+        adds.push({ id: ++teSeq, kind: 'item', isNew: true, key: null, code: '', origCode: '', ro: false, depth: row.depth, orig: null, cur: Object.assign({}, row.cur, { name: row.cur.name + ' (copy)', onmap: '' }), del: false });
       }
       if (skipped) toast('Only items can be duplicated here.');
       if (adds.length) { teSet([], [], { adds: adds }); teFocusCell(teRows.length - adds.length, TE_CI.name, false); }
@@ -6369,7 +6353,7 @@
     function teContainerPayload(row) {
       const top = !row.cur.place, m = (top && row.cur.onmap === '1') ? (row.map || (containerMap[row.code] && containerMap[row.code].map) || null) : null;
       const loc = { code: row.code, isNew: row.isNew, name: row.cur.name.trim(), room: row.cur.room, inside: row.cur.place,
-        assigned: row.cur.body, holds: top ? row.cur.nostore !== '1' : true, contact: row.cur.contact, notes: row.cur.remarks,
+        assigned: row.cur.body, contact: row.cur.contact, notes: row.cur.remarks,
         mapL: m ? m[0] : '', mapT: m ? m[1] : '', mapW: m ? m[2] : '', mapH: m ? m[3] : '', counted: row.cur.counted === '1' };
       if (loc.counted) loc.qty = 1;
       if (row.fx) loc.fixture = true;
@@ -6403,8 +6387,6 @@
       el('teErr').style.display = 'none';
       el('teSave').disabled = true; el('teSave').textContent = 'Saving…';
       // places first (a container before what sits in it), then items, then deletions
-      const convRows = ch.filter(function (r) { return r.kind === 'item' && r.cur.nostore === ''; });
-      if (convRows.length && !confirm('Turn ' + convRows.length + (convRows.length === 1 ? ' item' : ' items') + ' into ' + (convRows.length === 1 ? 'a container' : 'containers') + '? A container counts as one item, so quantities become 1. Description and remarks move into the container notes.')) { el('teSave').disabled = false; el('teSave').textContent = 'Save changes'; return; }
       const containerRows = nw.concat(ch).filter(function (r) { return r.kind === 'place'; });
       const depthOf = function (r) { let d = 0, c = r.cur.place, g = 0; while (c && g++ < 12) { d++; const l = teContainer(c); c = l ? l.inside : ''; } return d; };
       containerRows.sort(function (a, b) { return (b.isNew - a.isNew) || (depthOf(a) - depthOf(b)); });
@@ -6415,7 +6397,7 @@
         const had = !!(containerMap[c] && containerMap[c].map), r = l.row;
         if (had && (!r || (r.cur.onmap === '1' && !r.del))) onMapN[l.room] = (onMapN[l.room] || 0) + 1;
       });
-      containerRows.concat(convRows).forEach(function (r) {
+      containerRows.forEach(function (r) {
         if (r.cur.place || r.cur.onmap !== '1') return;
         const had = !r.isNew && containerMap[r.code] && containerMap[r.code].map; if (had) return;
         const n = onMapN[r.cur.room] || 0; onMapN[r.cur.room] = n + 1;
@@ -6423,14 +6405,7 @@
       });
       const payload = {
         containers: containerRows.map(teContainerPayload),
-        converts: convRows.map(function (r) {
-          const m = r.map || null;
-          return { rowIndex: r.key, expected: { body: r.orig.body, name: r.orig.name, room: r.orig.room },
-            container: { code: teNewCode(), name: r.cur.name.trim(), room: r.cur.room, inside: r.cur.place === '@room' ? '' : r.cur.place, assigned: r.cur.body, holds: true,
-              notes: [r.cur.remarks, r.cur.description].filter(Boolean).join(' \u00b7 ').slice(0, 300),
-              mapL: m ? m[0] : '', mapT: m ? m[1] : '', mapW: m ? m[2] : '', mapH: m ? m[3] : '' } };
-        }),
-        rows: ch.filter(function (r) { return r.kind === 'item' && r.cur.nostore !== ''; }).map(function (r) {
+        rows: ch.filter(function (r) { return r.kind === 'item'; }).map(function (r) {
           return { rowIndex: r.key, expected: { body: r.orig.body, name: r.orig.name, room: r.orig.room }, itemData: teItemPayload(r, r.cur.place !== r.orig.place || r.cur.room !== r.orig.room) };
         }),
         adds: nw.filter(function (r) { return r.kind === 'item'; }).map(function (r) { return teItemPayload(r, true); }),
@@ -6657,7 +6632,6 @@
 
     // Colour = who it belongs to. A body is drawn in its own colour from Records (the same one as on its cards); one with no colour
     // there gets a steady colour made from its name. Communal is blank, an individual is blank with stripes, no owner is pale grey.
-    // A thing that is not storage (a TV, a sofa) is drawn in its owner's colour too.
     const GROUP_LABEL = { M: 'Communal', I: 'Individuals', N: 'No owner' };
     const bodyKeys = {};   // body name -> 'b1', 'b2', ... (the class that carries its colour)
     function hslHex(h, s, l) {
@@ -6688,9 +6662,9 @@
     function mapGroup(l) {
       if (l.kind === 'communal') return 'M';
       if (l.kind === 'person') return 'I';
-      const who = l.kind === 'none' ? (l.holder || l.owner) : l.holder;
+      const who = l.holder;
       if (!who) return 'N';
-      return fullBodyList.some(function (b) { return b.name === who; }) || bodyColours[who] ? bodyKey(who) : (l.kind === 'none' ? 'I' : bodyKey(who));
+      return fullBodyList.some(function (b) { return b.name === who; }) || bodyColours[who] ? bodyKey(who) : bodyKey(who);
     }
     function groupLabel(g) { if (GROUP_LABEL[g]) return GROUP_LABEL[g]; return Object.keys(bodyKeys).filter(function (n) { return bodyKeys[n] === g; })[0] || ''; }
     function groupCol(g) { const n = groupLabel(g); return g === 'M' ? '#ffffff' : g === 'I' ? '#dccfe6' : g === 'N' ? '#ebe8ee' : bodyHex(n); }
@@ -7145,7 +7119,7 @@
     function siteUrl() { return /^https?:/.test(location.origin) ? location.origin : 'https://inventory.lkcmedsoc.com'; }
     function labelLink(code) { return siteUrl() + '/?c=' + encodeURIComponent(code); }
     let lbPick = new Set();
-    function printable(l) { return !isStale && l.kind !== 'none' && !!currentEmail && currentEmail !== 'anonymous' && (l.canManage || l.canShare); }
+    function printable(l) { return !isStale && !!currentEmail && currentEmail !== 'anonymous' && (l.canManage || l.canShare); }
     function openLabels() {
       const list = containers.filter(printable);
       if (!list.length) { toast("You don't manage any containers that can be labelled."); return; }
