@@ -1,0 +1,7 @@
+-- Pass 3, stage 2b (applied to the live DB 2026-12-16, after the new Inventory client was live): the API answers with the new names only and drops the old ones.
+--   get_data:          `locations` -> `containers`, permissions.requireLocation -> requireContainer
+--   items_for_client:  item key `locCode` -> `containerCode`
+--   api:               the old action names (SAVE_LOCATION, CONVERT_ITEM_TO_PLACE, ...) and the `locations` payload key are no longer accepted
+--   clean_item:        only `containerCode` is read (the cleaned object still uses `locCode` inside, which the activity log stores)
+-- The statements that ran are recorded as the function bodies in live_app_functions_after_pass3_stage1.sql (updated to match, md5-checked).
+-- Roll back: the previous bodies are in git history (commit 1058cc5 of live_app_functions_after_pass3_stage1.sql).

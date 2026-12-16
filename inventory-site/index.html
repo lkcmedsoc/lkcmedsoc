@@ -2660,7 +2660,6 @@
     function applyWrite(p) {
       if (!p || !p.slim) { setData(p); return; }
       (p.items || []).forEach(function (n) {
-        normItem(n);
         const cur = masterData.find(function (x) { return x.rowIndex === n.rowIndex; });
         if (cur) Object.assign(cur, n); else masterData.push(n);
       });
@@ -2669,16 +2668,14 @@
         if (k > -1) masterData.splice(k, 1);
       });
     }
-    // The server now sends containerCode / containers / requireContainer; the old names are read too until every open tab has reloaded.
-    function normItem(it) { if (it && it.containerCode === undefined && it.locCode !== undefined) it.containerCode = it.locCode; return it; }
     function setData(p) {
-      masterData = (p.items || []).map(normItem);
+      masterData = p.items || [];
       permittedBodies = p.permittedBodies || [];
       fullBodyList = p.allBodies || [];
       officialRooms = p.officialRooms || [];
       governedRooms = p.governedRooms || [];
       permissions = p.permissions || null;
-      containers = p.containers || p.locations || [];
+      containers = p.containers || [];
       containerMap = {};
       containers.forEach(function (l) { containerMap[l.code] = l; });
       currentEmail = String(p.email || "").trim().toLowerCase();
@@ -4491,7 +4488,7 @@
       grp.style.display = containers.length ? 'block' : 'none';
       el('mLocLabel').textContent = containers.length ? 'Old extra detail (use a container or Remarks instead)' : 'Extra detail';
       if (!containers.length) { sel.innerHTML = ''; el('locHint').textContent = ''; refreshPlaceBtn(); return; }
-      const req = !!(permissions && (permissions.requireContainer !== undefined ? permissions.requireContainer : permissions.requireLocation));
+      const req = !!(permissions && permissions.requireContainer);
       const inRoom = containers.filter(function (l) { return l.room === room; });
       const placeM = isPlaceMode();
       const canHere = function (l) { return l.canPlace || (placeM && (l.canManage || canHoldNewContainer(l))); };
@@ -4564,7 +4561,7 @@
       const room = el('mRoom').value, placeM = isPlaceMode();
       const curTop = containerMap[el('mLocCode').value];
       const curCode = curTop ? resolveBoxPath(curTop, el('boxRow').dataset.on !== '0' ? el('mBox').value : '').at.code : '';
-      const req = !!(permissions && (permissions.requireContainer !== undefined ? permissions.requireContainer : permissions.requireLocation));
+      const req = !!(permissions && permissions.requireContainer);
       const noneOk = placeM ? !containerOnly() : !req;
       let h = '<option value=""' + (noneOk ? '' : ' disabled') + '>' + (placeM ? (containerOnly() ? 'Choose what it sits inside' : 'Nothing (stands alone in the room)') : (req ? 'Choose where it is kept' : 'Not in a labelled container')) + '</option>';
       const own0 = el('editRowIndex').value, selfRow = own0 ? itemAt(Number(own0)) : null, selfCode = (fm.kind === 'place' && fm.code) || (selfRow && selfRow.code) || '';   // a thing can't be kept inside itself or anything inside it
@@ -7504,7 +7501,7 @@
       if (!itemData.name || !itemData.room) { alert("Item name and room are required."); return; }
       if (!itemData.body) { alert("Choose an owner."); return; }
       if (qtyRaw === "" || !Number.isInteger(qty) || qty < 0) { alert("Quantity must be a whole number, 0 or more."); return; }
-      if (containers.length && permissions && (permissions.requireContainer !== undefined ? permissions.requireContainer : permissions.requireLocation) && !itemData.containerCode && !parentRow && !roomHome) { alert("Choose where it is kept."); return; }
+      if (containers.length && permissions && permissions.requireContainer && !itemData.containerCode && !parentRow && !roomHome) { alert("Choose where it is kept."); return; }
 
       const top = containers.length ? containerMap[itemData.containerCode] : null;
       const boxName = (top && el('boxRow').dataset.on !== '0') ? el('mBox').value.trim() : '';
