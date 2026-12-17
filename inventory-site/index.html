@@ -5160,9 +5160,9 @@
       const addInside = loc.isNew && el('mAddInside').checked;
       startBusy(el('saveBtn'), currentPhotoBase64 ? 'Uploading photo & saving' : 'Saving');
       el('saveBtn').disabled = true; el('deleteBtn').disabled = true;
-      const call = apiWrite('SAVE_CONTAINER', { container: loc });
+      const call = apiWrite('SAVE_ENTRY', { entry: loc });
       const withShare = (formShare && fm.code && shareKey(formShare) !== formShareOrig)
-        ? call.then(function () { return apiWrite('SHARE_CONTAINER', { code: fm.code, bodies: Array.from(formShare) }, newRequestId()); }) : call;
+        ? call.then(function () { return apiWrite('SHARE_ENTRY', { code: fm.code, bodies: Array.from(formShare) }, newRequestId()); }) : call;
       withShare.then(function (p) {
         actionComplete(p, loc.isNew ? 'Added ' + name : 'Saved ' + name);
         const made = loc.isNew ? containers.filter(function (x) { return x.room === loc.room && x.inside === loc.inside && x.name.toLowerCase() === loc.name.toLowerCase(); })[0] : null;
@@ -5180,7 +5180,7 @@
       if (!getValidToken()) { askSignIn(deleteContainer); return; }
       startBusy(el('deleteBtn'), 'Deleting');
       el('saveBtn').disabled = true; el('deleteBtn').disabled = true;
-      apiWrite('DELETE_CONTAINER', { code: code }).then(function (p) {
+      apiWrite('DELETE_ENTRY', { code: code }).then(function (p) {
         actionComplete(p, 'Deleted ' + dn);
         if (curContainer === code) closeContainer();
       }).catch(function (err) { actionError(err, deleteContainer); });
@@ -5797,7 +5797,7 @@
         } else {
           const loc = teContainerPayload(saved); loc.photoBase64 = b64; loc.fixture = !!row.fx; loc.icon = row.orig.icon || ''; loc.isNew = false;
           if (loc.counted) loc.qty = Math.max(1, Number(row.orig.qty) || 1);
-          call = apiWrite('SAVE_CONTAINER', { container: loc });
+          call = apiWrite('SAVE_ENTRY', { entry: loc });
         }
         call.then(function (p) {
           applyWrite(p); writeCache(p);
@@ -7386,7 +7386,7 @@
         if (rowIndex) {
           itemData.expected = currentExpected;
           call = apiWrite('UPDATE_ITEM', { rowIndex: parseInt(rowIndex, 10), itemData: itemData, slim: true });
-          if (formShare && fm.shareCode && shareKey(formShare) !== formShareOrig) { const sc = fm.shareCode, sb = Array.from(formShare); call = call.then(function () { return apiWrite('SHARE_CONTAINER', { code: sc, bodies: sb }, newRequestId()); }); }
+          if (formShare && fm.shareCode && shareKey(formShare) !== formShareOrig) { const sc = fm.shareCode, sb = Array.from(formShare); call = call.then(function () { return apiWrite('SHARE_ENTRY', { code: sc, bodies: sb }, newRequestId()); }); }
         } else {
           call = apiWrite('ADD_ITEM', { itemData: itemData, slim: true });
         }
@@ -7403,7 +7403,7 @@
         else {
           const makeNext = function (parent, segs) {
             if (!segs.length) { itemData.containerCode = parent.code; proceed(); return; }
-            apiWrite('SAVE_CONTAINER', { container: { code: '', isNew: true, name: segs[0], room: parent.room, inside: parent.code, assigned: '', contact: '', notes: '', icon: '', mapL: '', mapT: '', mapW: '', mapH: '' } }, newRequestId()).then(function (p) {
+            apiWrite('SAVE_ENTRY', { entry: { code: '', isNew: true, name: segs[0], room: parent.room, inside: parent.code, assigned: '', contact: '', notes: '', icon: '', mapL: '', mapT: '', mapW: '', mapH: '' } }, newRequestId()).then(function (p) {
               setData(p);
               const nb = containers.filter(function (b) { return b.inside === parent.code && (b.name || '').toLowerCase() === segs[0].toLowerCase(); })[0];
               if (!nb) throw new Error("It could not be created. Please try again.");

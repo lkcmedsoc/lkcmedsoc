@@ -1,0 +1,10 @@
+-- Stage 3, step 1 (2026-12-17): API action names no longer say "container".
+-- Done live, in one checked transaction (record only):
+--   alter function app.save_container  rename to save_entry;
+--   alter function app.share_container rename to share_entry;
+--   alter function app.delete_container rename to delete_entry;
+--   drop function app.save_containers, app.review_containers, app.delete_containers;   -- dead: no page called them
+--   app.api now accepts SAVE_ENTRY (payload "entry"), SHARE_ENTRY, DELETE_ENTRY, and still the old
+--   SAVE_CONTAINER / SHARE_CONTAINER / DELETE_CONTAINER (payload "container") until the old pages are gone.
+-- The edge function "api" (v19) reads photos from payload.entry as well as payload.container.
+-- Function count 86 -> 83. get_data output identical before and after.

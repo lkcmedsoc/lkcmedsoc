@@ -29,4 +29,6 @@ Decided 2026-12-17. Status at the bottom.
   - Also done: sharing is labelled by what the thing is (items: "Also owned by", fixtures: "Also assigned to"). A new item or fixture has "Add things inside it after saving"; existing things have "Add something inside". The separate "Add container" button is gone.
   - Also done: the small "make a box" form for people with no body is gone. Adding needs an owner body (or being a room governor), as the rules say.
   - Still to do: the separate "place" form for non-fixture holders (they open the item form already; the place form is still used for fixtures and for new holders). The `contact` column and its plumbing stay until stage 3.
-- Stage 3: not started.
+- Stage 3: started 2026-12-17.
+  - Step 1 done: API actions renamed SAVE_ENTRY / SHARE_ENTRY / DELETE_ENTRY (payload key `entry`); the old names still work for pages already open; three dead actions and their functions dropped (83 functions). Edge function v19.
+  - Next: drop the old action names once no old page can be open; then the payload/response keys (`containers`, `containerCode`...), `contact`, then `kind` and the `app.containers` view.

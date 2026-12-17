@@ -1,4 +1,4 @@
--- The functions of the live `app` schema (86), as pg_get_functiondef printed them on 2026-12-16 after the naming clean-up (NAMING.md).
+-- The functions of the live `app` schema (83), as pg_get_functiondef printed them on 2026-12-16 after the naming clean-up (NAMING.md).
 -- Reference copy, not a migration: re-running it over a database that has moved on would overwrite newer changes.
 -- Older snapshots (live_app_functions_2026-12-16.sql, live_app_functions_after_pass3_stage1.sql) show the names from before the rename; they are history.
 
@@ -73,13 +73,13 @@ begin
     when 'UPDATE_ITEM'            then app.update_item(email, pl->>'rowIndex', pl->'itemData', rid)
     when 'BULK_EDIT'              then app.bulk_edit(email, pl, rid)
     when 'DELETE_ITEM'            then app.delete_item(email, pl->>'rowIndex', pl->'expected', rid)
-    when 'SAVE_CONTAINER'         then app.save_container(email, pl->'container', rid)
-    when 'SAVE_CONTAINERS'        then app.save_containers(email, pl->'containers', rid)
-    when 'SHARE_CONTAINER'        then app.share_container(email, pl->>'code', pl->'bodies', rid)
+    when 'SAVE_ENTRY'             then app.save_entry(email, coalesce(pl->'entry', pl->'container'), rid)
+    when 'SAVE_CONTAINER'         then app.save_entry(email, coalesce(pl->'entry', pl->'container'), rid)
+    when 'SHARE_ENTRY'            then app.share_entry(email, pl->>'code', pl->'bodies', rid)
+    when 'SHARE_CONTAINER'        then app.share_entry(email, pl->>'code', pl->'bodies', rid)
     when 'SAVE_ROOM_LAYOUT'       then app.save_room_layout(email, pl->>'room', pl->'layout', coalesce(nullif(pl->>'expectedVer', ''), '-1')::int, rid)
-    when 'REVIEW_CONTAINERS'      then app.review_containers(email, pl->'decisions', rid)
-    when 'DELETE_CONTAINER'       then app.delete_container(email, pl->>'code', rid)
-    when 'DELETE_CONTAINERS'      then app.delete_containers(email, pl->'codes', rid)
+    when 'DELETE_ENTRY'           then app.delete_entry(email, pl->>'code', rid)
+    when 'DELETE_CONTAINER'       then app.delete_entry(email, pl->>'code', rid)
     when 'MOVE_OUT'               then app.move_out(email, pl->>'rowIndex', pl->'expected', rid)
     when 'ASSIGN_ITEMS'           then app.assign_items(email, pl->>'code', pl->'items', rid)
     when 'SET_BRINGING'           then app.set_bringing(email, pl->'items', (pl->>'value')::boolean, rid)
@@ -528,8 +528,8 @@ AS $function$
   select count(*)::int from app.items where container_code = p_code;
 $function$;
 
--- ===== app.delete_container(text,text,text)
-CREATE OR REPLACE FUNCTION app.delete_container(p_email text, p_code text, p_rid text)
+-- ===== app.delete_entry(text,text,text)
+CREATE OR REPLACE FUNCTION app.delete_entry(p_email text, p_code text, p_rid text)
  RETURNS jsonb
  LANGUAGE plpgsql
 AS $function$
@@ -567,27 +567,6 @@ begin
     delete from app.containers where code = dl.code;
     perform app.audit(p_email, 'CONTAINER_DELETE', dl.ord, app.container_obj(dl), null);
   end loop;
-end $function$;
-
--- ===== app.delete_containers(text,jsonb,text)
-CREATE OR REPLACE FUNCTION app.delete_containers(p_email text, p_codes jsonb, p_rid text)
- RETURNS jsonb
- LANGUAGE plpgsql
-AS $function$
-declare c text; seen text[] := '{}';
-begin
-  perform app.require_login(p_email);
-  if p_codes is null or jsonb_typeof(p_codes) <> 'array' or jsonb_array_length(p_codes) = 0 or jsonb_array_length(p_codes) > 40 then
-    perform app.fail('Pick between 1 and 40 things to delete.');
-  end if;
-  if app.seen_request(p_email, p_rid) then return app.duplicate_result(p_email); end if;
-  for c in select upper(app.s(x)) from jsonb_array_elements_text(p_codes) x loop
-    if c = '' or c = any (seen) then continue; end if;
-    seen := seen || c;
-    perform app.delete_container_core(p_email, c, true);
-  end loop;
-  perform app.mark_request(p_email, p_rid);
-  return app.get_data(p_email);
 end $function$;
 
 -- ===== app.delete_item(text,text,jsonb,text)
@@ -1121,43 +1100,6 @@ begin
   if coalesce(p_email, '') = '' then perform app.fail('Please log in to make changes.'); end if;
 end $function$;
 
--- ===== app.review_containers(text,jsonb,text)
-CREATE OR REPLACE FUNCTION app.review_containers(p_email text, p_decisions jsonb, p_rid text)
- RETURNS jsonb
- LANGUAGE plpgsql
-AS $function$
-declare x jsonb; act text; loc app.containers; na record; plan jsonb := '[]'::jsonb; e jsonb;
-begin
-  perform app.require_login(p_email);
-  if p_decisions is null or jsonb_typeof(p_decisions) <> 'array' or jsonb_array_length(p_decisions) > 400 then perform app.fail('Invalid review data.'); end if;
-  if app.seen_request(p_email, p_rid) then return app.duplicate_result(p_email); end if;
-  for x in select * from jsonb_array_elements(p_decisions) loop
-    act := app.s(x->>'action');
-    if act = 'keep' then continue; end if;
-    select * into loc from app.containers l where l.code = upper(app.s(x->>'code'));
-    if not found then perform app.fail('Something no longer exists. Refresh and try again.'); end if;
-    if loc.inside <> '' then perform app.fail('Things kept inside others follow them, so they aren''t reviewed.'); end if;
-    if not app.governs_room(p_email, loc.room) then perform app.fail(app.who_manages(loc.room, '')); end if;
-    if act = 'unassign' then
-      plan := plan || jsonb_build_array(jsonb_build_object('code', loc.code, 'assigned', 'Communal', 'contact', ''));
-    elsif act = 'reassign' then
-      select a.o_assigned as asg, a.o_contact as con into na from app.norm_assign(x->>'assigned', x->>'contact') a;
-      if na.asg = 'Communal' then perform app.fail('Use Unassign to make it communal.'); end if;
-      plan := plan || jsonb_build_array(jsonb_build_object('code', loc.code, 'assigned', na.asg, 'contact', na.con));
-    else
-      perform app.fail('Unknown review choice.');
-    end if;
-  end loop;
-  for e in select * from jsonb_array_elements(plan) loop
-    select * into loc from app.containers l where l.code = e->>'code';
-    update app.containers set assigned = e->>'assigned', contact = e->>'contact', shared = '' where code = loc.code;
-    perform app.audit(p_email, 'CONTAINER_SAVE', loc.ord, app.container_obj(loc) || jsonb_build_object('shared', loc.shared),
-      app.container_obj(loc) || jsonb_build_object('assigned', e->>'assigned', 'shared', ''));
-  end loop;
-  perform app.mark_request(p_email, p_rid);
-  return app.get_data(p_email);
-end $function$;
-
 -- ===== app.s(text)
 CREATE OR REPLACE FUNCTION app.s(v text)
  RETURNS text
@@ -1165,8 +1107,8 @@ CREATE OR REPLACE FUNCTION app.s(v text)
  IMMUTABLE
 AS $function$ select btrim(coalesce(v, '')) $function$;
 
--- ===== app.save_container(text,jsonb,text)
-CREATE OR REPLACE FUNCTION app.save_container(p_email text, p jsonb, p_rid text)
+-- ===== app.save_entry(text,jsonb,text)
+CREATE OR REPLACE FUNCTION app.save_entry(p_email text, p jsonb, p_rid text)
  RETURNS jsonb
  LANGUAGE plpgsql
 AS $function$
@@ -1309,26 +1251,6 @@ begin
     jsonb_build_object('code', v_code, 'name', nm, 'room', rm, 'inside', ins, 'assigned', asg));
 end $function$;
 
--- ===== app.save_containers(text,jsonb,text)
-CREATE OR REPLACE FUNCTION app.save_containers(p_email text, p_list jsonb, p_rid text)
- RETURNS jsonb
- LANGUAGE plpgsql
-AS $function$
-declare x jsonb;
-begin
-  perform app.require_login(p_email);
-  if p_list is null or jsonb_typeof(p_list) <> 'array' or jsonb_array_length(p_list) = 0 or jsonb_array_length(p_list) > 40 then
-    perform app.fail('Create between 1 and 40 at a time.');
-  end if;
-  if app.seen_request(p_email, p_rid) then return app.duplicate_result(p_email); end if;
-  for x in select * from jsonb_array_elements(p_list) loop
-    if jsonb_typeof(x) <> 'object' or coalesce(x->>'isNew', '') <> 'true' then perform app.fail('Only new ones can be created this way.'); end if;
-    perform app.save_container_core(p_email, x);
-  end loop;
-  perform app.mark_request(p_email, p_rid);
-  return app.get_data(p_email);
-end $function$;
-
 -- ===== app.save_room_layout(text,text,jsonb,integer,text)
 CREATE OR REPLACE FUNCTION app.save_room_layout(p_email text, p_room text, p_layout jsonb, p_expected_ver integer, p_rid text)
  RETURNS jsonb
@@ -1458,8 +1380,8 @@ begin
   update app.entries set kind = 'item', owner = own where id = t.id;
 end $function$;
 
--- ===== app.share_container(text,text,jsonb,text)
-CREATE OR REPLACE FUNCTION app.share_container(p_email text, p_code text, p_bodies jsonb, p_rid text)
+-- ===== app.share_entry(text,text,jsonb,text)
+CREATE OR REPLACE FUNCTION app.share_entry(p_email text, p_code text, p_bodies jsonb, p_rid text)
  RETURNS jsonb
  LANGUAGE plpgsql
 AS $function$
