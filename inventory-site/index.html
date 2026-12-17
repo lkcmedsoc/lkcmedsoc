@@ -1582,10 +1582,6 @@
           <label for="mAssigned">Person's name</label>
           <input type="text" id="mAssigned" maxlength="80" autocomplete="off">
         </div>
-        <div class="form-group" id="mContactWrap" style="display:none;">
-          <label for="mContact">Their email</label>
-          <input type="text" inputmode="email" autocapitalize="off" id="mContact" maxlength="120" autocomplete="off" placeholder="name@example.com">
-        </div>
         <div style="display:none;"><select id="mCategory" onchange="updateModalBodyDropdown()"></select><select id="mBody"></select><datalist id="leAssignList"></datalist></div>
 
         <div class="form-group" id="qtyWrap">
@@ -4749,7 +4745,6 @@
       if (!fxList && l.kind !== 'communal' && (l.shared.length || l.canShare)) {
         h += '<dt>' + (l.fixture ? 'Also assigned to' : 'Also open to') + '</dt><dd>' + (l.shared.length ? esc(l.shared.join(', ')) : 'Nobody else') + '</dd>';
       }
-      if (l.contact) h += '<dt>Contact</dt><dd>' + esc(l.contact) + '</dd>';
       if (l.notes) h += '<dt>Notes</dt><dd>' + esc(l.notes) + '</dd>';
       if (!l.inside && l.map && sizeText(l.room, l.map)) h += '<dt>Size</dt><dd>' + sizeText(l.room, l.map) + '</dd>';
       h += '</dl>';
@@ -5004,9 +4999,7 @@
       if (root.dataset.ownKey !== ownKey) { root.dataset.ownKey = ownKey; fillOwner(); }
       el('ownerWrap').style.display = '';
       renderFormShare();
-      const person = place && el('mOwner').value === '__person';
-      el('mAssignedWrap').style.display = person ? '' : 'none';
-      el('mContactWrap').style.display = person ? '' : 'none';
+      el('mAssignedWrap').style.display = 'none';
       el('qtyWrap').style.display = place ? 'none' : '';
       el('descWrap').style.display = place ? 'none' : '';
       el('mRem').maxLength = place ? 300 : 500;
@@ -5027,7 +5020,7 @@
         const pp = containerMap[inside], rp = rootOf(pp), eff = (pp.inside ? (pp.owner || '') : (pp.kind === 'communal' ? 'Communal' : (pp.holder || ''))) || (rp.kind === 'communal' ? 'Communal' : (rp.holder || ''));
         if (eff) { asg = eff; el('mAssigned').value = eff; }
       }
-      let cur = place ? (asg === '' ? '' : (asg.toLowerCase() === 'communal' ? 'Communal' : (isBodyName(asg) ? asg : '__person'))) : el('mBody').value;
+      let cur = place ? (asg === '' ? '' : (asg.toLowerCase() === 'communal' ? 'Communal' : (isBodyName(asg) ? asg : ''))) : el('mBody').value;
       let html = '';
       if (fm.readOnly) html = optionHtml(cur, cur || '-');
       else {
@@ -5040,7 +5033,7 @@
         }
         if (place && !nestedNow) html += '<option value="">None</option>';
         groups.forEach(function (g) { if (g.names.length) html += '<optgroup label="' + esc(g.label) + '">' + g.names.map(function (n) { return optionHtml(n); }).join('') + '</optgroup>'; });
-        if (place) html += '<optgroup label="Other">' + '<option value="Communal">Communal</option><option value="__person">A person\u2026</option></optgroup>';
+        if (place) html += '<optgroup label="Other">' + '<option value="Communal">Communal</option></optgroup>';
       }
       sel.innerHTML = html;
       if (!Array.prototype.some.call(sel.options, function (o) { return o.value === cur; }) && cur) sel.insertAdjacentHTML('beforeend', optionHtml(cur));
@@ -5057,9 +5050,8 @@
     }
     function onOwnerChange() {
       const v = el('mOwner').value; paintOwner();
-      if (v === '__person') { const a = el('mAssigned'); if (a.value.trim().toLowerCase() === 'communal' || fullBodyList.some(function (b) { return b.name === a.value.trim(); })) a.value = ''; }
-      else el('mAssigned').value = v;
-      const b = v && v !== 'Communal' && v !== '__person' ? fullBodyList.find(function (x) { return x.name === v; }) : null;
+      el('mAssigned').value = v;
+      const b = v && v !== 'Communal' ? fullBodyList.find(function (x) { return x.name === v; }) : null;
       if (b) {
         ownerBusy = true;
         const cs = el('mCategory');
@@ -5122,7 +5114,6 @@
       el('mRem').value = l ? l.notes : '';
       el('mDesc').value = ''; el('mQty').value = '1'; el('mContainer').value = ''; syncContainerDetail();
       el('mAssigned').value = l ? (l.inside ? (l.owner || '') : (l.kind === 'communal' ? 'Communal' : l.holder)) : ((preset && (preset.inside || preset.container)) ? '' : 'Communal');
-      el('mContact').value = l ? l.contact : '';
       el('leAssignList').innerHTML = ['Communal'].concat(fullBodyList.map(function (b) { return b.name; })).map(function (n) { return '<option value="' + esc(n) + '"></option>'; }).join('');
       if (l) { el('dateGroup').style.display = 'block'; el('dateGroup').dataset.has = '1'; el('mDate').value = l.date || '-'; } else { el('dateGroup').style.display = 'none'; el('dateGroup').dataset.has = ''; }
       if (l) showFormPhoto(l.photoUrl);
@@ -5160,7 +5151,7 @@
         isNew: fm.kind === 'place' ? fm.isNew : true,
         name: name, room: room, inside: inside,
         assigned: el('mAssigned').value.trim(),
-        contact: el('mContact').value.trim(),
+        contact: '',
         notes: notes.slice(0, 300),
         icon: nested ? '' : fm.icon,
         mapL: mp[0], mapT: mp[1], mapW: mp[2], mapH: mp[3],
@@ -5219,7 +5210,7 @@
     // a fixture has one list of assignees, all equal; underneath the first is the "assigned" body and the rest are the shared ones
     function fixMulti() { return !!formShare && el('mFix').checked && !fm.readOnly; }
     function renderFormShare() {
-      const l = fm.kind === 'place' && fm.code ? containerMap[fm.code] : null; if (!l || !formShare) return;
+      const l = fm.kind === 'place' && fm.code ? containerMap[fm.code] : (fm.shareCode ? containerMap[fm.shareCode] : null); if (!l || !formShare) return;
       const fx = fixMulti(), lead = fx ? el('mAssigned').value.trim() : '';
       const leadBody = fx && lead && fullBodyList.some(function (b) { return b.name === lead; }) ? lead : '';
       el('ownerWrap').style.display = fx ? 'none' : '';
@@ -7044,7 +7035,7 @@
     function siteUrl() { return /^https?:/.test(location.origin) ? location.origin : 'https://inventory.lkcmedsoc.com'; }
     function labelLink(code) { return siteUrl() + '/?c=' + encodeURIComponent(code); }
     let lbPick = new Set();
-    function printable(l) { return !isStale && !!currentEmail && currentEmail !== 'anonymous' && (l.canManage || l.canShare); }
+    function printable(l) { return !isStale && !!currentEmail && currentEmail !== 'anonymous' && (l.canManage || l.canShare) && (l.fixture || kidsOf(l.code).length > 0 || directCount(l.code) > 0); }   // a label is for a fixture, or for anything that has something kept in it
     function openLabels() {
       const list = containers.filter(printable);
       if (!list.length) { toast("You don't manage anything that can be labelled."); return; }
@@ -7165,7 +7156,7 @@
       if (isStale) return;
       fm = { kind: 'item', code: null, isNew: !rowIndex, preset: null, map: null, icon: '', itemRoom: '', title: '' };
       el('formModal').dataset.pm = '0'; el('formModal').dataset.ownKey = ''; parentRow = 0; roomHome = false;
-      initFormShare(null); el('mInv').checked = true; el('mFix').checked = false; el('mAssigned').value = ''; el('mContact').value = ''; el('mRem').maxLength = 500;
+      initFormShare(null); el('mInv').checked = true; el('mFix').checked = false; el('mAssigned').value = ''; el('mRem').maxLength = 500;
       { const li = rowIndex ? itemAt(rowIndex) : null;
         const holdOk = !!(rowIndex ? (canAddContainer() && li && li.canEdit) : (presetContainer ? canHoldNewContainer(containerMap[presetContainer]) : canAddContainer()));
         el('mHoldWrap').style.display = holdOk ? '' : 'none'; el('editRowIndex').value = rowIndex || ''; }
@@ -7193,6 +7184,7 @@
         const item = masterData.find(function (i) { return i.rowIndex === rowIndex; });
         if (!item) { closeModal(); return; }
         isViewOnly = !item.canEdit;
+        { const sc = item.code && item.canEdit ? containerMap[item.code] : null; if (sc && sc.canShare) { fm.shareCode = sc.code; initFormShare(sc); } }   // something with things kept in it can be opened to other bodies from its own form
         currentExpected = { body: item.body, name: item.name, room: item.room };
         fm.itemRoom = item.room;
 
@@ -7410,6 +7402,7 @@
         if (rowIndex) {
           itemData.expected = currentExpected;
           call = apiWrite('UPDATE_ITEM', { rowIndex: parseInt(rowIndex, 10), itemData: itemData, slim: true });
+          if (formShare && fm.shareCode && shareKey(formShare) !== formShareOrig) { const sc = fm.shareCode, sb = Array.from(formShare); call = call.then(function () { return apiWrite('SHARE_CONTAINER', { code: sc, bodies: sb }, newRequestId()); }); }
         } else {
           call = apiWrite('ADD_ITEM', { itemData: itemData, slim: true });
         }

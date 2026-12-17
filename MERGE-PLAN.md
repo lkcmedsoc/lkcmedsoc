@@ -24,5 +24,7 @@ Decided 2026-12-17. Status at the bottom.
 
 ## Status
 - Stage 1: done.
-- Stage 2: not started.
+- Stage 2: partly done 2026-12-17.
+  - Done: no person-assigned lockers or contact email (the server now refuses any assignee that is not a body; the form has no "A person" or email field). Labels only for fixtures and things with something kept in them. A holder opened from the item list shows "Also open to", and saves it.
+  - Still to do: the separate "place" form for non-fixture holders (they open the item form already; the place form is still used for fixtures and for new holders). The `contact` column and its plumbing stay until stage 3.
 - Stage 3: not started.

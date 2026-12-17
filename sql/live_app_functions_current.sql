@@ -1078,9 +1078,7 @@ begin
   if a = '' or lower(a) = 'communal' then o_assigned := 'Communal'; o_contact := ''; return; end if;
   select b.name into m from app.bodies b where lower(b.name) = lower(a) limit 1;
   if m is not null then o_assigned := m; o_contact := ''; return; end if;
-  c := app.clean_text(p_contact, 120, false);
-  if c <> '' and c !~ '^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$' then perform app.fail('The contact must be a single email address.'); end if;
-  o_assigned := a; o_contact := c;
+  perform app.fail('"' || a || '" is not one of the bodies. Pick a body from the list, or Communal.');
 end $function$;
 
 -- ===== app.norm_email(text)
