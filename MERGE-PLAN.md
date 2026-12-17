@@ -27,5 +27,6 @@ Decided 2026-12-17. Status at the bottom.
 - Stage 2: partly done 2026-12-17.
   - Done: no person-assigned lockers or contact email (the server now refuses any assignee that is not a body; the form has no "A person" or email field). Labels only for fixtures and things with something kept in them. A holder opened from the item list shows "Also open to", and saves it.
   - Also done: sharing is labelled by what the thing is (items: "Also owned by", fixtures: "Also assigned to"). A new item or fixture has "Add things inside it after saving"; existing things have "Add something inside". The separate "Add container" button is gone.
+  - Also done: the small "make a box" form for people with no body is gone. Adding needs an owner body (or being a room governor), as the rules say.
   - Still to do: the separate "place" form for non-fixture holders (they open the item form already; the place form is still used for fixtures and for new holders). The `contact` column and its plumbing stay until stage 3.
 - Stage 3: not started.

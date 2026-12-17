@@ -2791,7 +2791,6 @@
     function canAddItem() { return permittedBodies.length > 0 || governedRooms.length > 0; }
     function openAdd() {
       if (canAddItem()) { addRun = null; openModal(null); }
-      else if (canAddContainer()) { if (canManageAny()) openContainerEdit(null); else openContainerEdit(null, { container: true }); }
     }
     function onHoldChange() { applyMode(); }
     // the Item | Fixture switch: Fixture = built into the room (not counted); Item = in the inventory (counted)
@@ -4927,13 +4926,12 @@
     let fm = { kind: 'item', code: null, isNew: true, preset: null, map: null, icon: '', itemRoom: '', title: '', readOnly: false };
     function leRoomsAllowed(existingRoom, preset) {
       if (preset && preset.room) return [preset.room];
-      if ((preset && preset.container) || !canManageAny()) return containerRooms();
+      if (!canManageAny()) return containerRooms();
       const list = ((permissions && permissions.managedRooms) || []).slice();
       if (existingRoom && list.indexOf(existingRoom) === -1) list.push(existingRoom);
       return list;
     }
-    function leContainerMode() { return !!(fm.kind === 'place' && fm.isNew && fm.preset && fm.preset.container); }
-    function containerOnly() { return leContainerMode() || !canManageAny(); }   // may only make containers inside a place
+    function containerOnly() { return !canManageAny(); }   // may only make containers inside a place
     function isPlaceMode() {
       if (fm.kind === 'place') return true;
       return !el('mInv').checked;
@@ -4988,7 +4986,7 @@
         buildContainerPicker(el('mRoom').value, keep);
         if (!place) updateModalBodyDropdown();
       }
-      const inside = curInside(), nested = !!inside || leContainerMode() || !!parentRow;
+      const inside = curInside(), nested = !!inside || !!parentRow;
       const exItem = fm.kind === 'item' && !!el('editRowIndex').value;
       const noContainers = el('mHoldWrap').style.display === 'none';
       if (fm.kind === 'item' && (exItem || noContainers)) { el('mInv').checked = true; el('mInv').disabled = true; } else el('mInv').disabled = !!fm.readOnly;
@@ -5003,13 +5001,13 @@
         el('mOwnerLabel').textContent = isFix ? 'Assigned to' : 'Owner'; el('mShareLabel').textContent = isFix ? 'Also assigned to' : 'Also owned by';
         el('mOwnerNote').style.display = isFix ? '' : 'none';
         el('dateGroup').style.display = (el('dateGroup').dataset.has === '1' && !isFix) ? 'block' : 'none'; }
-      const ownKey = place ? 'p:' + inside + ':' + (leContainerMode() ? 'c' : '') : 'i';
+      const ownKey = place ? 'p:' + inside + ':' : 'i';
       if (root.dataset.ownKey !== ownKey) { root.dataset.ownKey = ownKey; fillOwner(); }
       el('ownerWrap').style.display = '';
       renderFormShare();
       el('mAssignedWrap').style.display = 'none';
       el('qtyWrap').style.display = place ? 'none' : '';
-      { const canIn = !fm.readOnly && !(fm.preset && (fm.preset.toMap || fm.preset.container)) && (fm.kind === 'place' ? fm.isNew : !el('editRowIndex').value); el('mAddInsideWrap').style.display = canIn ? '' : 'none'; if (!canIn) el('mAddInside').checked = false; }
+      { const canIn = !fm.readOnly && !(fm.preset && fm.preset.toMap) && (fm.kind === 'place' ? fm.isNew : !el('editRowIndex').value); el('mAddInsideWrap').style.display = canIn ? '' : 'none'; if (!canIn) el('mAddInside').checked = false; }
       el('descWrap').style.display = place ? 'none' : '';
       el('mRem').maxLength = place ? 300 : 500;
       updateMoveHint();
@@ -5023,7 +5021,7 @@
       const place = isPlaceMode();
       const isBodyName = function (n) { return fullBodyList.some(function (b) { return b.name === n; }); };
       let asg = el('mAssigned').value.trim();
-      const inside = place ? curInside() : '', nestedNow = !!inside || leContainerMode();
+      const inside = place ? curInside() : '', nestedNow = !!inside;
       // every place has an explicit owner: one that has none yet starts as whoever owns what it sits in
       if (place && nestedNow && asg === '' && !fm.readOnly && containerMap[inside]) {
         const pp = containerMap[inside], rp = rootOf(pp), eff = (pp.inside ? (pp.owner || '') : (pp.kind === 'communal' ? 'Communal' : (pp.holder || ''))) || (rp.kind === 'communal' ? 'Communal' : (rp.holder || ''));
@@ -5105,7 +5103,7 @@
       const l = code ? containerMap[code] : null;
       if (code && !l) return;
       fm = { kind: 'place', code: l ? l.code : null, isNew: !l, preset: preset || null, map: l && l.map ? l.map.slice() : null, icon: l ? (l.icon || '') : '', itemRoom: '', title: '', readOnly: false };
-      fm.title = l ? (preset && preset.move ? 'Move ' : 'Edit ') + (l.name || '') : (preset && preset.fixture ? 'Add a fixture' : (preset && (preset.inside || preset.container) ? 'Add' : 'Add'));
+      fm.title = l ? (preset && preset.move ? 'Move ' : 'Edit ') + (l.name || '') : (preset && preset.fixture ? 'Add a fixture' : 'Add');
       const root = el('formModal');
       root.dataset.pm = '1'; root.dataset.ownKey = ''; parentRow = 0; roomHome = false;
       root.style.display = 'flex';
@@ -5122,7 +5120,7 @@
       el('mName').value = l ? l.name : '';
       el('mRem').value = l ? l.notes : '';
       el('mDesc').value = ''; el('mQty').value = '1'; el('mContainer').value = ''; syncContainerDetail();
-      el('mAssigned').value = l ? (l.inside ? (l.owner || '') : (l.kind === 'communal' ? 'Communal' : l.holder)) : ((preset && (preset.inside || preset.container)) ? '' : 'Communal');
+      el('mAssigned').value = l ? (l.inside ? (l.owner || '') : (l.kind === 'communal' ? 'Communal' : l.holder)) : ((preset && preset.inside) ? '' : 'Communal');
       el('leAssignList').innerHTML = ['Communal'].concat(fullBodyList.map(function (b) { return b.name; })).map(function (n) { return '<option value="' + esc(n) + '"></option>'; }).join('');
       if (l) { el('dateGroup').style.display = 'block'; el('dateGroup').dataset.has = '1'; el('mDate').value = l.date || '-'; } else { el('dateGroup').style.display = 'none'; el('dateGroup').dataset.has = ''; }
       if (l) showFormPhoto(l.photoUrl);
@@ -5150,7 +5148,7 @@
       const room = el('mRoom').value;
       const parentItem = parentRow ? itemAt(parentRow) : null;
       const inside = parentItem ? (parentItem.code || '') : curInside();
-      const nested = !!inside || leContainerMode() || !!parentRow;
+      const nested = !!inside || !!parentRow;
       const name = el('mName').value.trim();
       const mp = ['', '', '', ''];   // positions live in the room file now
       let notes = el('mRem').value.trim();
@@ -5178,7 +5176,6 @@
       if (!getValidToken()) { askSignIn(saveData); return; }
       if (parentItem && Number(parentItem.qty) > 1) { alert(parentItem.name + ' has a quantity of ' + parentItem.qty + ', so nothing can be put inside it. Change its quantity to 1 first.'); return; }
       const toMap = loc.isNew && !!(fm.preset && fm.preset.toMap);
-      const askAdd = loc.isNew && !!(fm.preset && fm.preset.container);
       const addInside = loc.isNew && el('mAddInside').checked;
       startBusy(el('saveBtn'), currentPhotoBase64 ? 'Uploading photo & saving' : 'Saving');
       el('saveBtn').disabled = true; el('deleteBtn').disabled = true;
@@ -5191,7 +5188,6 @@
         if (made && toMap) { m3AddCodes([made.code]); return; }
         if (made && !made.inside && el('containerModal').style.display !== 'flex' && !rmEdit) openContainer(made.code);
         if (addInside && made) { addRunStart(made.code); openModal(null, made.code); return; }
-        if (askAdd && made && made.inside && !(p && p.duplicate) && confirm('Add items to ' + made.name + ' now?')) { addRunStart(made.code); openModal(null, made.code); }
       }).catch(function (err) { actionError(err, saveData); });
     }
     function deleteEntry() { if (fm.kind === 'place' && fm.code) deleteContainer(); else deleteItem(); }
