@@ -1550,7 +1550,7 @@
           <div class="hint" id="mMoveHint" style="display:none; font-weight:700;"></div>
           <div id="boxRow" style="display:none !important;margin-top:10px;" data-on="0">
             <label for="mBox">Inside it (optional)</label>
-            <input type="text" id="mBox" list="boxList" maxlength="200" autocomplete="off" placeholder="Pick something inside it, or type a new name to make one">
+            <input type="text" id="mBox" list="boxList" maxlength="200" autocomplete="off" placeholder="Pick something inside it">
             <datalist id="boxList"></datalist>
           </div>
         </div>
@@ -7373,7 +7373,7 @@
       if (boxSegs.length > MAX_NEST) { alert("Things can be nested " + MAX_NEST + " levels deep at most."); return; }
       // walk down the path as far as it already exists (an exact pick from the picker is used as it is)
       const boxAt = boxRes.at, boxMissing = boxRes.missing.slice();
-      if (top && boxMissing.length && !boxCanCreate(top) && !(boxAt.canManage)) { alert("You can't make something new in " + boxAt.name + ". Pick something that exists or leave it empty."); return; }
+      if (top && boxMissing.length) { alert("Pick where it is kept from the list. Something new can't be made here."); return; }
 
       if (!getValidToken()) { askSignIn(saveData); return; }
 
@@ -7401,18 +7401,7 @@
       };
       if (boxSegs.length && top) {
         if (!boxMissing.length) { itemData.keptIn = boxAt.code; proceed(); }
-        else {
-          const makeNext = function (parent, segs) {
-            if (!segs.length) { itemData.keptIn = parent.code; proceed(); return; }
-            apiWrite('SAVE_ENTRY', { entry: { code: '', isNew: true, name: segs[0], room: parent.room, inside: parent.code, assigned: '', contact: '', notes: '', icon: '', mapL: '', mapT: '', mapW: '', mapH: '' } }, newRequestId()).then(function (p) {
-              setData(p);
-              const nb = containers.filter(function (b) { return b.inside === parent.code && (b.name || '').toLowerCase() === segs[0].toLowerCase(); })[0];
-              if (!nb) throw new Error("It could not be created. Please try again.");
-              makeNext(nb, segs.slice(1));
-            }).catch(function (err) { actionError(err, saveData); });
-          };
-          makeNext(boxAt, boxMissing);
-        }
+        else { alert("Pick where it is kept from the list. Something new can't be made here."); resetButtons(); return; }
       } else if (parentRow) {
         makeItemContainer(parentRow).then(function (code) { selectContainer(code); itemData.keptIn = code; proceed(); }).catch(function (err) { if (err && err.message === 'Cancelled.') resetButtons(); else actionError(err, saveData); });
       } else proceed();
