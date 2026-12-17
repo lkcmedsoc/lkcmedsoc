@@ -31,4 +31,5 @@ Decided 2026-12-17. Status at the bottom.
   - Still to do: the separate "place" form for non-fixture holders (they open the item form already; the place form is still used for fixtures and for new holders). The `contact` column and its plumbing stay until stage 3.
 - Stage 3: started 2026-12-17.
   - Step 1 done: API actions renamed SAVE_ENTRY / SHARE_ENTRY / DELETE_ENTRY (payload key `entry`); the old names still work for pages already open; three dead actions and their functions dropped (83 functions). Edge function v19.
-  - Next: drop the old action names once no old page can be open; then the payload/response keys (`containers`, `containerCode`...), `contact`, then `kind` and the `app.containers` view.
+  - Step 3 done: items carry `keptIn` instead of `containerCode` on the wire (both sent for now; audit history keeps the old key). The `containers` list and the `kind`/`contact` fields in it are still as before: that list goes in step 4, when non-fixture holders become ordinary items.
+  - Next: drop the old action names and the duplicate `containerCode` once no old page can be open; then the payload/response keys (`containers`, `containerCode`...), `contact`, then `kind` and the `app.containers` view.

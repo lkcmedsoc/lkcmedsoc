@@ -2635,6 +2635,7 @@
     }
     function setData(p) {
       masterData = p.items || [];
+      masterData.forEach(function (i) { if (i.keptIn === undefined) i.keptIn = i.containerCode || ''; });   // a saved copy from before the rename has the old key
       permittedBodies = p.permittedBodies || [];
       fullBodyList = p.allBodies || [];
       officialRooms = p.officialRooms || [];
@@ -3262,7 +3263,7 @@
         const matchRoom = (roomValLower === "" || (exactRoom ? item.room.toLowerCase() === roomValLower : item.room.toLowerCase().includes(roomValLower)));
         const matchMine = !mine || item.canEdit;
         const matchParent = pv === 'ALL' || bodyParent(item.body) === pv;
-        const matchContainer = !mfc || mfc.has(item.containerCode);
+        const matchContainer = !mfc || mfc.has(item.keptIn);
         const matchSearch = !searchVal || itemHay(item).includes(searchVal);
         return matchCat && matchBody && matchRoom && matchMine && matchSearch && matchParent && matchContainer;
       });
@@ -3321,7 +3322,7 @@
         // the owner is shown once on the top-level card; a row only repeats it when it differs
         const rt = (grp && grp.real && containerMap[grp.code]) ? rootOf(containerMap[grp.code]) : null;
         const inherit = false;   // every row shows its owner
-        return '<div class="it-row' + (inherit ? ' no-own' : '') + (on ? ' is-sel' : '') + '" data-row="' + Number(item.rowIndex) + '"' + (inContainer ? ' data-grp="' + esc(item.containerCode) + '" data-gd="' + ind + '"' : '') + ' style="--h:' + bodyHue(item.body) + '" tabindex="0">' +
+        return '<div class="it-row' + (inherit ? ' no-own' : '') + (on ? ' is-sel' : '') + '" data-row="' + Number(item.rowIndex) + '"' + (inContainer ? ' data-grp="' + esc(item.keptIn) + '" data-gd="' + ind + '"' : '') + ' style="--h:' + bodyHue(item.body) + '" tabindex="0">' +
           '<span class="sel-box" data-selbox="' + Number(item.rowIndex) + '" role="checkbox" aria-checked="' + (on ? 'true' : 'false') + '" tabindex="0" aria-label="Select ' + esc(item.name) + '">' + ico('check') + '</span>' +
           '<div class="it-main">' + thumbHtml(item) + '<div class="it-text"><div class="it-name">' + esc(item.name) + (sortCol === 'updated' && item.updated ? '<span class="it-upd" title="' + esc(new Date(item.updated).toLocaleString()) + '">' + esc(agoTxt(item.updated)) + '</span>' : '') + bringHtml(item) + '</div>' +
           (item.description ? '<div class="it-desc">' + esc(item.description) + '</div>' : '') +
@@ -3334,8 +3335,8 @@
         if (grpHidden(g)) return;
         const open = !grpCollapsed.has(g.code);
         if (g.plain) {
-          let rowHtml = itRow(g.plain, 0, false, g.plain.containerCode && containerMap[g.plain.containerCode] ? { real: true, code: g.plain.containerCode } : null);
-          if (g.depth === 0 && !g.plain.containerCode) {   // a top-level thing: tapping it picks it and shows the same buttons a container has
+          let rowHtml = itRow(g.plain, 0, false, g.plain.keptIn && containerMap[g.plain.keptIn] ? { real: true, code: g.plain.keptIn } : null);
+          if (g.depth === 0 && !g.plain.keptIn) {   // a top-level thing: tapping it picks it and shows the same buttons a container has
             const pk = selItem === g.plain.rowIndex;
             rowHtml = rowHtml.replace('class="it-row', 'data-top="1" class="it-row' + (pk ? ' picked' : '')) + (pk ? itemActsHtml(g.plain) : '');
           }
@@ -3375,12 +3376,12 @@
       const by = {};
       const ensure = function (code, room) { return by[code] || (by[code] = { code: code, real: !!containerMap[code], room: room || '', items: [], rows: [], depth: containerMap[code] ? nestDepthC(containerMap[code]) : 0 }); };
       items.forEach(function (it) {
-        const real = it.containerCode && containerMap[it.containerCode];
-        if (!real && it.inRoom && !it.containerCode && !(it.code && containerMap[it.code])) {   // "Directly in the room": a row of its own, not "Needs a home"
+        const real = it.keptIn && containerMap[it.keptIn];
+        if (!real && it.inRoom && !it.keptIn && !(it.code && containerMap[it.code])) {   // "Directly in the room": a row of its own, not "Needs a home"
           by['@' + it.rowIndex] = { code: '@' + it.rowIndex, real: false, room: it.room || '', items: [it], rows: [it.rowIndex], depth: 0, plain: it, sortName: it.name || '' };
           return;
         }
-        (real ? ensure(it.containerCode) : ensure('~' + (it.room || ''), it.room)).items.push(it);
+        (real ? ensure(it.keptIn) : ensure('~' + (it.room || ''), it.room)).items.push(it);
       });
       // each group also remembers everything inside it, and the containers above it are kept so the nesting shows
       Object.keys(by).slice().forEach(function (code) {
@@ -3408,7 +3409,7 @@
         const g = by[c], l = g.real ? containerMap[c] : null;
         if (!l || !l.counted || l.fixture || g.items.length || selCard === c || mfc2.indexOf(c) > -1) return;
         if (containers.some(function (x) { return x.inside === c; })) return;
-        if (masterData.some(function (i) { return i.containerCode === c; })) return;
+        if (masterData.some(function (i) { return i.keptIn === c; })) return;
         if (ownRowOf(c)) g.plain = ownRowOf(c);
       });
       // by room; in each room items first (standing items and containers), then fixtures, then "Needs a home"; A to Z within each
@@ -3563,7 +3564,7 @@
     }
     // one lowercase search string per item, rebuilt only when its text changes
     function itemHay(item) {
-      const key = item.name + '\u0001' + item.body + '\u0001' + item.room + '\u0001' + item.location + '\u0001' + item.containerCode + '\u0001' + item.remarks + '\u0001' + (item.description || '') + '\u0001' + containerName(item.containerCode);
+      const key = item.name + '\u0001' + item.body + '\u0001' + item.room + '\u0001' + item.location + '\u0001' + item.keptIn + '\u0001' + item.remarks + '\u0001' + (item.description || '') + '\u0001' + containerName(item.keptIn);
       if (item._hk !== key) { item._hk = key; item._hay = key.toLowerCase(); }
       return item._hay;
     }
@@ -3627,7 +3628,7 @@
         chain = chain.then(function () {
           const it = masterData.find(function (i) { return i.name === k.name && i.body === k.body && i.room === k.room; });
           if (!it) return null;
-          return apiWrite('UPDATE_ITEM', { rowIndex: it.rowIndex, itemData: { name: it.name, qty: it.qty, body: it.body, room: it.room, location: it.location || '', containerCode: '', remarks: it.remarks || '', description: it.description || '', inRoom: true, expected: { body: it.body, name: it.name, room: it.room } }, slim: true }, newRequestId()).then(function (p) { applyWrite(p); writeCache(p); });
+          return apiWrite('UPDATE_ITEM', { rowIndex: it.rowIndex, itemData: { name: it.name, qty: it.qty, body: it.body, room: it.room, location: it.location || '', keptIn: '', remarks: it.remarks || '', description: it.description || '', inRoom: true, expected: { body: it.body, name: it.name, room: it.room } }, slim: true }, newRequestId()).then(function (p) { applyWrite(p); writeCache(p); });
         });
       });
       chain.then(function () {
@@ -3760,16 +3761,16 @@
       list.addEventListener('contextmenu', function (e) { if (rdrag && rdrag.active) e.preventDefault(); });
     }
     function dropMove(rows, dest) {
-      const items = rows.map(function (r) { return itemAt(r); }).filter(function (it) { return it && (it.containerCode || '') !== dest; });
+      const items = rows.map(function (r) { return itemAt(r); }).filter(function (it) { return it && (it.keptIn || '') !== dest; });
       if (!items.length) { toast('Already in ' + ((containerMap[dest] && containerMap[dest].name) || 'there') + '.'); return; }
       if (!getValidToken()) { askSignIn(function () { dropMove(rows, dest); }, 'Sign in to move items.'); return; }
-      const before = items.map(function (it) { return { rowIndex: it.rowIndex, loc: it.containerCode || '' }; });
+      const before = items.map(function (it) { return { rowIndex: it.rowIndex, loc: it.keptIn || '' }; });
       const destName = (containerMap[dest] && containerMap[dest].name) || ((masterData.find(function (i) { return i.code === dest; }) || {}).name) || 'there';
       const payload = items.map(function (it) { return { rowIndex: it.rowIndex, expected: { body: it.body, name: it.name, room: it.room } }; });
       // the move shows at once; the server catches up behind it (it answers with the whole inventory, which is slow). If it refuses, everything goes back.
-      const snap = items.map(function (it) { return { it: it, containerCode: it.containerCode, room: it.room, inRoom: it.inRoom }; });
+      const snap = items.map(function (it) { return { it: it, keptIn: it.keptIn, room: it.room, inRoom: it.inRoom }; });
       const destRoom = containerMap[dest] && containerMap[dest].room;
-      items.forEach(function (it) { it.containerCode = dest; it.inRoom = false; if (destRoom) it.room = destRoom; });
+      items.forEach(function (it) { it.keptIn = dest; it.inRoom = false; if (destRoom) it.room = destRoom; });
       selected.clear(); updateSelBar(); renderList(); refreshContainersViews();
       const n = items.length, label = n + (n === 1 ? ' item' : ' items');
       toast('Moving ' + label + ' to ' + destName + '\u2026');
@@ -3777,7 +3778,7 @@
         applyWrite(p); renderList(); writeCache(p); refreshContainersViews();
         toast(label + ' moved to ' + destName, 'Undo', function () { undoDrop(before); });
       }).catch(function (err) {
-        snap.forEach(function (x) { x.it.containerCode = x.containerCode; x.it.room = x.room; x.it.inRoom = x.inRoom; });
+        snap.forEach(function (x) { x.it.keptIn = x.keptIn; x.it.room = x.room; x.it.inRoom = x.inRoom; });
         renderList(); refreshContainersViews();
         if (err && err.code === 'AUTH') { clearToken(); toast('Your sign-in has expired. Sign in again, then retry.'); loadData(); }
         else toast("Couldn't move: " + ((err && err.message) || 'please try again.'));
@@ -3788,7 +3789,7 @@
       before.forEach(function (b) { (by[b.loc] = by[b.loc] || []).push(b); });
       const lists = {};   // what the server expects to find, taken before the screen is changed
       Object.keys(by).forEach(function (c) { lists[c] = by[c].map(function (b) { const it = itemAt(b.rowIndex) || {}; return { rowIndex: b.rowIndex, expected: { body: it.body, name: it.name, room: it.room } }; }); });
-      before.forEach(function (b) { const it = itemAt(b.rowIndex); if (it) { it.containerCode = b.loc; it.inRoom = false; const l = containerMap[b.loc]; if (l) it.room = l.room; } });
+      before.forEach(function (b) { const it = itemAt(b.rowIndex); if (it) { it.keptIn = b.loc; it.inRoom = false; const l = containerMap[b.loc]; if (l) it.room = l.room; } });
       renderList(); refreshContainersViews();
       let chain = Promise.resolve(), last = null;
       Object.keys(by).forEach(function (c) {
@@ -3843,7 +3844,7 @@
     function paint3dSel() {
       if (!r3) return;
       let codes = [];
-      selected.forEach(function (v, k) { const it = itemAt(k); if (!it) return; [it.containerCode, it.code].forEach(function (c) { if (c && containerMap[c]) codes = codes.concat(sel3dCodes(c)); }); });
+      selected.forEach(function (v, k) { const it = itemAt(k); if (!it) return; [it.keptIn, it.code].forEach(function (c) { if (c && containerMap[c]) codes = codes.concat(sel3dCodes(c)); }); });
       codes = uniq(codes);
       const shown = codes.length ? codes : sel3dCodes(curContainer);   // ticked things, or the card that was pressed
       r3.setSelected(shown);
@@ -3907,7 +3908,7 @@
     ];
     // the place an item is in, as a path: Cupboard > Shelf
     function exContainer(it) {
-      const l = it.containerCode ? containerMap[it.containerCode] : null;
+      const l = it.keptIn ? containerMap[it.keptIn] : null;
       if (l) return ancestorsOf(l).concat([l]).map(function (x) { return x.name || ''; }).filter(Boolean).join(' › ');
       return it.inRoom ? 'Directly in the room' : 'Not kept anywhere yet';
     }
@@ -3920,7 +3921,7 @@
     function exItems() {
       const sc = (document.querySelector('input[name="exScope"]:checked') || {}).value;
       let list = sc === 'ticked' ? Array.from(selected.keys()).map(itemAt).filter(Boolean) : sc === 'room' ? masterData.filter(function (i) { return i.room === el('exRoomWrap').dataset.room; }) : shownItems.slice();
-      const key = function (it) { const l = it.containerCode ? containerMap[it.containerCode] : null; return (it.room || '') + '\u0002' + (l ? sortKeyPath(l) : '\uffff' + (it.inRoom ? '1' : '2')) + '\u0002' + (it.name || '').toLowerCase(); };
+      const key = function (it) { const l = it.keptIn ? containerMap[it.keptIn] : null; return (it.room || '') + '\u0002' + (l ? sortKeyPath(l) : '\uffff' + (it.inRoom ? '1' : '2')) + '\u0002' + (it.name || '').toLowerCase(); };
       return list.sort(function (a, b) { return key(a).localeCompare(key(b), undefined, { numeric: true }); });
     }
     function exCols() { return EX_COLS.filter(function (c) { const b = el('exc_' + c.k); return b && b.checked; }); }
@@ -4035,10 +4036,10 @@
       const top = function (l) { return ancestorsOf(l)[0] || l; };
       const below = function (l, self) { return ancestorsOf(l).slice(1).concat(self ? [l] : []).map(function (x) { return x.name || ''; }).filter(Boolean).join(' \u203a '); };
       const emit = function (v, it) {
-        const l = it.containerCode ? containerMap[it.containerCode] : null;
+        const l = it.keptIn ? containerMap[it.keptIn] : null;
         rows.push({ item: it, cells: [it.name, it.description || '', String(v.need), [it.room, l ? top(l).name : '', it.location].filter(Boolean).join(', '), l && l.inside ? below(l, true) : '', exPhoto(it)] });
       };
-      selected.forEach(function (v, k) { const it = itemAt(k); if (!it) return; (byContainer[it.containerCode || ''] = byContainer[it.containerCode || ''] || []).push([v, it]); });
+      selected.forEach(function (v, k) { const it = itemAt(k); if (!it) return; (byContainer[it.keptIn || ''] = byContainer[it.keptIn || ''] || []).push([v, it]); });
       Array.from(selCont).filter(function (c) { return containerMap[c]; }).sort(function (a, c) {
         const x = containerMap[a], y = containerMap[c];
         return ((x.room || '') + '\u0002' + sortKeyPath(x)).localeCompare((y.room || '') + '\u0002' + sortKeyPath(y), undefined, { numeric: true });
@@ -4433,7 +4434,7 @@
     function containerOptionLabel(l, isBox) {
       return (isBox ? '↳ ' : '') + (l.name || '(no name)') + ' (' + holderText(l) + ')';
     }
-    function directCount(code) { return masterData.filter(function (i) { return i.containerCode === code; }).length; }
+    function directCount(code) { return masterData.filter(function (i) { return i.keptIn === code; }).length; }
     function totalCount(l) {
       let n = directCount(l.code);
       descTree(l.code).forEach(function (d) { n += directCount(d.loc.code); });
@@ -4534,7 +4535,7 @@
       const own = el('editRowIndex').value;
       const items = (containerOnly() || el('mFix').checked) ? [] : masterData.filter(function (i) {
         if (i.room !== room || !i.canEdit || String(i.rowIndex) === String(own) || Number(i.qty) > 1 || containerMap[i.code] || (selfCode && (i.code === selfCode || containerWithin(i.code, selfCode)))) return false;
-        const at = i.containerCode ? containerMap[i.containerCode] : null, depth = at ? nestDepthC(at) + 1 : 0;
+        const at = i.keptIn ? containerMap[i.keptIn] : null, depth = at ? nestDepthC(at) + 1 : 0;
         return depth + 1 + (fm.kind === 'place' && fm.code ? subtreeHeightC(fm.code) : 0) <= MAX_NEST;
       }).sort(function (x, y) { return String(x.name || '').localeCompare(String(y.name || ''), undefined, { numeric: true }); });
       if (items.length) h += '<optgroup label="Items">' + items.map(function (i) { return '<option value="i:' + i.rowIndex + '">' + esc(i.name || '(no name)') + '</option>'; }).join('') + '</optgroup>';
@@ -4564,7 +4565,7 @@
     function ppLabel(v, o) {
       if (!v) return (o[''] && o[''].text) || 'Choose where it is kept';
       if (v === '@room') return 'Directly in the room';
-      if (v.indexOf('i:') === 0) { const it = itemAt(Number(v.slice(2))); if (!it) return 'Inside an item'; const at = it.containerCode ? containerMap[it.containerCode] : null; return (at ? ancestorsOf(at).concat([at]).map(function (x) { return x.name || '(no name)'; }).join(' \u203a ') + ' \u203a ' : '') + (it.name || '(no name)'); }
+      if (v.indexOf('i:') === 0) { const it = itemAt(Number(v.slice(2))); if (!it) return 'Inside an item'; const at = it.keptIn ? containerMap[it.keptIn] : null; return (at ? ancestorsOf(at).concat([at]).map(function (x) { return x.name || '(no name)'; }).join(' \u203a ') + ' \u203a ' : '') + (it.name || '(no name)'); }
       const l = containerMap[v]; return l ? ancestorsOf(l).concat([l]).map(function (x) { return x.name || '(no name)'; }).join(' \u203a ') : v;
     }
     function syncContainerPick() {
@@ -4628,7 +4629,7 @@
         h += row(at.code, 'Keep it in ' + (at.name || '(no name)'), holderText(at), { here: true, off: !(o[at.code] && !o[at.code].off) });
       }
       const kids = at ? kidsOf(at.code) : containers.filter(function (l) { return !l.inside && l.room === room; }).sort(byName);
-      const inside = function (code) { return Object.keys(o).filter(function (v) { if (v.indexOf('i:') !== 0) return false; const it = itemAt(Number(v.slice(2))); return it && (it.containerCode || '') === code; }); };
+      const inside = function (code) { return Object.keys(o).filter(function (v) { if (v.indexOf('i:') !== 0) return false; const it = itemAt(Number(v.slice(2))); return it && (it.keptIn || '') === code; }); };
       const used = function (l) { return kidsOf(l.code).length + directCount(l.code) > 0 ? 0 : 1; };   // ones that already hold something come first
       kids.filter(visible).sort(function (a, b) { return used(a) - used(b) || byName(a, b); }).forEach(function (l) {
         const sub = kidsOf(l.code).filter(visible).length + inside(l.code).length, n = directCount(l.code);
@@ -4743,14 +4744,14 @@
       h += '</dl>';
       if (inline) {
         // the cards below the map already list what is inside, so the panel keeps to who it belongs to and what you can do
-        const n = masterData.filter(function (i) { return i.containerCode === l.code; }).length;
+        const n = masterData.filter(function (i) { return i.keptIn === l.code; }).length;
         return h + '<div class="hint" style="margin:6px 0 0;">' + (n ? n + (n === 1 ? ' item here, listed below.' : ' items here, listed below.') : 'Nothing is stored here yet.') + ' Tick items below to move them.</div>';
       }
       const kids = containers.filter(function (b) { return b.inside === l.code; }).sort(byName);
       if (kids.length) {
         h += '<div class="container-h">Kept in here</div>' + kids.map(function (b) { return containerRow(b, false); }).join('');
       }
-      const items = masterData.filter(function (i) { return i.containerCode === l.code; });
+      const items = masterData.filter(function (i) { return i.keptIn === l.code; });
       h += '<div class="container-h">' + items.length + (items.length === 1 ? ' item stored here' : ' items stored here') +
         (inline && canMv && items.length > 1 ? ' <button type="button" class="container-mini" data-dselall="1" style="margin-left:8px;">' + (detSel.size === items.length ? 'Clear' : 'Select all') + '</button>' : '') + '</div>';
       if (inline && canMv && detSel.size) h += '<div class="rm-acts"><button type="button" class="def" data-dmove="1">Move ' + detSel.size + ' selected…</button></div>';
@@ -4794,7 +4795,7 @@
       let items = (rows || []).map(itemAt).filter(Boolean);
       if (!items.length) return;
       mvOutOnly = items.some(function (i) { return !i.canEdit; });
-      if (mvOutOnly && items.some(function (i) { return !i.canEdit && !(i.containerCode && containerMap[i.containerCode] && containerMap[i.containerCode].canMoveOut); })) { alert("Some of these items belong to other bodies. Only their body, the room's body and admins can edit them."); return; }
+      if (mvOutOnly && items.some(function (i) { return !i.canEdit && !(i.keptIn && containerMap[i.keptIn] && containerMap[i.keptIn].canMoveOut); })) { alert("Some of these items belong to other bodies. Only their body, the room's body and admins can edit them."); return; }
       if (!containers.length) return;
       mvRows = items.map(function (i) { return i.rowIndex; }); mvRoom = items[0].room; mvMixed = uniq(items.map(function (i) { return i.room; })).length > 1; mvDest = null; mvReq = newRequestId(); mvNav = { room: '', path: [] };
       el('moveTitle').textContent = 'Move ' + (items.length === 1 ? '"' + items[0].name + '"' : items.length + ' items');
@@ -4814,7 +4815,7 @@
     function renderMove() {
       const q = el('moveSearch').value.trim().toLowerCase();
       const items = mvRows.map(itemAt).filter(Boolean);
-      const allIn = function (code) { return items.length && items.every(function (i) { return (i.containerCode || '') === code; }); };
+      const allIn = function (code) { return items.length && items.every(function (i) { return (i.keptIn || '') === code; }); };
       const row = function (code, label, sub, indent) {
         const here = code.indexOf('@room:') === 0 ? (items.length && items.every(function (i) { return i.inRoom && i.room === code.slice(6); })) : allIn(code);
         return '<label class="container-row" style="gap:12px;' + (indent ? 'padding-left:28px;' : '') + (here ? 'opacity:.5;' : '') + '"><input type="radio" name="mvDest" data-mv="' + esc(code) + '"' + (mvDest === code ? ' checked' : '') + (here ? ' disabled' : '') + ' style="width:20px;height:20px;"><div class="grow"><div class="container-name">' + (indent ? '↳ ' : '') + esc(label) + '</div>' + (sub || here ? '<div class="container-sub">' + esc(here ? 'already here' : sub) + '</div>' : '') + '</div></label>';
@@ -4876,7 +4877,7 @@
       const partQty = (!toRoom && dest && items.length === 1 && mvQty > 0 && mvQty < (itemAt(items[0].rowIndex) || { qty: 0 }).qty) ? mvQty : 0;
       let call;
       if (toRoom) {   // stands directly in the room: one saved change per item, all in one request
-        const rows = items.map(function (x) { const it = itemAt(x.rowIndex); return { rowIndex: x.rowIndex, expected: x.expected, itemData: { name: it.name, qty: it.qty, body: it.body, room: toRoom, location: it.location || '', containerCode: '', remarks: it.remarks || '', description: it.description || '', inRoom: true } }; });
+        const rows = items.map(function (x) { const it = itemAt(x.rowIndex); return { rowIndex: x.rowIndex, expected: x.expected, itemData: { name: it.name, qty: it.qty, body: it.body, room: toRoom, location: it.location || '', keptIn: '', remarks: it.remarks || '', description: it.description || '', inRoom: true } }; });
         call = apiWrite('BULK_EDIT', { rows: rows, slim: true }, mvReq);
       } else {
         const one = items.length === 1 && mvQty > 0 ? itemAt(items[0].rowIndex) : null;
@@ -5055,7 +5056,7 @@
       const h = el('mMoveHint'); if (!h) return;
       const l = fm.kind === 'place' && fm.code ? containerMap[fm.code] : null;
       if (!l || !l.inside || el('mRoom').value === l.room) { h.style.display = 'none'; return; }
-      const n = masterData.filter(function (i) { return String(i.containerCode || '').toUpperCase() === l.code; }).length;
+      const n = masterData.filter(function (i) { return String(i.keptIn || '').toUpperCase() === l.code; }).length;
       h.textContent = curInside()
         ? 'Moving to ' + el('mRoom').value + '.' + (n ? ' Its ' + n + (n === 1 ? ' item moves' : ' items move') + ' there too.' : '')
         : 'Pick where it is kept.';
@@ -5230,7 +5231,7 @@
     function m3OnMap() { const r = roomObj(m3.room); return layMap(r && r.layout); }
     // A plain item ticked "Directly in the room" is the same thing as a place standing there: it is shown as one, and becomes a place when it goes on the map.
     function m3AsContainer(i) { return { code: i.code, name: i.name, room: i.room, inside: '', kind: 'body', holder: i.body, owner: i.body, icon: '', qty: i.qty, counted: true, fixture: false, inRoom: true, shared: [], map: null, _item: i }; }
-    function m3Standing() { return masterData.filter(function (i) { return i.room === m3.room && i.code && i.inRoom && !i.containerCode && !containerMap[i.code]; }).map(m3AsContainer); }
+    function m3Standing() { return masterData.filter(function (i) { return i.room === m3.room && i.code && i.inRoom && !i.keptIn && !containerMap[i.code]; }).map(m3AsContainer); }
     // everything in the room file: every top-level thing (they all belong on the map), plus anything inside one that already has a position
     function m3Members() { const t = m3OnMap(); return containers.filter(function (l) { return l.room === m3.room && (!l.inside || t[l.code]); }).concat(m3Standing()).sort(byName); }
     // top-level things with no place on the map yet (a thing counts as placed when something inside it is)
@@ -5290,7 +5291,7 @@
     function m3Candidates() {
       const t = m3OnMap(), q = el('m3PickQ').value.trim().toLowerCase(), out = [];
       const hit = function (n) { return !q || String(n || '').toLowerCase().indexOf(q) > -1; };
-      masterData.filter(function (i) { return i.room === m3.room && i.code && !(containerMap[i.code]) && !(i.inRoom && !i.containerCode) && hit(i.name); }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name), undefined, { numeric: true }); }).forEach(function (i) { out.push({ item: i }); });
+      masterData.filter(function (i) { return i.room === m3.room && i.code && !(containerMap[i.code]) && !(i.inRoom && !i.keptIn) && hit(i.name); }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name), undefined, { numeric: true }); }).forEach(function (i) { out.push({ item: i }); });
       return out;
     }
     function m3RenderPick() {
@@ -5298,7 +5299,7 @@
       const c = m3Candidates(), shown = c.slice(0, 60);
       el('m3PickList').innerHTML = shown.length ? shown.map(function (x, k) {
         if (x.loc) return '<div class="m3-row">' + iconTile(x.loc) + '<div class="m3-t"><b>' + esc(x.loc.name) + '</b><small>' + (x.loc.fixture ? 'Fixture' : 'Item') + ' \u00b7 ' + esc(holderText(x.loc)) + '</small></div><button type="button" class="container-mini" data-m3add="loc:' + esc(x.loc.code) + '">Add</button></div>';
-        return '<div class="m3-row">' + thumbHtml(x.item) + '<div class="m3-t"><b>' + esc(x.item.name) + '</b><small>Item \u00b7 ' + esc(x.item.body || '') + (x.item.containerCode && containerMap[x.item.containerCode] ? ' \u00b7 now in ' + esc(containerMap[x.item.containerCode].name) : '') + (Number(x.item.qty) > 1 ? ' \u00b7 qty ' + esc(x.item.qty) : '') + '</small></div><button type="button" class="container-mini" data-m3add="item:' + Number(x.item.rowIndex) + '">Add</button></div>';
+        return '<div class="m3-row">' + thumbHtml(x.item) + '<div class="m3-t"><b>' + esc(x.item.name) + '</b><small>Item \u00b7 ' + esc(x.item.body || '') + (x.item.keptIn && containerMap[x.item.keptIn] ? ' \u00b7 now in ' + esc(containerMap[x.item.keptIn].name) : '') + (Number(x.item.qty) > 1 ? ' \u00b7 qty ' + esc(x.item.qty) : '') + '</small></div><button type="button" class="container-mini" data-m3add="item:' + Number(x.item.rowIndex) + '">Add</button></div>';
       }).join('') + (c.length > shown.length ? '<div class="hint" style="padding:6px 4px;">' + (c.length - shown.length) + ' more. Type to narrow the list.</div>' : '') : '<div class="act-msg" style="padding:14px 0;">Nothing to add' + (el('m3PickQ').value.trim() ? ' that matches.' : ' here yet.') + '</div>';
     }
     // a free spot for something just added to the map (percentages of the room); Claude can move it afterwards
@@ -5342,7 +5343,7 @@
     }
     function m3AddItem(rowIndex) {
       const it = itemAt(rowIndex); if (!it || !it.code) return;
-      if (it.containerCode && containerMap[it.containerCode] && !confirm(it.name + ' is kept in ' + containerMap[it.containerCode].name + '. It will be taken out of there and stand in the room. Continue?')) { m3RenderPick(); return; }
+      if (it.keptIn && containerMap[it.keptIn] && !confirm(it.name + ' is kept in ' + containerMap[it.keptIn].name + '. It will be taken out of there and stand in the room. Continue?')) { m3RenderPick(); return; }
       m3AddCodes([it.code]);
     }
     function m3NewFixture() {
@@ -5573,7 +5574,7 @@
 
     // ----- opening -----
     function teRowFromItem(i) {
-      const code = String(i.containerCode || '').toUpperCase();
+      const code = String(i.keptIn || '').toUpperCase();
       const o = { name: i.name, description: i.description || '', qty: String(i.qty), body: i.body, room: i.room, place: containerMap[code] ? code : (i.inRoom ? '@room' : ''), remarks: i.remarks || '', location: i.location || '', counted: '', onmap: '', contact: '', icon: '', bring: i.bringing ? '1' : '' };
       return { id: ++teSeq, kind: 'item', isNew: false, key: i.rowIndex, bringKey: i.rowIndex, code: '', origCode: o.place, ro: !i.canEdit || isStale, photo: exPhoto(i), inRoom: !!i.inRoom, depth: 0, orig: o, cur: Object.assign({}, o), del: false };
     }
@@ -5594,17 +5595,17 @@
       let startRoom = null;
       { const k0 = Array.from(selected.keys())[0], it0 = k0 != null ? itemAt(k0) : null;
         if (it0) startRoom = it0.room || ''; else if (selCard && containerMap[selCard]) startRoom = containerMap[selCard].room || ''; }
-      const containerCodes = new Set(Object.keys(containerMap));   // fixtures are rows too (grey, never numbered)
+      const keptIns = new Set(Object.keys(containerMap));   // fixtures are rows too (grey, never numbered)
       const items = [], order = {};
       masterData.forEach(function (it, n) { if (it.code && containerMap[it.code]) return; items.push(it); order[it.rowIndex] = n; });
-      if (!items.length && !containerCodes.size) { toast('Nothing to show here.'); return; }
+      if (!items.length && !keptIns.size) { toast('Nothing to show here.'); return; }
       if (!getValidToken()) { askSignIn(function () { openTableEdit(src); }); return; }
       // build the tree: each room's places (and what is in them), then that room's loose items
       const kidsP = {}, itemsAt = {}, loose = {};
-      containerCodes.forEach(function (c) { const l = containerMap[c]; const p = l.inside && containerCodes.has(l.inside) ? l.inside : ''; (kidsP[p] = kidsP[p] || []).push(c); });
-      items.forEach(function (it) { const c = String(it.containerCode || '').toUpperCase(); if (c && containerCodes.has(c)) (itemsAt[c] = itemsAt[c] || []).push(it); else (loose[it.room] = loose[it.room] || []).push(it); });
+      keptIns.forEach(function (c) { const l = containerMap[c]; const p = l.inside && keptIns.has(l.inside) ? l.inside : ''; (kidsP[p] = kidsP[p] || []).push(c); });
+      items.forEach(function (it) { const c = String(it.keptIn || '').toUpperCase(); if (c && keptIns.has(c)) (itemsAt[c] = itemsAt[c] || []).push(it); else (loose[it.room] = loose[it.room] || []).push(it); });
       const rooms = officialRooms.map(function (r) { return r.name; });
-      [containerCodes, items].forEach(function (set) { (set === items ? items.map(function (i) { return i.room; }) : Array.from(containerCodes).map(function (c) { return containerMap[c].room; })).forEach(function (r) { if (rooms.indexOf(r) < 0) rooms.push(r); }); });
+      [keptIns, items].forEach(function (set) { (set === items ? items.map(function (i) { return i.room; }) : Array.from(keptIns).map(function (c) { return containerMap[c].room; })).forEach(function (r) { if (rooms.indexOf(r) < 0) rooms.push(r); }); });
       const byCodeName = function (a, b) { return byName(containerMap[a], containerMap[b]); };
       teRows = [];
       const emitContainer = function (c, depth) {
@@ -5614,7 +5615,7 @@
       };
       rooms.forEach(function (rm) {
         (kidsP[''] || []).filter(function (c) { return containerMap[c].room === rm; }).sort(byCodeName).forEach(function (c) { emitContainer(c, 0); });
-        (loose[rm] || []).slice().sort(function (a, b) { const la = containerMap[String(a.containerCode || '').toUpperCase()], lb = containerMap[String(b.containerCode || '').toUpperCase()], ka = la ? sortKeyPath(la) : '\uffff' + (a.inRoom ? '1' : '2'), kb = lb ? sortKeyPath(lb) : '\uffff' + (b.inRoom ? '1' : '2'); return ka.localeCompare(kb, undefined, { numeric: true }) || (order[a.rowIndex] || 0) - (order[b.rowIndex] || 0); }).forEach(function (it) { teRows.push(teRowFromItem(it)); });
+        (loose[rm] || []).slice().sort(function (a, b) { const la = containerMap[String(a.keptIn || '').toUpperCase()], lb = containerMap[String(b.keptIn || '').toUpperCase()], ka = la ? sortKeyPath(la) : '\uffff' + (a.inRoom ? '1' : '2'), kb = lb ? sortKeyPath(lb) : '\uffff' + (b.inRoom ? '1' : '2'); return ka.localeCompare(kb, undefined, { numeric: true }) || (order[a.rowIndex] || 0) - (order[b.rowIndex] || 0); }).forEach(function (it) { teRows.push(teRowFromItem(it)); });
       });
       teAll = teRows.slice(); teShut = {}; el('teFoldBtn').textContent = 'Collapse all';
       el('teErr').style.display = 'none';
@@ -5648,7 +5649,7 @@
     function teFilterState() {
       const shown = new Set(shownItems.map(function (i) { return i.rowIndex; })), codes = new Set(), anc = new Set();
       const up = function (c) { let g = 0; while (c && g++ < 12 && !anc.has(c)) { anc.add(c); const l = containerMap[c]; c = l ? l.inside : ''; } };
-      shownItems.forEach(function (i) { const c = String(i.containerCode || '').toUpperCase(); if (c) up(c); if (i.code) { codes.add(i.code); const l = containerMap[i.code]; if (l) up(l.inside); } });
+      shownItems.forEach(function (i) { const c = String(i.keptIn || '').toUpperCase(); if (c) up(c); if (i.code) { codes.add(i.code); const l = containerMap[i.code]; if (l) up(l.inside); } });
       return { shown: shown, codes: codes, anc: anc, emptyOk: lastEmptyOk, browsing: !el('searchBox').value.trim() && !mapFilterCodes() };
     }
     function teRefilter(force) {
@@ -5980,7 +5981,7 @@
         if (r.kind === 'item' && r.cur.place && teIsInside(r.cur.place, code)) return true;
       }
       for (const c in containerMap) { if (c !== code && !inTable['P' + c] && teIsInside(c, code)) return true; }
-      return masterData.some(function (i) { const c = String(i.containerCode || '').toUpperCase(); return c && !inTable['I' + i.rowIndex] && !(i.code && containerMap[i.code]) && teIsInside(c, code); });
+      return masterData.some(function (i) { const c = String(i.keptIn || '').toUpperCase(); return c && !inTable['I' + i.rowIndex] && !(i.code && containerMap[i.code]) && teIsInside(c, code); });
     }
     function teDescendantRows(code) {
       return teRows.map(function (row, i) { return { row: row, i: i }; }).filter(function (x) { return x.row.kind === 'place' && x.row.code !== code && teIsInside(x.row.code, code); });
@@ -6260,7 +6261,7 @@
     }
     function teItemPayload(row, withContainer) {
       const d = { name: row.cur.name.trim(), description: row.cur.description, qty: Number(row.cur.qty), body: row.cur.body, room: row.cur.room, location: row.cur.location, remarks: row.cur.remarks };
-      if (withContainer) { d.containerCode = row.cur.place === '@room' ? '' : row.cur.place; d.inRoom = row.cur.place === '@room'; }
+      if (withContainer) { d.keptIn = row.cur.place === '@room' ? '' : row.cur.place; d.inRoom = row.cur.place === '@room'; }
       return d;
     }
     function saveTableEdit() {
@@ -6773,11 +6774,11 @@
     function renderAssign() {
       const l = containerOrItem(assignCode); if (!l || !assignSel) return;
       const q = el('assignSearch').value.trim().toLowerCase();
-      const list = masterData.filter(function (i) { return i.room === l.room && i.canEdit && i.containerCode !== assignCode && (!q || (i.name + ' ' + i.body).toLowerCase().indexOf(q) > -1); })
+      const list = masterData.filter(function (i) { return i.room === l.room && i.canEdit && i.keptIn !== assignCode && (!q || (i.name + ' ' + i.body).toLowerCase().indexOf(q) > -1); })
         .sort(function (a, b) { return a.name.localeCompare(b.name, undefined, { numeric: true }); });
       el('assignHint').textContent = 'Items in ' + l.room + ' that you can edit. Ticked items move into ' + (l.name || 'here') + '.';
       el('assignBody').innerHTML = list.map(function (i) {
-        const now = i.containerCode && containerMap[i.containerCode] ? 'now in ' + containerMap[i.containerCode].name : 'not kept anywhere yet';
+        const now = i.keptIn && containerMap[i.keptIn] ? 'now in ' + containerMap[i.keptIn].name : 'not kept anywhere yet';
         return '<label class="container-row" style="gap:12px;"><input type="checkbox" data-as="' + Number(i.rowIndex) + '"' + (assignSel.has(i.rowIndex) ? ' checked' : '') + ' style="width:20px;height:20px;"><div class="grow"><div class="container-name">' + esc(i.name) + (i.qty !== 1 ? ' <span class="td-muted">× ' + Number(i.qty) + '</span>' : '') + '</div><div class="container-sub">' + esc(i.body) + ' · ' + esc(now) + '</div></div></label>';
       }).join('') || '<div class="act-msg">Nothing else to add here.</div>';
       const n = assignSel.size;
@@ -6810,7 +6811,7 @@
       const set = new Set(codes);
       for (let pass = 0; pass < 6; pass++) { let grew = false; containers.forEach(function (l) { if (l.inside && set.has(l.inside) && !set.has(l.code)) { set.add(l.code); grew = true; } }); if (!grew) break; }
       const kids = containers.filter(function (l) { return l.inside && codes.indexOf(l.code) < 0 && set.has(l.code); }).length;
-      const items = masterData.filter(function (i) { return set.has(i.containerCode); });
+      const items = masterData.filter(function (i) { return set.has(i.keptIn); });
       const by = {}; items.forEach(function (i) { by[i.body] = (by[i.body] || 0) + 1; });
       const names = codes.map(function (c) { return (containerMap[c] && containerMap[c].name) || 'this'; });
       const one = names.length === 1;
@@ -7220,8 +7221,8 @@
           roomSel.value = item.room === "Unassigned" ? "" : item.room;
           updateModalBodyDropdown(item.body);
         }
-        roomHome = !!(item.inRoom && !item.containerCode);
-        buildContainerPicker(item.room === "Unassigned" ? "" : item.room, item.containerCode || "");
+        roomHome = !!(item.inRoom && !item.keptIn);
+        buildContainerPicker(item.room === "Unassigned" ? "" : item.room, item.keptIn || "");
       } else {
         el('editRowIndex').value = "";
         el('mName').value = "";
@@ -7299,7 +7300,7 @@
       const catSel = el('mCategory');
       if (bodyObj && Array.prototype.some.call(catSel.options, function (o) { return o.value === bodyObj.category; })) { catSel.value = bodyObj.category; updateModalBodyDropdown(it.body); }
       const roomSel = el('mRoom'), rm = it.room === 'Unassigned' ? '' : it.room;
-      if (Array.prototype.some.call(roomSel.options, function (o) { return o.value === rm; })) { roomSel.value = rm; updateModalBodyDropdown(it.body); buildContainerPicker(rm, it.containerCode || ''); }
+      if (Array.prototype.some.call(roomSel.options, function (o) { return o.value === rm; })) { roomSel.value = rm; updateModalBodyDropdown(it.body); buildContainerPicker(rm, it.keptIn || ''); }
       checkModalMap();
       formDirty = true;
       setTimeout(function () { const n = el('mName'); n.focus(); n.select(); }, 80);
@@ -7353,19 +7354,19 @@
         body: el('mBody').value.trim(),
         room: el('mRoom').value.trim(),
         location: el('mContainer').value.trim(),
-        containerCode: containers.length ? el('mContainerCode').value : undefined,   // undefined = leave as it is
+        keptIn: containers.length ? el('mContainerCode').value : undefined,   // undefined = leave as it is
         remarks: el('mRem').value.trim(),
         description: el('mDesc').value.trim(),
         photoBase64: currentPhotoBase64
       };
-      if (can3dEdit(itemData.room)) { itemData.inRoom = roomHome; if (roomHome) itemData.containerCode = ''; }   // governors set "Directly in the room"; others leave it as it is
+      if (can3dEdit(itemData.room)) { itemData.inRoom = roomHome; if (roomHome) itemData.keptIn = ''; }   // governors set "Directly in the room"; others leave it as it is
 
       if (!itemData.name || !itemData.room) { alert("Item name and room are required."); return; }
       if (!itemData.body) { alert("Choose an owner."); return; }
       if (qtyRaw === "" || !Number.isInteger(qty) || qty < 0) { alert("Quantity must be a whole number, 0 or more."); return; }
-      if (containers.length && permissions && permissions.requireContainer && !itemData.containerCode && !parentRow && !roomHome) { alert("Choose where it is kept."); return; }
+      if (containers.length && permissions && permissions.requireContainer && !itemData.keptIn && !parentRow && !roomHome) { alert("Choose where it is kept."); return; }
 
-      const top = containers.length ? containerMap[itemData.containerCode] : null;
+      const top = containers.length ? containerMap[itemData.keptIn] : null;
       const boxName = (top && el('boxRow').dataset.on !== '0') ? el('mBox').value.trim() : '';
       const boxRes = top ? resolveBoxPath(top, boxName) : { at: top, missing: [], segs: [] };
       const boxSegs = boxRes.segs;
@@ -7399,10 +7400,10 @@
         }).catch(function (err) { actionError(err, saveData); });
       };
       if (boxSegs.length && top) {
-        if (!boxMissing.length) { itemData.containerCode = boxAt.code; proceed(); }
+        if (!boxMissing.length) { itemData.keptIn = boxAt.code; proceed(); }
         else {
           const makeNext = function (parent, segs) {
-            if (!segs.length) { itemData.containerCode = parent.code; proceed(); return; }
+            if (!segs.length) { itemData.keptIn = parent.code; proceed(); return; }
             apiWrite('SAVE_ENTRY', { entry: { code: '', isNew: true, name: segs[0], room: parent.room, inside: parent.code, assigned: '', contact: '', notes: '', icon: '', mapL: '', mapT: '', mapW: '', mapH: '' } }, newRequestId()).then(function (p) {
               setData(p);
               const nb = containers.filter(function (b) { return b.inside === parent.code && (b.name || '').toLowerCase() === segs[0].toLowerCase(); })[0];
@@ -7413,7 +7414,7 @@
           makeNext(boxAt, boxMissing);
         }
       } else if (parentRow) {
-        makeItemContainer(parentRow).then(function (code) { selectContainer(code); itemData.containerCode = code; proceed(); }).catch(function (err) { if (err && err.message === 'Cancelled.') resetButtons(); else actionError(err, saveData); });
+        makeItemContainer(parentRow).then(function (code) { selectContainer(code); itemData.keptIn = code; proceed(); }).catch(function (err) { if (err && err.message === 'Cancelled.') resetButtons(); else actionError(err, saveData); });
       } else proceed();
     }
 

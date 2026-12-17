@@ -1,0 +1,5 @@
+-- Stage 3, step 3 (2026-12-17): the item's "kept in" code travels as `keptIn` (was `containerCode`). Record only.
+--   app.items_for_client sends both keys for now; app.clean_item accepts either on the way in (still stored/audited as containerCode).
+--   The page reads keptIn, and fills it from containerCode when it is showing a saved copy from before the change.
+--   Audit history keeps the old key (older entries have it); the Activity log reads that.
+-- Next: stop sending containerCode once no old page can be open.

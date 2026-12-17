@@ -406,7 +406,7 @@ begin
     'remarks', app.clean_text(p->>'remarks', 500, true),
     'description', case when not (p ? 'description') and p_has_existing then coalesce(p_ex_desc, '')
                         else app.clean_text(p->>'description', 200, false) end);
-  if p ? 'containerCode' then out := out || jsonb_build_object('containerCode', left(upper(app.s(p->>'containerCode')), 30)); end if;
+  if p ? 'keptIn' or p ? 'containerCode' then out := out || jsonb_build_object('containerCode', left(upper(app.s(coalesce(p->>'keptIn', p->>'containerCode'))), 30)); end if;
   if p ? 'inRoom' then out := out || jsonb_build_object('inRoom', coalesce(p->>'inRoom', '') in ('true', 'Y', 'y', '1')); end if;
   return out;
 end $function$;
@@ -949,6 +949,7 @@ begin
       'rowIndex', i.id, 'code', i.code, 'inRoom', i.in_room, 'bringing', i.bringing, 'body', i.body, 'name', i.name, 'date', i.added, 'qty', i.qty, 'room', i.room,
       'location', i.location, 'remarks', i.remarks, 'photoUrl', i.photo_url, 'description', i.description,
       'containerCode', upper(i.container_code),
+      'keptIn', upper(i.container_code),
       'updated', to_char(i.updated_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
       'canEdit', (not anon) and (sup or i.body = any (own) or coalesce(b.parent, '') = any (child) and coalesce(b.parent, '') <> '' or i.room = any (gr))
     ) order by i.id)
