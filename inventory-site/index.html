@@ -1352,8 +1352,7 @@
       <div class="modal-scroll" style="flex:1;"><div id="containerBody"></div></div>
       <div class="modal-foot">
         <button class="btn-soft" id="containerEditBtn" onclick="openContainerEdit(curContainer)" style="display:none;">Edit</button>
-        <button class="btn-soft" id="containerBoxBtn" onclick="addBoxHere()" style="display:none;">Add something inside</button>
-        <button class="btn-primary" id="containerAddBtn" onclick="addItemHere()" style="display:none;">Add item here</button>
+        <button class="btn-primary" id="containerAddBtn" onclick="addItemHere()" style="display:none;">Add something inside</button>
         <button class="btn-soft" id="containerCloseBtn" onclick="closeContainer()">Close</button>
       </div>
     </div>
@@ -1573,7 +1572,7 @@
           <div id="bodyHint" class="field-hint"></div>
         </div>
         <div class="form-group" id="mShareWrap" style="display:none;">
-          <label id="mShareLabel">Also open to</label>
+          <label id="mShareLabel">Also owned by</label>
           <select id="mShareAdd" aria-label="Add a body"></select>
           <div id="mShareChips" class="share-chips"></div>
           <div class="hint" style="margin-top:6px;">People in the bodies you add can also store items here. Removing one keeps items already stored.</div>
@@ -1584,6 +1583,9 @@
         </div>
         <div style="display:none;"><select id="mCategory" onchange="updateModalBodyDropdown()"></select><select id="mBody"></select><datalist id="leAssignList"></datalist></div>
 
+        <div class="form-group" id="mAddInsideWrap" style="display:none;">
+          <label style="display:flex;gap:8px;align-items:center;font-weight:500;"><input type="checkbox" id="mAddInside" style="width:auto;"> Add things inside it after saving</label>
+        </div>
         <div class="form-group" id="qtyWrap">
           <label for="mQty">Quantity</label>
           <input type="number" id="mQty" min="0" step="1" inputmode="numeric">
@@ -2233,7 +2235,7 @@
         const gn = e.target.closest('[data-gnew]');
         if (gn) { curContainer = gn.getAttribute('data-gnew'); addItemHere(); return; }
         const ibn = e.target.closest('[data-inew]'), ibx = e.target.closest('[data-iexist]'), ibe = e.target.closest('[data-iedit]');
-        if (ibn) { const r = Number(ibn.getAttribute('data-inew')); if (itemInsideOk(r)) { const it = itemAt(r); openModal(null, ''); const rs = el('mRoom'); if (!rs.disabled && Array.prototype.some.call(rs.options, function (o) { return o.value === it.room; })) { rs.value = it.room; rs.dispatchEvent(new Event('change')); } parentRow = r; roomHome = false; el('mContainerCode').value = ''; el('mBox').value = ''; onContainerPick(); refreshContainerBtn(); } return; }
+        if (ibn) { addNewInsideItem(Number(ibn.getAttribute('data-inew'))); return; }
         if (ibx) { const r = Number(ibx.getAttribute('data-iexist')); if (itemInsideOk(r)) openAssign(itemAt(r).code); return; }
         if (ibe) { openModal(Number(ibe.getAttribute('data-iedit'))); return; }
         const gx = e.target.closest('[data-gexist]');
@@ -3479,6 +3481,13 @@
         (cA ? '<button type="button" class="def" data-inew="' + r + '">Add new item inside</button><button type="button" data-iexist="' + r + '">Add existing items inside</button>' : '') +
         (si ? '<button type="button" data-iedit="' + r + '">' + (it.canEdit ? 'Edit' : 'Details') + '</button>' : '<button type="button" data-iedit="' + r + '">Details</button>') + '</div>';
     }
+    // opens the Add form with this item already chosen as where the new thing is kept
+    function addNewInsideItem(r) {
+      if (!itemInsideOk(r)) return;
+      const it = itemAt(r); addRun = it.code ? { code: it.code } : null; openModal(null, '');
+      const rs = el('mRoom'); if (!rs.disabled && Array.prototype.some.call(rs.options, function (o) { return o.value === it.room; })) { rs.value = it.room; rs.dispatchEvent(new Event('change')); }
+      parentRow = r; roomHome = false; el('mContainerCode').value = ''; el('mBox').value = ''; onContainerPick(); refreshContainerBtn();
+    }
     function itemInsideOk(r) {
       const it = itemAt(r); if (!it) return false;
       if (Number(it.qty) > 1) { alert('"' + it.name + '" has a quantity of ' + it.qty + ', so nothing can be put inside it. Change its quantity to 1 first.'); return false; }
@@ -4314,7 +4323,7 @@
       if (e.action === 'CONTAINER_MAP') return '<div class="act-line act-muted">' + esc((a.moved || 0) + (a.moved === 1 ? ' position' : ' positions') + ' changed') + '</div>';
       if (kind === 'upd') {
         const out = [];
-        [['code', 'Code'], ['name', 'Name'], ['room', 'Room'], ['inside', 'Inside'], ['assigned', 'Assigned to'], ['shared', 'Also open to']].forEach(function (f) {
+        [['code', 'Code'], ['name', 'Name'], ['room', 'Room'], ['inside', 'Inside'], ['assigned', 'Assigned to'], ['shared', 'Shared with']].forEach(function (f) {
           if (String(b[f[0]] == null ? '' : b[f[0]]) !== String(a[f[0]] == null ? '' : a[f[0]])) {
             out.push('<div class="act-line"><span class="act-k">' + f[1] + '</span> <s>' + esc(shortText(b[f[0]], 40)) + '</s> → <b>' + esc(shortText(a[f[0]], 40)) + '</b></div>');
           }
@@ -4743,7 +4752,7 @@
       const fxList = l.fixture && l.kind !== 'communal';
       let h = '<dl class="container-kv"><dt>Assigned to</dt><dd>' + esc(fxList ? [l.inside && l.owner ? l.owner : holderText(l)].concat(l.shared || []).filter(Boolean).join(', ') : (l.inside && l.owner ? l.owner : holderText(l))) + (l.inside && !l.owner && containerMap[l.inside] ? ' <span class="hint" style="display:inline;">(same as ' + esc(containerMap[l.inside].name || 'where it sits') + ')</span>' : '') + '</dd>';
       if (!fxList && l.kind !== 'communal' && (l.shared.length || l.canShare)) {
-        h += '<dt>' + (l.fixture ? 'Also assigned to' : 'Also open to') + '</dt><dd>' + (l.shared.length ? esc(l.shared.join(', ')) : 'Nobody else') + '</dd>';
+        h += '<dt>' + (l.fixture ? 'Also assigned to' : 'Also owned by') + '</dt><dd>' + (l.shared.length ? esc(l.shared.join(', ')) : 'Nobody else') + '</dd>';
       }
       if (l.notes) h += '<dt>Notes</dt><dd>' + esc(l.notes) + '</dd>';
       if (!l.inside && l.map && sizeText(l.room, l.map)) h += '<dt>Size</dt><dd>' + sizeText(l.room, l.map) + '</dd>';
@@ -4779,7 +4788,6 @@
       el('containerBody').innerHTML = h;
       el('containerEditBtn').style.display = (signedIn && !isStale && l.canManage) ? '' : 'none';
       el('containerAddBtn').style.display = (signedIn && !isStale && l.canPlace && (permittedBodies.length > 0 || governedRooms.length > 0)) ? '' : 'none';
-      el('containerBoxBtn').style.display = (signedIn && !isStale && !l.inside && (l.canManage || (l.kind !== 'communal' && l.canPlace))) ? '' : 'none';
     }
     function copyContainerLink() {
       const l = containerMap[curContainer]; if (!l) return;
@@ -4992,7 +5000,7 @@
         el('mKindItem').disabled = !!fm.readOnly || isFix && !fixOk;
         el('mKindFix').disabled = !!fm.readOnly || !fixOk;
         el('mKindHint').style.display = isFix ? '' : 'none';
-        el('mOwnerLabel').textContent = isFix ? 'Assigned to' : 'Owner'; el('mShareLabel').textContent = isFix ? 'Also assigned to' : 'Also open to';
+        el('mOwnerLabel').textContent = isFix ? 'Assigned to' : 'Owner'; el('mShareLabel').textContent = isFix ? 'Also assigned to' : 'Also owned by';
         el('mOwnerNote').style.display = isFix ? '' : 'none';
         el('dateGroup').style.display = (el('dateGroup').dataset.has === '1' && !isFix) ? 'block' : 'none'; }
       const ownKey = place ? 'p:' + inside + ':' + (leContainerMode() ? 'c' : '') : 'i';
@@ -5001,6 +5009,7 @@
       renderFormShare();
       el('mAssignedWrap').style.display = 'none';
       el('qtyWrap').style.display = place ? 'none' : '';
+      { const canIn = !fm.readOnly && !(fm.preset && (fm.preset.toMap || fm.preset.container)) && (fm.kind === 'place' ? fm.isNew : !el('editRowIndex').value); el('mAddInsideWrap').style.display = canIn ? '' : 'none'; if (!canIn) el('mAddInside').checked = false; }
       el('descWrap').style.display = place ? 'none' : '';
       el('mRem').maxLength = place ? 300 : 500;
       updateMoveHint();
@@ -5107,7 +5116,7 @@
       el('bodyHint').textContent = '';
       ['mName', 'mDesc', 'mQty', 'mCategory', 'mBody', 'mRoom', 'mContainerCode', 'containerBtn', 'mContainer', 'mRem'].forEach(function (id) { el(id).disabled = false; });
       el('editRowIndex').value = '';
-      el('mHoldWrap').style.display = '';
+      el('mHoldWrap').style.display = ''; el('mAddInside').checked = false;
       { const asFix = !!(l ? l.fixture : (preset && preset.fixture && can3dEdit((preset && preset.room) || ''))); el('mFix').checked = asFix; el('mInv').checked = !asFix; }   // a fixture is only ever made from Edit map; nothing changes into one or out of one
       initFormShare(l);
       el('mName').value = l ? l.name : '';
@@ -5169,7 +5178,8 @@
       if (!getValidToken()) { askSignIn(saveData); return; }
       if (parentItem && Number(parentItem.qty) > 1) { alert(parentItem.name + ' has a quantity of ' + parentItem.qty + ', so nothing can be put inside it. Change its quantity to 1 first.'); return; }
       const toMap = loc.isNew && !!(fm.preset && fm.preset.toMap);
-      const askAdd = loc.isNew && !!(fm.preset && (fm.preset.container || fm.preset.inside));
+      const askAdd = loc.isNew && !!(fm.preset && fm.preset.container);
+      const addInside = loc.isNew && el('mAddInside').checked;
       startBusy(el('saveBtn'), currentPhotoBase64 ? 'Uploading photo & saving' : 'Saving');
       el('saveBtn').disabled = true; el('deleteBtn').disabled = true;
       const call = apiWrite('SAVE_CONTAINER', { container: loc });
@@ -5180,6 +5190,7 @@
         const made = loc.isNew ? containers.filter(function (x) { return x.room === loc.room && x.inside === loc.inside && x.name.toLowerCase() === loc.name.toLowerCase(); })[0] : null;
         if (made && toMap) { m3AddCodes([made.code]); return; }
         if (made && !made.inside && el('containerModal').style.display !== 'flex' && !rmEdit) openContainer(made.code);
+        if (addInside && made) { addRunStart(made.code); openModal(null, made.code); return; }
         if (askAdd && made && made.inside && !(p && p.duplicate) && confirm('Add items to ' + made.name + ' now?')) { addRunStart(made.code); openModal(null, made.code); }
       }).catch(function (err) { actionError(err, saveData); });
     }
@@ -5197,7 +5208,7 @@
         if (curContainer === code) closeContainer();
       }).catch(function (err) { actionError(err, deleteContainer); });
     }
-    // ---------- sharing lives in the Edit form: "Also assigned to" (fixtures) / "Also open to" (other places) ----------
+    // ---------- sharing lives in the Edit form: "Also assigned to" (fixtures) / "Also owned by" (items) ----------
     let formShare = null, formShareOrig = '';   // the bodies ticked in the form (null = not available for this thing)
     function shareKey(set) { return Array.from(set || []).sort().join('|'); }
     function initFormShare(l) {
@@ -5214,15 +5225,10 @@
       const fx = fixMulti(), lead = fx ? el('mAssigned').value.trim() : '';
       const leadBody = fx && lead && fullBodyList.some(function (b) { return b.name === lead; }) ? lead : '';
       el('ownerWrap').style.display = fx ? 'none' : '';
-      el('mShareLabel').textContent = fx ? 'Assigned to' : 'Also open to';
+      el('mShareLabel').textContent = fx ? 'Assigned to' : 'Also owned by';
       const names = fullBodyList.map(function (b) { return b.name; }).filter(function (n) { return n !== (fx ? leadBody : l.holder) && !formShare.has(n); }).sort();
       el('mShareAdd').innerHTML = '<option value="">' + (fx ? (formShare.size || leadBody ? 'Add another body' : 'Add a body') : (formShare.size ? 'Add another body' : 'Nobody else')) + '</option>' + names.map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('');
       el('mShareChips').innerHTML = (leadBody ? [leadBody] : []).concat(Array.from(formShare).sort()).map(function (n) { return '<span class="share-chip">' + esc(n) + '<button type="button" data-unshare="' + esc(n) + '" aria-label="Remove ' + esc(n) + '">\u00d7</button></span>'; }).join('');
-    }
-    // "Add a container" from inside a container
-    function addBoxHere() {
-      const l = containerMap[curContainer]; if (!l) return;
-      openContainerEdit(null, { room: l.room, inside: l.code });
     }
 
     // ==============================================================
@@ -7156,7 +7162,7 @@
       if (isStale) return;
       fm = { kind: 'item', code: null, isNew: !rowIndex, preset: null, map: null, icon: '', itemRoom: '', title: '' };
       el('formModal').dataset.pm = '0'; el('formModal').dataset.ownKey = ''; parentRow = 0; roomHome = false;
-      initFormShare(null); el('mInv').checked = true; el('mFix').checked = false; el('mAssigned').value = ''; el('mRem').maxLength = 500;
+      el('mAddInside').checked = false; initFormShare(null); el('mInv').checked = true; el('mFix').checked = false; el('mAssigned').value = ''; el('mRem').maxLength = 500;
       { const li = rowIndex ? itemAt(rowIndex) : null;
         const holdOk = !!(rowIndex ? (canAddContainer() && li && li.canEdit) : (presetContainer ? canHoldNewContainer(containerMap[presetContainer]) : canAddContainer()));
         el('mHoldWrap').style.display = holdOk ? '' : 'none'; el('editRowIndex').value = rowIndex || ''; }
@@ -7397,6 +7403,7 @@
       el('saveBtn').disabled = true;
       el('deleteBtn').disabled = true;
 
+      const addInsideItem = !rowIndex && el('mAddInside').checked && !(Number(qty) > 1);
       const proceed = function () {
         let call;
         if (rowIndex) {
@@ -7410,6 +7417,7 @@
         const again = (!rowIndex && addRun) ? addRun.code : null;
         call.then(function (p) {
           rememberAdd(rowIndex, itemData); setFlash(p, rowIndex, itemData); actionComplete(p, doneMsg);
+          if (addInsideItem) { const nm = (itemData.name || '').toLowerCase(); const mine = masterData.filter(function (i) { return (i.name || '').toLowerCase() === nm && i.room === itemData.room; }).sort(function (a, b) { return b.rowIndex - a.rowIndex; })[0]; if (mine) { closeModal(); addNewInsideItem(mine.rowIndex); return; } }
           if (again && containerMap[again]) { addRun = { code: again }; openModal(null, again); toast('Added. Next item for ' + (containerMap[again].name || 'here') + '. Close the form when you are done.'); }
         }).catch(function (err) { actionError(err, saveData); });
       };
