@@ -1,0 +1,40 @@
+<!--
+  BODY BANNER (Studio component "Body banner"). One banner for every body page: house, committee, student group (and later exco / year).
+  "Body" = any bunch of people.
+
+  Props (all Text, blank by default except color):
+    color      the body's colour, e.g. #b91c1c (default #2a0628, brand plum)
+    photo      header photo address (blank = colour only)
+    logo       crest / logo address (blank = no logo)
+    chip       small label, e.g. House / Committee / the committee's short name
+    name       the big title (make it an h1)
+    intro      the paragraph under the title
+    backLabel  text of the back link, e.g. "House system" (blank = no back link)
+    backHref   where the back link goes
+  Plus ONE slot ("extras") under the intro, for a join button or icon row.
+
+  Bindings inside the component:
+    ROOT        HTML attribute style = ({ '--body': $props.color || '#2a0628' })
+    photo img   src = $props.photo, visible when $props.photo
+    logo img    src = $props.logo,  visible when $props.logo
+    chip span   text = $props.chip,  visible when $props.chip
+    name span   text = $props.name (Tag h1)
+    intro span  text = $props.intro, visible when $props.intro
+    back link   text = $props.backLabel, href = $props.backHref, visible when $props.backLabel
+-->
+<div style="display:flex; flex-direction:column; align-items:center; width:100%; background-color:var(--body, #2a0628); color:#ffffff; position:relative; overflow:hidden; padding:136px 0 0; box-sizing:border-box;">
+  <img src="https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&w=1600&q=80" alt="" style="position:absolute; top:0; left:0; width:100%; height:100%; object-fit:cover; pointer-events:none;" />
+  <div style="position:absolute; top:0; left:0; width:100%; height:100%; background-color:var(--body, #2a0628); opacity:0.82; pointer-events:none;"></div>
+  <div style="display:flex; flex-direction:column; width:100%; max-width:1152px; margin:0 auto; padding:0 16px 52px; row-gap:20px; position:relative; box-sizing:border-box;">
+    <a href="/about" style="text-decoration:none; font-size:14px; font-weight:700; color:rgba(255,255,255,0.8);">&larr; Back</a>
+    <div style="display:flex; flex-direction:row; flex-wrap:wrap; align-items:flex-end; column-gap:28px; row-gap:16px;">
+      <img src="https://placehold.co/160x160/ffffff/2a0628?text=Logo" alt="" style="width:112px; height:112px; border-radius:999px; border:4px solid #ffffff; background-color:#ffffff; object-fit:cover; flex:0 0 112px;" />
+      <div style="display:flex; flex-direction:column; row-gap:14px; min-width:0; flex:1 1 320px;">
+        <span style="align-self:flex-start; font-size:12px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#ffffff; background-color:rgba(255,255,255,0.2); padding:6px 12px; border-radius:999px;">Chip</span>
+        <span style="font-family:'DIN Engschrift', 'Arial Narrow', sans-serif; font-size:clamp(48px, 8vw, 96px); font-weight:400; line-height:0.88; letter-spacing:0.01em; text-transform:uppercase; color:#ffffff;">Body name</span>
+      </div>
+    </div>
+    <span style="max-width:640px; font-size:18px; line-height:1.55; color:rgba(255,255,255,0.92);">One or two lines about this body.</span>
+  </div>
+  <img src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 36' preserveAspectRatio='none'%3E%3Cpolygon points='0,36 1440,0 1440,36' fill='%23f5eff5'/%3E%3C/svg%3E" alt="" style="width:100%; height:36px; object-fit:fill; position:relative;" />
+</div>

@@ -1,0 +1,15 @@
+<!-- PAGE BANNER (Studio component "Page banner"): plum band with a faded photo, optional back link, label, big title, one-line intro, slanted bottom edge.
+     Props: eyebrow, title, intro, photo (image address), backLabel, backHref (blank = no back link).
+     Bindings: eyebrow span=$props.eyebrow; h1 title=$props.title; intro span=$props.intro; img src=$props.photo (visible when $props.photo);
+               back link text=$props.backLabel, href=$props.backHref, visible when $props.backLabel.
+     The 136px top padding clears the fixed site header. -->
+<div style="display:flex; flex-direction:column; align-items:center; width:100%; background-color:#2a0628; color:#ffffff; position:relative; overflow:hidden; padding:136px 0 0; box-sizing:border-box;">
+  <img src="https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&w=1600&q=80" alt="" style="position:absolute; top:0; left:0; width:100%; height:100%; object-fit:cover; opacity:0.18; pointer-events:none;" />
+  <div style="display:flex; flex-direction:column; row-gap:16px; width:100%; max-width:1152px; margin:0 auto; padding:0 16px 64px; position:relative; box-sizing:border-box;">
+    <a href="/about" style="text-decoration:none; font-size:14px; font-weight:700; color:#d3a6cf;">&larr; About</a>
+    <span style="font-size:13px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:#c3a1f2;">Eyebrow</span>
+    <span style="font-family:'DIN Engschrift', 'Arial Narrow', sans-serif; font-size:clamp(56px, 9vw, 112px); font-weight:400; line-height:0.88; letter-spacing:0.01em; text-transform:uppercase; color:#ffffff;">Page title</span>
+    <span style="font-size:18px; line-height:1.6; color:#ebe1fa; max-width:640px;">One line that says what this page is for.</span>
+  </div>
+  <img src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 36' preserveAspectRatio='none'%3E%3Cpolygon points='0,36 1440,0 1440,36' fill='%23f5eff5'/%3E%3C/svg%3E" alt="" style="width:100%; height:36px; object-fit:fill; position:relative;" />
+</div>

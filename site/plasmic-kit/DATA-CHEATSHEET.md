@@ -12,7 +12,7 @@ Actions: `nextPage()`, `prevPage()`, `goToPage(page)` (clamped, so 99 goes to th
 | Hub (Insert menu name) | Context name |
 |---|---|
 | Student groups hub (start here) | `groupsHub` |
-| Events hub (data and filters) | `eventsHub` |
+| Hub - Events (data and filters) | `eventsHub` |
 | News hub (data and filters) | `newsHub` |
 | People hub (data and search) | `peopleHub` |
 | Policy hub (documents and search) | `policyHub` |

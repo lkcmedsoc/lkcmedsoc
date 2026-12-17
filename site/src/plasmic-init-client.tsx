@@ -34,7 +34,7 @@ import Reveal from '@/components/blocks/Reveal';
 import SafeImage from '@/components/SafeImage';
 
 PLASMIC.registerComponent(Reveal, {
-  name: 'Reveal', displayName: 'Fade in on scroll', description: 'Wrap anything to make it fade in when it scrolls into view.',
+  name: 'Reveal', displayName: 'Effect - Fade in on scroll', description: 'Wrap anything to make it fade in when it scrolls into view.',
   props: { children: 'slot', delay: { type: 'number', defaultValue: 0, displayName: 'Delay (ms)' } },
   importPath: '@/components/blocks/Reveal',
 });
@@ -43,7 +43,7 @@ PLASMIC.registerComponent(Reveal, {
 const linkFields = { label: { type: 'string' as const }, href: { type: 'string' as const, displayName: 'Link' }, note: { type: 'string' as const, displayName: 'One-line description' } };
 const defaultItems = NAV.map((n) => ({ label: n.label, href: n.href, note: n.note ?? '', children: n.href === '/student-groups' ? [] : (n.children ?? []).map((c) => ({ label: c.label, href: c.href, note: c.note ?? '' })) }));
 PLASMIC.registerComponent(SiteHeaderBlock, {
-  name: 'SiteHeaderBlock', displayName: 'Site header (editable content)',
+  name: 'SiteHeaderBlock', displayName: 'Header - Site header (editable content)',
   description: "The site's own header: same look, sticky slide-away, drop-down curtains, search and phone menu, with its words and links editable. Menu items edited here replace the shared menu for this header only.",
   props: {
     logoText: { type: 'string', defaultValue: 'LKCMedSoc', displayName: 'Logo text' },
@@ -103,11 +103,11 @@ PLASMIC.registerComponent(SiteHeaderBlock, {
   importPath: '@/components/SiteHeaderBlock',
 });
 PLASMIC.registerComponent(HoverLift, {
-  name: 'HoverLift', displayName: 'Hover lift', description: 'Wrap a card or any block so it rises slightly with the brand shadow when hovered. Links that wrap a card already do this without it.',
+  name: 'HoverLift', displayName: 'Effect - Hover lift', description: 'Wrap a card or any block so it rises slightly with the brand shadow when hovered. Links that wrap a card already do this without it.',
   props: { children: 'slot' }, importPath: '@/components/blocks/HoverLift',
 });
 PLASMIC.registerComponent(SafeImage, {
-  name: 'SafeImage', displayName: 'Photo', description: 'A photo that resizes itself and never shows a broken box.',
+  name: 'SafeImage', displayName: 'Media - Photo', description: 'A photo that resizes itself and never shows a broken box.',
   props: {
     src: { type: 'imageUrl', displayName: 'Photo' }, alt: { type: 'string', displayName: 'Description (for screen readers)' },
     ratio: { type: 'choice', options: ['16/9', '4/3', '1/1', '3/4'], defaultValue: '4/3', displayName: 'Shape' },
@@ -147,7 +147,7 @@ PLASMIC.registerToken({ name: 'font-body', displayName: 'Body font (DIN)', type:
 
 // Layout
 PLASMIC.registerComponent(FlagshipEvents, {
-  name: 'FlagshipEvents', displayName: 'Flagship events', description: 'Big events with their own pages (/events/<name>). Coming up, or past. Draws nothing when the list is empty. The list is in src/lib/flagship.ts.',
+  name: 'FlagshipEvents', displayName: 'Block - Flagship events', description: 'Big events with their own pages (/events/<name>). Coming up, or past. Draws nothing when the list is empty. The list is in src/lib/flagship.ts.',
   props: {
     show: { type: 'choice', options: ['current', 'past'], defaultValue: 'current', displayName: 'Which' },
     title: { type: 'string', displayName: 'Heading (optional)' },
@@ -155,7 +155,7 @@ PLASMIC.registerComponent(FlagshipEvents, {
   importPath: '@/components/flagship/FlagshipEvents',
 });
 PLASMIC.registerComponent(EventsListing, {
-  name: 'EventsListing', displayName: 'Events listing',
+  name: 'EventsListing', displayName: 'Block - Events listing',
   description: 'The whole events listing in one piece: next event, search, filters, list or month view, and pages. Built in code (shadcn); set its wording here.',
   props: {
     pageSize: { type: 'number', defaultValue: 8, displayName: 'Events per page' },
@@ -170,7 +170,7 @@ PLASMIC.registerComponent(EventsListing, {
   importPath: '@/components/events/EventsListing',
 });
 PLASMIC.registerComponent(HeroSpotlight, {
-  name: 'HeroSpotlight', displayName: 'Hero spotlight (latest news photo)',
+  name: 'HeroSpotlight', displayName: 'Banner - Hero spotlight (latest news photo)',
   description: 'The home hero: a full-width photo from the latest news, slowly changing, with your own headline and buttons on top (put them in the slot) and a small "Latest news" card for the story shown. Loads its own stories.',
   props: {
     children: { type: 'slot', defaultValue: { type: 'text', value: 'Put the headline, intro and buttons here.' } },
@@ -182,12 +182,12 @@ PLASMIC.registerComponent(HeroSpotlight, {
   importPath: '@/components/blocks/HeroSpotlight',
 });
 PLASMIC.registerComponent(HouseStrip, {
-  name: 'HouseStrip', displayName: 'House panels (hover to open)',
+  name: 'HouseStrip', displayName: 'Block - House panels (hover to open)',
   description: 'Every house as a tall photo panel with its colour along the bottom. Hover one to open it. A swipeable row on phones. Loads the houses itself.',
   props: { linkText: { type: 'string', defaultValue: 'Meet the house', displayName: 'Link wording' } }, importPath: '@/components/blocks/HouseStrip',
 });
 PLASMIC.registerComponent(RollingNumber, {
-  name: 'RollingNumber', displayName: 'Rolling number (odometer)',
+  name: 'RollingNumber', displayName: 'Block - Rolling number (odometer)',
   description: 'A number whose digits roll into place when it scrolls into view. "800+" rolls to 800 and keeps the +. Takes its size from the text style you give it.',
   props: { value: { type: 'string', defaultValue: '800+', displayName: 'Number' }, seconds: { type: 'number', defaultValue: 1.6, displayName: 'Seconds to roll' } },
   importPath: '@/components/blocks/RollingNumber',
@@ -195,22 +195,22 @@ PLASMIC.registerComponent(RollingNumber, {
 
 // Header and footer: ready-made, or build your own from the parts
 PLASMIC.registerComponent(NavMenu, {
-  name: 'NavMenu', displayName: 'Menu (desktop)', description: 'The main menu with drop-down panels, read from the site menu. Place it inside a bar set to position: relative.',
+  name: 'NavMenu', displayName: 'Header - Menu (desktop)', description: 'The main menu with drop-down panels, read from the site menu. Place it inside a bar set to position: relative.',
   props: { seeAllText: { type: 'string', defaultValue: 'See all', displayName: 'Link under each menu title ("See all about")' }, hereText: { type: 'string', defaultValue: 'You are here', displayName: 'Marker on the current page' } }, importPath: '@/components/nav/NavMenu',
 });
 PLASMIC.registerComponent(MobileMenu, {
-  name: 'MobileMenu', displayName: 'Menu button (phones)', description: 'A round button that opens the full-screen phone menu.',
+  name: 'MobileMenu', displayName: 'Header - Menu button (phones)', description: 'A round button that opens the full-screen phone menu.',
   props: {}, importPath: '@/components/nav/MobileMenu',
 });
 PLASMIC.registerComponent(SiteSearch, {
-  name: 'SiteSearch', displayName: 'Search button', description: 'Opens the search for pages and CCAs.',
+  name: 'SiteSearch', displayName: 'Header - Search button', description: 'Opens the search for pages and CCAs.',
   props: { label: { type: 'string', defaultValue: 'Search' } }, importPath: '@/components/SiteSearch',
 });
 
 // Live blocks (they load their own data)
 // Student groups: the hub loads the data and holds the filters; design inside it with Studio's own elements bound to $ctx.groupsHub.
 PLASMIC.registerComponent(GroupsHub, {
-  name: 'GroupsHub', displayName: 'Student groups hub (start here)',
+  name: 'GroupsHub', displayName: 'Hub - Student groups (start here)',
   description: 'Loads every student group and keeps the filters. It starts empty: build inside it with Studio\'s own elements, using its data ($ctx.groupsHub) and actions.',
   props: {
     limit: { type: 'number', defaultValue: 0, displayName: 'Show at most (0 = all)', description: 'For a small preview, e.g. 3 or 4 on the home page.' },
@@ -238,7 +238,7 @@ PLASMIC.registerComponent(GroupsHub, {
 });
 // One student group's own page: the hub loads the group; the pieces below read it. Build the page at /student-groups/[committee]/[body].
 PLASMIC.registerComponent(GroupPageHub, {
-  name: 'GroupPageHub', displayName: 'Student group page hub (one student group)',
+  name: 'GroupPageHub', displayName: 'Hub - Student group page (one student group)',
   description: 'Loads one student group with its colour, pictures, write-up, icon links, leaders, upcoming events, news and the other student groups in its committee. Draws nothing: use Studio elements with $ctx.groupPage.',
   props: {
     children: { type: 'slot' as const, displayName: 'Contents', defaultValue: { type: 'text' as const, value: "Design the page here with Studio's own elements, using $ctx.groupPage." } },
@@ -249,12 +249,12 @@ PLASMIC.registerComponent(GroupPageHub, {
   importPath: '@/components/groups/GroupPageHub',
 });
 PLASMIC.registerComponent(GroupAbout, {
-  name: 'GroupAbout', displayName: 'Widget: student group page write-up',
+  name: 'GroupAbout', displayName: 'Widget - student group page write-up',
   description: "The student group's write-up, with every block the students can add (columns, toggles, callouts, photos, buttons, quotes, video) already styled in the student group's colour. Put it inside the Student group page hub.",
   props: {}, importPath: '@/components/groups/GroupPageParts', importName: 'GroupAbout',
 });
 PLASMIC.registerComponent(GroupSocialIcon, {
-  name: 'GroupSocialIcon', displayName: 'Widget: student group social icon',
+  name: 'GroupSocialIcon', displayName: 'Widget - student group social icon',
   description: 'An icon for a link kind (instagram, telegram, tiktok, youtube, facebook, linkedin, whatsapp, discord, x, email, website, join). Inside a repeat of $ctx.groupPage.links, bind "Which icon" to currentItem.kind. It takes the text colour, so colour it like any text.',
   props: {
     kind: { type: 'string', displayName: 'Which icon', helpText: 'Bind to currentItem.kind inside a repeat of $ctx.groupPage.links.' },
@@ -266,14 +266,14 @@ PLASMIC.registerComponent(GroupSocialIcon, {
 const eventProp = { type: 'object' as const, displayName: 'Event', description: 'Bind to the event (currentItem in a repeat). Leave empty inside the lightbox: it then reads the selected event.' };
 
 PLASMIC.registerComponent(EventActions, {
-  name: 'EventActions', displayName: 'Widget: event calendar, RSVP and ticket', description: "Add to calendar, RSVP (sign in or guest) and the ticket QR for the event. Inside the lightbox it uses the selected event.",
+  name: 'EventActions', displayName: 'Widget - event calendar, RSVP and ticket', description: "Add to calendar, RSVP (sign in or guest) and the ticket QR for the event. Inside the lightbox it uses the selected event.",
   props: { event: { type: 'object', displayName: 'Event', description: 'Leave empty inside the lightbox.' } }, importPath: '@/components/hubs/EventActions',
 });
 
 // Headless controllers for events, news and the team: they give Studio data and actions, and draw nothing themselves.
 const hubSlot = (what: string) => ({ type: 'slot' as const, displayName: 'Contents', defaultValue: { type: 'text' as const, value: `Design your layout here with Studio's own elements, using ${what}.` } });
 PLASMIC.registerComponent(EventsHub, {
-  name: 'EventsHub', displayName: 'Events hub (data and filters)',
+  name: 'EventsHub', displayName: 'Hub - Events (data and filters)',
   description: 'Loads the upcoming events and keeps the filters. Draws nothing: use Studio elements with $ctx.eventsHub and its actions.',
   props: {
     lightbox: { type: 'boolean', defaultValue: false, displayName: 'This page has an event lightbox', description: 'Turn on when the page holds a lightbox bound to $ctx.eventsHub.selected: events in the coded listing then open it instead of the plain dialog.' },
@@ -311,17 +311,17 @@ PLASMIC.registerComponent(EventsHub, {
   importPath: '@/components/hubs/EventsHub',
 });
 PLASMIC.registerComponent(PostPageHub, {
-  name: 'PostPageHub', displayName: 'Post page hub (one article)',
+  name: 'PostPageHub', displayName: 'Hub - Post page (one article)',
   description: 'Loads one Gazette post for a page at /gazette/[slug]. Draws nothing: use $ctx.postPage (title, categoryLabel..., byline, dateText, cover, summary, tags, photos, eventLink, ayText, ayLink) and "Article body" with Html = $ctx.postPage.bodyHtml.',
   props: { children: hubSlot('$ctx.postPage'), postKey: { type: 'string', displayName: 'Post address', description: 'Bind to $ctx.params.slug.' } },
   providesData: true, importPath: '@/components/hubs/PostPageHub',
 });
 PLASMIC.registerComponent(PostBody, {
-  name: 'PostBody', displayName: 'Widget: article body', description: 'The written article in the site reading style. Html = $ctx.postPage.bodyHtml.',
+  name: 'PostBody', displayName: 'Widget - article body', description: 'The written article in the site reading style. Html = $ctx.postPage.bodyHtml.',
   props: { html: { type: 'string', displayName: 'Html' } }, importPath: '@/components/hubs/PostBody',
 });
 PLASMIC.registerComponent(EventPageHub, {
-  name: 'EventPageHub', displayName: 'Event page hub (one event)',
+  name: 'EventPageHub', displayName: 'Hub - Event page (one event)',
   description: 'Loads one event for a page at /events/[slug]. Draws nothing: use $ctx.eventPage (title, whenText, venue, summary, cover, color, organiser, joinText...) and "Event: calendar, RSVP and ticket" with event = $ctx.eventPage.item.',
   props: {
     children: hubSlot('$ctx.eventPage'),
@@ -331,7 +331,7 @@ PLASMIC.registerComponent(EventPageHub, {
   importPath: '@/components/hubs/EventPageHub',
 });
 PLASMIC.registerComponent(NewsHub, {
-  name: 'NewsHub', displayName: 'News hub (data and filters)',
+  name: 'NewsHub', displayName: 'Hub - News (data and filters)',
   description: 'Loads the latest stories and keeps the filters. Draws nothing: use Studio elements with $ctx.newsHub and its actions.',
   props: {
     children: hubSlot('$ctx.newsHub'),
@@ -357,7 +357,7 @@ PLASMIC.registerComponent(NewsHub, {
   importPath: '@/components/hubs/NewsHub',
 });
 PLASMIC.registerComponent(PeopleHub, {
-  name: 'PeopleHub', displayName: 'People hub (data and search)',
+  name: 'PeopleHub', displayName: 'Hub - People (data and search)',
   description: 'Loads the team (ExCo, committee heads, year and stream reps). Draws nothing: use Studio elements with $ctx.peopleHub.',
   props: {
     children: hubSlot('$ctx.peopleHub'),
@@ -373,7 +373,7 @@ PLASMIC.registerComponent(PeopleHub, {
 
 // The honour roll: every past ExCo term, and one term's team, write-up and news. Used on /about/honour-roll and /about/honour-roll/[ay].
 PLASMIC.registerComponent(HonourHub, {
-  name: 'HonourHub', displayName: 'Honour roll hub (terms and one term)',
+  name: 'HonourHub', displayName: 'Hub - Honour roll (terms and one term)',
   description: 'Loads every past ExCo term and the detail of one term (team, write-up, news). Draws nothing: use Studio elements with $ctx.honourHub.',
   props: {
     children: hubSlot('$ctx.honourHub'),
@@ -383,26 +383,26 @@ PLASMIC.registerComponent(HonourHub, {
   importPath: '@/components/hubs/HonourHub',
 });
 PLASMIC.registerComponent(HonourWriteup, {
-  name: 'HonourWriteup', displayName: 'Widget: honour roll term write-up',
+  name: 'HonourWriteup', displayName: 'Widget - honour roll term write-up',
   description: "The term's write-up, styled. Put it inside the Honour roll hub (visible when $ctx.honourHub.term.hasWriteup).",
   props: {}, importPath: '@/components/hubs/HonourParts', importName: 'HonourWriteup',
 });
 
 // About pages: one committee, one house, and the house system overview.
 PLASMIC.registerComponent(CommitteePageHub, {
-  name: 'CommitteePageHub', displayName: 'Committee page hub (one committee)',
+  name: 'CommitteePageHub', displayName: 'Hub - Committee page (one committee)',
   description: 'Loads one committee with its colour, write-up, leaders, student groups, and the events and news of the committee and its student groups. Draws nothing: use Studio elements with $ctx.committeePage.',
   props: { children: hubSlot('$ctx.committeePage'), committee: { type: 'string', displayName: 'Committee address', helpText: 'On /about/committee/[committee] set this to $ctx.params.committee. Empty shows the first committee.' } },
   providesData: true, importPath: '@/components/hubs/BodyHubs', importName: 'CommitteePageHub',
 });
 PLASMIC.registerComponent(HousePageHub, {
-  name: 'HousePageHub', displayName: 'House page hub (one house)',
+  name: 'HousePageHub', displayName: 'Hub - House page (one house)',
   description: 'Loads one house with its colour, write-up, reps, events and news. Draws nothing: use Studio elements with $ctx.housePage.',
   props: { children: hubSlot('$ctx.housePage'), house: { type: 'string', displayName: 'House address', helpText: 'On /about/house-system/[house] set this to $ctx.params.house. Empty shows the first house.' } },
   providesData: true, importPath: '@/components/hubs/BodyHubs', importName: 'HousePageHub',
 });
 PLASMIC.registerComponent(HousesHub, {
-  name: 'HousesHub', displayName: 'House system hub (all houses)',
+  name: 'HousesHub', displayName: 'Hub - House system (all houses)',
   description: 'Loads every house with its colour and reps, and the events and news of all houses. Draws nothing: use Studio elements with $ctx.housesHub.',
   props: {
     children: hubSlot('$ctx.housesHub'),
@@ -412,14 +412,14 @@ PLASMIC.registerComponent(HousesHub, {
   providesData: true, importPath: '@/components/hubs/BodyHubs', importName: 'HousesHub',
 });
 PLASMIC.registerComponent(BodyAbout, {
-  name: 'BodyAbout', displayName: 'Widget: committee or house write-up',
+  name: 'BodyAbout', displayName: 'Widget - committee or house write-up',
   description: "The write-up of the committee or house the page shows, styled in its colour. Put it inside the Committee page hub or House page hub, and set Source.",
   props: { source: { type: 'choice', options: ['committeePage', 'housePage'], defaultValue: 'committeePage', displayName: 'Source' } },
   importPath: '@/components/hubs/HonourParts', importName: 'BodyAbout',
 });
 
 PLASMIC.registerComponent(Avatar, {
-  name: 'Avatar', displayName: 'Person photo (round)', description: 'A round photo, or initials when there is no photo. Use it to design your own people cards.',
+  name: 'Avatar', displayName: 'Media - Person photo (round)', description: 'A round photo, or initials when there is no photo. Use it to design your own people cards.',
   props: {
     name: { type: 'string', defaultValue: 'Alex Tan' },
     photo: { type: 'imageUrl', displayName: 'Photo' },
@@ -434,7 +434,7 @@ PLASMIC.registerComponent(Avatar, {
 // ---------------------------------------------------------------------------------------------------------------------------
 import SignInForm from '@/app/sign-in/SignInPage';
 PLASMIC.registerComponent(SignInForm, {
-  name: 'SignInForm', displayName: 'Sign-in form',
+  name: 'SignInForm', displayName: 'Form - Sign-in form',
   description: 'The email sign-in form with its signed-in state. Put it on a page at /sign-in to design that page.',
   props: {},
   importPath: '@/app/sign-in/SignInPage',
