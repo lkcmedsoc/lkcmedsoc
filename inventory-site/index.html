@@ -1511,11 +1511,6 @@
         </div>
 
         <div id="mChecks" class="form-group">
-          <div class="seg" id="mKind" role="group" aria-label="What is it?" style="max-width:340px;display:none;">
-            <button type="button" id="mKindItem" aria-pressed="true" onclick="setKind('item')">Item</button>
-            <button type="button" id="mKindFix" aria-pressed="false" onclick="setKind('fixture')">Fixture</button>
-          </div>
-          <div class="hint" id="mKindHint" style="margin-top:6px;display:none;">A fixture is built into the room, like a table, cabinet or TV: not counted, but it can still be assigned to a body.</div>
           <input type="checkbox" id="mInv" checked hidden aria-hidden="true" tabindex="-1">
           <input type="checkbox" id="mFix" hidden aria-hidden="true" tabindex="-1">
           <div id="mHoldWrap" style="display:none;"></div>   <!-- only a flag: hidden = the user may not make places here -->
@@ -2793,16 +2788,6 @@
       if (canAddItem()) { addRun = null; openModal(null); }
     }
     function onHoldChange() { applyMode(); }
-    // the Item | Fixture switch: Fixture = built into the room (not counted); Item = in the inventory (counted)
-    function setKind(k) {
-      if (el('mKindFix').disabled && k === 'fixture') return;
-      el('mFix').checked = k === 'fixture'; el('mInv').checked = k !== 'fixture';
-      if (k === 'fixture') {   // a fixture can only sit inside another fixture, never inside an item
-        const at = containerMap[curInside()];
-        if (parentRow || (at && !at.fixture)) { selectContainer(''); toast('A fixture can only sit inside another fixture, so where it is kept was cleared.'); }
-      }
-      formDirty = true; applyMode(); refreshContainerBtn();
-    }
     // parents a person may put a new container in: anything inside a place they can place containers in
     function canHoldNewContainer(l) {
       if (!l) return false;
@@ -4994,10 +4979,6 @@
       if (!fixOk && !(fm.kind === 'place' && el('mFix').checked)) el('mFix').checked = false;
       if (el('mFix').checked) { el('mInv').checked = false; el('mInv').disabled = true; }
       { const isFix = el('mFix').checked;
-        el('mKindItem').setAttribute('aria-pressed', isFix ? 'false' : 'true'); el('mKindFix').setAttribute('aria-pressed', isFix ? 'true' : 'false');
-        el('mKindItem').disabled = !!fm.readOnly || isFix && !fixOk;
-        el('mKindFix').disabled = !!fm.readOnly || !fixOk;
-        el('mKindHint').style.display = isFix ? '' : 'none';
         el('mOwnerLabel').textContent = isFix ? 'Assigned to' : 'Owner'; el('mShareLabel').textContent = isFix ? 'Also assigned to' : 'Also owned by';
         el('mOwnerNote').style.display = isFix ? '' : 'none';
         el('dateGroup').style.display = (el('dateGroup').dataset.has === '1' && !isFix) ? 'block' : 'none'; }
